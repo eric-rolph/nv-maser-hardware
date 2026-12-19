@@ -1,0 +1,9 @@
+Part,Manufacturer,MPN,Qty,Source,Unit Price,Notes
+NdFeB N52 Magnet Bar Segments (lot of 30 for sorting),K&J Magnetics / Supermagnete,N52-3X3X25MM,30,K&J Magnetics,4.50,Buy 30+ to grade-sort to +/-0.5% Br for 16- or 24-segment K=2 Halbach
+Non-Magnetic Halbach Assembly Jig (SLA/CNC PEEK or 7075-Al),Custom,HALBACH-JIG-16SEG,1,3D-Print/Xometry,65.00,Generated from cad/maser-halbach/generate_halbach_jig.py (+/-0.02 mm tolerance)
+"Type IIa CVD NV- Diamond Plate (3x3x0.5 mm, ~10 ppm)",Element Six / Applied Diamond,DNV-CUSTOM-3X3X05,1,RFQ,1800.00,Critical lead-time item; request T2* >= 1 us and [Ns] < 50 ppm
+Cavity Resonator Housing (OFHC Copper C10100),Custom CNC,CAVITY-OFHC-1470,1,Xometry/Machine Shop,280.00,1.47 GHz resonator with >=2 mm 532 nm optical port + coupling port
+Dielectric Resonator Ring (Sapphire or SrTiO3 insert),CeramTec / MTI,AL2O3-DR-1470,1,MTI Corp,190.00,Shrinks 1.47 GHz resonator to fit inside compact Halbach bore
+Non-Magnetic Edge-Launch SMA Receptacle + Coupling Loop,Amphenol RF,132134-11,2,Mouser,12.50,Brass/gold non-magnetic body for cavity RF port and probe loop
+"Mu-Metal Shielding Can (ASTM A753 Type 4, 1.0 mm wall)",Magnetic Shield Corp,MU-CAN-30MM,1,Magnetic Shield Corp,145.00,Provides ~50 dB stray-field isolation from handheld imaging magnet (ShieldingConfig)
+High-Strength Structural Epoxy (non-magnetic),Loctite,EA-9462,1,McMaster-Carr,38.00,Secures N52 Halbach segments against mutual magnetic forces

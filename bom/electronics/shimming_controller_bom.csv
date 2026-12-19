@@ -1,0 +1,13 @@
+Part,Manufacturer,MPN,Qty,Source,Unit Price,Notes
+MCU with FPU/DSP (ONNX / LSQ shimming loop),STMicroelectronics,STM32H743VIT6,1,DigiKey,14.50,480 MHz Cortex-M7; runs <1 ms LSQ or ONNX CNN inference
+16-bit 8-channel Voltage DAC,Texas Instruments,DAC8568ICPW,1,Mouser,18.20,SPI interface; 30.5 uA/LSB over +/-1 A bipolar driver range (matches FeedbackConfig dac_bits=16)
+Precision Quad Op-Amp (bipolar V-to-I front-end),Texas Instruments,OPA4188AIPWR,2,DigiKey,7.40,Zero-drift input for +/-1 A Howland / sense-resistor current control
+Power Op-Amp / Coil Driver (1A+ continuous),Texas Instruments,OPA548T,8,Mouser,11.90,TO-220 3A peak power op-amp; drives 5 ohm / 100 uH shim coil up to +/-1 A
+Current-Sense Amplifier,Texas Instruments,INA240A2PWR,8,DigiKey,2.65,Bidirectional zero-drift PWM-rejecting current monitor across 0.1 ohm shunt
+Current Shunt Resistor 0.1 ohm 0.1% 1W,Vishay,WSL2512R1000FEA,8,DigiKey,1.10,2512 Kelvin-sense shunt for closed-loop coil current regulation
+3-Axis Hall Effect Magnetic Sensor,Melexis,MLX90393ELW-ABA-011-SP,16,DigiKey,2.95,4x4 grid around active zone (matches twin finding: 16 sensors recover oracle shimming; 4 sensors under-constrain)
+I2C / SPI 8-Channel Multiplexer,Texas Instruments,TCA9548APWR,2,DigiKey,1.35,Addresses all 16 MLX90393 Hall sensors at 1 kHz loop rate
+Low-Noise LDO +5V Analog Reference,Analog Devices,ADP7118AUJZ-5.0-R7,1,Mouser,3.80,Powers DAC8568 and precision op-amps
+Low-Noise LDO +3.3V Digital,Texas Instruments,TPS7A2033PDBVR,1,Mouser,0.85,Powers MCU and Hall sensor array
+4-Layer Flex / Rigid-Flex Shim Coil Harness,Custom,SHIM-8CH-FLEX,1,JLCPCB/PCBWay,45.00,8 planar/saddle spatial harmonic coils (5 ohm DC / ~100 uH) around cavity bore
+4-Layer Control PCB,Custom,SHIM-CTRL-REV1,1,JLCPCB,25.00,"Hosts MCU, DAC8568, 8x OPA548 drivers, and Molex/FPC connectors"

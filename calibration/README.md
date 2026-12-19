@@ -1,0 +1,36 @@
+# Calibration Field Maps
+
+This directory holds reference and measured magnetic field maps in the canonical
+`.npz` `FieldMap` format specified in [`FORMAT.md`](FORMAT.md).
+
+## Simulation Baselines (from `nv-maser-twin`)
+
+| File | Description | Active Radius | Unshimmed Uniformity (p-p) | Notes |
+|---|---|---|---|---|
+| `ideal_b0_50mt_ref.npz` | Ideal uniform 50 mT reference (`python -m nv_maser fieldmap`) | 3.0 mm | 0.0 ppm | Commissioning reference baseline |
+| `halbach_16seg_precision_ref.npz` | 16-segment precision K=2 Halbach (`0.5% Br / 0.5° / 0.02 mm`, seed 42) | 3.0 mm | 3356.0 ppm | Minimum buildable segment count (`61.5%` mase yield after 1 static shim) |
+| `halbach_24seg_precision_ref.npz` | 24-segment precision K=2 Halbach (`0.5% Br / 0.5° / 0.02 mm`, seed 42) | 3.0 mm | 2740.1 ppm | Higher-margin build (`82.0%` mase yield after 1 static shim) |
+
+## Comparing Hardware Measurements Against Simulation
+
+Once the physical Halbach array is assembled and mapped with a 3-axis Hall probe
+(save per `FORMAT.md` as `halbach_phase1_YYYYMMDD.npz`):
+
+```python
+from nv_maser.calibration import compare_maps, load_field_map, uniformity_ppm
+
+measured = load_field_map("calibration/halbach_phase1_YYYYMMDD.npz")
+sim_ref = load_field_map("calibration/halbach_16seg_precision_ref.npz")
+
+print(f"Measured uniformity: {uniformity_ppm(measured):.1f} ppm")
+diff = compare_maps(measured, sim_ref)
+print(f"RMS residual vs twin: {diff.rms_residual_ppm:.1f} ppm, r={diff.correlation:.4f}")
+```
+
+To re-train or evaluate the digital twin directly on the measured magnet:
+
+```yaml
+# override.yaml in nv-maser-twin
+calibration:
+  reference_map_path: ../nv-maser-hardware/calibration/halbach_phase1_YYYYMMDD.npz
+```

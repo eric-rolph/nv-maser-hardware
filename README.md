@@ -123,11 +123,11 @@ The maser module is the core technology differentiator — a room-temperature qu
 **Goal**: Generate a uniform 50 mT static field across the diamond volume.
 
 - **Design**: K=2 (dipolar) Halbach cylinder, NdFeB N52 segments
-- **Geometry**: 8–16 segments, ~7 mm bore, ~15 mm outer radius
-- **Isolation**: Mu-metal shield to reject stray field from imaging magnet
-- **Simulations**: Multipole harmonics from digital twin (`halbach.py`)
-- **CAD**: `cad/maser-halbach/`
-- **Status**: 🔲 Not started
+- **Geometry**: 16–24 precision grade-sorted segments (`±0.5% Br`), 7 mm bore, 15 mm outer radius *(8 segments cannot reach masing tolerance per twin buildability study)*
+- **Isolation**: Mu-metal shield (`1 mm` ASTM A753 Type 4, ~50 dB) to reject stray field from imaging magnet
+- **Simulations**: Multipole harmonics from digital twin (`halbach.py`, `calibration/halbach_16seg_precision_ref.npz`)
+- **CAD**: `cad/maser-halbach/` (`generate_halbach_jig.py` → `.scad` + segment table)
+- **Status**: 🟡 In progress — reference maps, BOM, and OpenSCAD jig generated
 
 #### 1b. Microwave Cavity
 
@@ -137,7 +137,7 @@ The maser module is the core technology differentiator — a room-temperature qu
 - **Design**: Cylindrical, with optical port (532 nm) and microwave coupling port
 - **Q-boost**: Optional electronic feedback loop (Wang 2024 design)
 - **CAD**: `cad/cavity/`
-- **Status**: 🔲 Not started
+- **Status**: 🔲 Not started (trade notes in `docs/research/diamond-and-cavity-sourcing.md`)
 
 #### 1c. Optical Pump System
 
@@ -146,19 +146,20 @@ The maser module is the core technology differentiator — a room-temperature qu
 - **Laser**: Miniature DPSS 532 nm, fiber-coupled for probe integration
 - **Thermal**: Heat sink for quantum defect (~60% of absorbed power)
 - **Safety**: Fully enclosed in probe housing; interlock switches
-- **BOM**: `bom/optical/`
-- **Status**: 🔲 Not started
+- **BOM**: `bom/optical/bom.csv`
+- **Status**: 🟡 In progress — BOM drafted
 
 #### 1d. Active Shimming Electronics
 
 **Goal**: 8-channel current driver for gradient shim coils on the maser Halbach.
 
-- **MCU**: ESP32-S3 or STM32H7 (runs ONNX-exported CNN at < 1 ms)
-- **DAC**: 16-bit, 8-channel (e.g., AD5668 or DAC8568)
-- **ADC**: 16-bit, for field sensing (e.g., ADS1115 or AD7606)
-- **PCB**: `pcb/shimming-controller/`
+- **MCU**: STM32H743 (or ESP32-S3) running LSQ / ONNX-exported CNN at < 1 ms
+- **DAC**: 16-bit, 8-channel (`DAC8568`) + 8× bipolar `±1 A` drivers (`OPA548` + `INA240`)
+- **Hall Array**: 16× `MLX90393` (`4×4` grid across active zone — matches twin finding that 4 sensors under-constrain 8 coils)
+- **PCB**: `pcb/shimming-controller/` (`DESIGN.md`, `generate_schematic.py`, `.kicad_pro`)
+- **BOM**: `bom/electronics/shimming_controller_bom.csv`
 - **Firmware**: `firmware/shimming-controller/`
-- **Status**: 🔲 Not started
+- **Status**: 🟡 In progress — BOM, design spec, and SKiDL schematic-as-code drafted
 
 ### 2. Single-Sided Imaging Magnet
 

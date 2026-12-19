@@ -104,7 +104,7 @@ from nv_maser.calibration import (
     compare_maps,
     simulated_field_map,
 )
-from nv_maser.config import Config
+from nv_maser.config import SimConfig
 
 measured = load_field_map("calibration/halbach_phase1_20250715.npz")
 
@@ -112,7 +112,7 @@ measured = load_field_map("calibration/halbach_phase1_20250715.npz")
 print(f"Uniformity: {uniformity_ppm(measured):.0f} ppm")
 
 # Compare against simulation
-cfg = Config.from_yaml("config/default.yaml")
+cfg = SimConfig()
 reference = simulated_field_map(cfg)
 result = compare_maps(measured, reference)
 print(f"RMS residual: {result.rms_residual_ppm:.1f} ppm ({result.rms_residual_tesla*1e6:.3f} µT)")

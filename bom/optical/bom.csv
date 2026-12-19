@@ -1,0 +1,8 @@
+Part,Manufacturer,MPN,Qty,Source,Unit Price,Notes
+"532 nm CW DPSS Laser Module (2-4 W fiber-coupled)",CNI / Laserlands,MGL-FN-532-3W,1,Direct/Thorlabs,1450.00,"Matches OpticalPumpConfig (532 nm, 2-4 W CW); Class-4 laser"
+"Achromatic Focusing Lens (f=30 mm, AR 532nm)",Thorlabs,AC254-030-A,1,Thorlabs,112.00,Focuses pump to ~1.5 mm 1/e^2 waist at diamond face
+Dichroic / Laser-Line Turning Mirror 532nm,Thorlabs,NB1-K12,2,Thorlabs,89.00,High reflectivity >99.5% at 532 nm for compact folding
+532 nm Longpass Edge Filter (PL/ODMR diagnostics),Thorlabs,FELH0550,1,Thorlabs,185.00,Blocks 532 nm scatter for NV fluorescence / ODMR alignment
+Laser Safety Interlock Reed Switch + Keylock,Schneider/Generic,INTERLOCK-KIT,1,McMaster-Carr,42.00,Required Class-4 enclosure safety chain (AGENTS.md)
+OD7+ 532 nm Laser Safety Eyewear,Thorlabs,LG3,2,Thorlabs,195.00,Mandatory Class-4 PPE for benchtop assembly and alignment
+Copper Heat Sink + Thermal Pad (AlN/diamond mount),Wakefield / Custom,CU-HS-DIAMOND,1,DigiKey,35.00,Dissipates ~1.2-2.4 W quantum defect heat; keeps T_diamond < 400 K
