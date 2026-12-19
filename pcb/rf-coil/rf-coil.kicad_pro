@@ -1,0 +1,15 @@
+{
+  "board": { "design_settings": { "defaults": {} } },
+  "boards": [],
+  "meta": { "filename": "rf-coil.kicad_pro", "version": 1 },
+  "net_settings": {
+    "classes": [
+      { "name": "Default", "clearance": 0.2, "track_width": 0.25 },
+      { "name": "RF_50ohm", "clearance": 0.25, "track_width": 0.9 }
+    ]
+  },
+  "text_variables": {
+    "PROJECT": "NV Maser Surface RF Coil and T/R Switch",
+    "NOTE": "Generate netlist from generate_schematic.py and DESIGN.md"
+  }
+}

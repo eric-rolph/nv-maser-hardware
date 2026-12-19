@@ -1,0 +1,6 @@
+Part,Manufacturer,MPN,Qty,Source,Unit Price,Notes
+Non-Magnetic High-Q Tuning Capacitor 6.8 nF,American Technical Ceramics,100B682JT50XT,2,Mouser,8.40,ATC 100B porcelain non-magnetic RF cap (tunes 30mm spiral to ~1.92-2.13 MHz)
+Non-Magnetic Matching Capacitor 2.2 nF,American Technical Ceramics,100B222JT50XT,2,Mouser,7.90,50-ohm pi/L matching network
+PIN Diode T/R Switch Pair,MACOM,MA4P7104F-1072T,4,DigiKey,14.20,Non-magnetic PIN diodes for >60 dB TX/RX isolation at 2 MHz
+Non-Magnetic Edge-Launch SMA Connector,Amphenol RF,132134-11,2,Mouser,12.50,Brass/gold TX-in and RX-out ports
+4-Layer 2oz Copper RF Coil PCB,Custom,RFCOIL-30MM-REV1,1,JLCPCB,18.00,30 mm 5-turn flat spiral on Rogers/FR4 with Peltier thermal pad

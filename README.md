@@ -131,13 +131,13 @@ The maser module is the core technology differentiator — a room-temperature qu
 
 #### 1b. Microwave Cavity
 
-**Goal**: TE₀₁₁ resonator at ~1.47 GHz with Q ≥ 10,000, optical access.
+**Goal**: TE₀₁δ resonator at ~1.47 GHz with Q ≥ 10,000, optical access.
 
-- **Material**: Oxygen-free copper (OFHC) or sapphire dielectric
-- **Design**: Cylindrical, with optical port (532 nm) and microwave coupling port
+- **Material**: OFHC copper housing (`32 mm` OD fits `38 mm` Halbach bore) + TiO₂ (`Q₀ ≈ 11,281`) or SrTiO₃ (`V_m ≈ 0.30 cm³`) dielectric
+- **Design**: Cylindrical, with `2.4 mm` optical port (532 nm) and SMA coupling ports
 - **Q-boost**: Optional electronic feedback loop (Wang 2024 design)
-- **CAD**: `cad/cavity/`
-- **Status**: 🔲 Not started (trade notes in `docs/research/diamond-and-cavity-sourcing.md`)
+- **CAD**: `cad/cavity/` (`generate_cavity_cad.py` → `cavity_1470mhz_*.scad`)
+- **Status**: 🟡 In progress — EM-solved dimensions & OpenSCAD geometry generated
 
 #### 1c. Optical Pump System
 
@@ -158,8 +158,8 @@ The maser module is the core technology differentiator — a room-temperature qu
 - **Hall Array**: 16× `MLX90393` (`4×4` grid across active zone — matches twin finding that 4 sensors under-constrain 8 coils)
 - **PCB**: `pcb/shimming-controller/` (`DESIGN.md`, `generate_schematic.py`, `.kicad_pro`)
 - **BOM**: `bom/electronics/shimming_controller_bom.csv`
-- **Firmware**: `firmware/shimming-controller/`
-- **Status**: 🟡 In progress — BOM, design spec, and SKiDL schematic-as-code drafted
+- **Firmware**: `firmware/shimming-controller/` (`platformio.ini`, `src/main.cpp` `1 kHz` ISR loop)
+- **Status**: 🟡 In progress — BOM, design spec, SKiDL schematic, and PlatformIO firmware drafted
 
 ### 2. Single-Sided Imaging Magnet
 
@@ -170,20 +170,20 @@ The maser module is the core technology differentiator — a room-temperature qu
 - **Optimization**: Digital twin `single_sided_magnet.py` & `halbach_3d.py` (`magpylib`-validated)
 - **Delivery**: Custom magnet assembly — 3D-printed alignment jig + commercial N52 magnets
 - **Key challenge**: Magnetic isolation from maser Halbach (distance + `54 mm ID` mu-metal, `61.2 dB` attenuation)
-- **CAD**: `cad/imaging-magnet/`
-- **Status**: 🔲 Not started (3D trade baseline established in twin)
+- **CAD**: `cad/imaging-magnet/` (`generate_marble_jig.py` → `marble_3block_jig.scad`, `marble_blocks.csv`)
+- **Status**: 🟡 In progress — Marble 3-block jig CAD & block schedule generated
 
 ### 3. Surface RF Coil & Receive Chain
 
 **Goal**: Transmit RF excitation and receive NMR signals from tissue through probe surface.
 
-- **Coil**: Flat spiral PCB coil, ~30 mm diameter, 5 turns
+- **Coil**: Flat spiral PCB coil, ~30 mm diameter, 5 turns (`B₁ ∥ z ⊥ B₀` with Marble magnet)
 - **T/R switch**: PIN diode or MEMS switch (>60 dB isolation)
 - **Up-conversion**: Passive mixer upconverts ~2 MHz NMR signal to 1.47 GHz for maser input
 - **LO source**: DDS or PLL locked to maser carrier frequency
 - **Optional Peltier**: TEC cooler to ~200 K for 1.35× SNR boost
-- **PCB**: `pcb/rf-coil/`
-- **Status**: 🔲 Not started
+- **PCB & BOM**: `pcb/rf-coil/` + `bom/electronics/rf_coil_bom.csv`
+- **Status**: 🟡 In progress — SKiDL schematic, layout design, and BOM drafted
 
 ### 4. Lateral Gradient Coils
 
@@ -193,8 +193,8 @@ The maser module is the core technology differentiator — a room-temperature qu
 - **Gradient strength**: ≤ 50 mT/m per axis
 - **Driver**: 3-channel current amplifier (~5A, ~50W per channel)
 - **Location**: Integrated into imaging magnet face or behind RF coil
-- **PCB/wound**: `cad/gradient-coils/`
-- **Status**: 🔲 Not started
+- **CAD**: `cad/gradient-coils/` (`generate_gradient_coils.py` → `planar_gradients.scad`)
+- **Status**: 🟡 In progress — carrier plate CAD generated
 
 ### 5. Signal Chain & Readout
 
@@ -204,8 +204,8 @@ The maser module is the core technology differentiator — a room-temperature qu
 - **Down-conversion**: Mixer to baseband (DC – 50 kHz)
 - **ADC**: 16-bit, ≥ 200 kHz sampling
 - **Interface**: USB-C data stream to tablet
-- **Sequence controller**: FPGA or MCU with µs timing precision
-- **Status**: 🔲 Not started
+- **PCB & BOM**: `pcb/signal-chain/` + `bom/electronics/signal_chain_bom.csv`
+- **Status**: 🟡 In progress — SKiDL schematic, frequency plan, and BOM drafted
 
 ### 6. NV Diamond
 
@@ -225,8 +225,8 @@ The maser module is the core technology differentiator — a room-temperature qu
 - **Thermal management**: Heat sinks for laser and maser, forced air if needed
 - **Ergonomics**: Pistol-grip or transducer-style handle
 - **Cable**: USB-C (power + data), possibly with separate power connector for gradient amps
-- **CAD**: `cad/probe-housing/`
-- **Status**: 🔲 Not started
+- **CAD**: `cad/probe-housing/` (`generate_probe_housing.py` → `probe_housing.scad`)
+- **Status**: 🟡 In progress — enclosure CAD scaffold generated; Phase 1 assembly procedure in `assembly/phase1-maser-assembly.md`
 
 ---
 

@@ -1,0 +1,4 @@
+block,x_mm,y_mm,z_center_mm,width_x_mm,length_y_mm,height_z_mm,polarization
+left_outer,-29.49,0.0,-16.66,18.71,63.5,33.32,+X (1.45 T)
+center_recessed,0.0,0.0,-23.25,23.72,63.5,31.3,+X (1.45 T)
+right_outer,29.49,0.0,-16.66,18.71,63.5,33.32,+X (1.45 T)
