@@ -1,4 +1,4 @@
-// Auto-generated 1.47 GHz TE01delta dielectric cavity (SrTiO3 + 2um Ag / Slotted Low-Eddy Shield (<1 fT/rtHz @ kHz))
+// Auto-generated 1.47 GHz TE01delta dielectric cavity (SrTiO3 + 2um Ag / Slotted Low-Eddy Shield (~21 fT/rtHz eddy for direct NV, baseband FM crossover 448 kHz))
 // Fits inside 38 mm bore of split-ring Halbach (32.0 mm housing OD)
 // Solved via nv_maser.physics.cavity_geometry: f0 = 1.4700 GHz
 
