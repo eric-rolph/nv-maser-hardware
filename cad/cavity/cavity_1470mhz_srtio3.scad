@@ -1,4 +1,4 @@
-// Auto-generated 1.47 GHz TE01delta dielectric cavity (SrTiO3 (eps_r=300, Vm~0.30 cm3))
+// Auto-generated 1.47 GHz TE01delta dielectric cavity (SrTiO3 (eps_r=300, Vm~0.32 cm3, Q0~3175))
 // Fits inside 38 mm bore of split-ring Halbach (32.0 mm housing OD)
 // Solved via nv_maser.physics.cavity_geometry: f0 = 1.4700 GHz
 
@@ -8,6 +8,7 @@ r_shield = 15.000;
 h_shield = 24.000;
 r_outer  = 16.000;
 h_outer  = 28.000;
+wall     = 1.000;
 r_diel   = 6.885;
 h_diel   = 10.000;
 

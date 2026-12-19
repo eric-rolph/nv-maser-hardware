@@ -1,9 +1,10 @@
 Part,Manufacturer,MPN,Qty,Source,Unit Price,Notes
-Double-Balanced Frequency Mixer (5-2500 MHz),Mini-Circuits,ADE-25MH+,2,Mini-Circuits,9.95,Up-converts 2 MHz NMR to 1.47 GHz and down-converts amplified output
-Wideband Fractional-N PLL Synthesizer,Analog Devices,ADF4351BCPZ,1,Mouser,12.40,Generates 1.468 GHz LO locked to 10 MHz TCXO
-RF Circulator 1.4-1.6 GHz,Skyworks,SKYFR-001800,1,DigiKey,24.50,Separates incident signal and reflection-amplified maser output
+GaAs Hyperabrupt Varactor Diode (f_c > 200 GHz),MACOM,MA46H200-1056,2,Mouser,16.80,Manley-Rowe reactive USB up-converter (+28 dB ideal gain; replaces lossy passive input mixer)
+Double-Balanced Down-Conversion Mixer (5-2500 MHz),Mini-Circuits,ADE-25MH+,1,Mini-Circuits,9.95,Down-converts amplified 1.47 GHz maser output to baseband
+Wideband Fractional-N PLL Synthesizer,Analog Devices,ADF4351BCPZ,1,Mouser,12.40,Generates 1.468 GHz LO pump locked to 10 MHz TCXO
+RF Circulator 1.4-1.6 GHz,Skyworks,SKYFR-001800,1,DigiKey,24.50,Separates up-converted signal and reflection-amplified maser output
 Low-Noise Post-Maser Amplifier,Qorvo,TQP3M9037,1,Mouser,3.20,+22 dB gain 0.5 dB NF downstream LNA
-1.47 GHz Ceramic Bandpass Filter,Mini-Circuits,CBP-1470E+,1,Mini-Circuits,19.95,Rejects LO leakage and out-of-band Wi-Fi/cellular interferers
+1.47 GHz Ceramic Bandpass Filter,Mini-Circuits,CBP-1470E+,1,Mini-Circuits,19.95,Rejects LO pump leakage and out-of-band Wi-Fi/cellular interferers
 16-bit 1 MSPS SAR ADC,Texas Instruments,ADS8860IDRCR,1,DigiKey,9.80,Digitizes down-converted DC-50 kHz NMR baseband signal
 10 MHz Precision TCXO Reference,Abracon,ASTX-H11-10.000MHZ-T,1,DigiKey,4.60,Low phase-noise reference for LO synthesizer
-4-Layer Controlled-Impedance RF PCB,Custom,SIGCHAIN-REV1,1,JLCPCB,32.00,50-ohm microstrip routing on Rogers/FR4
+4-Layer Controlled-Impedance RF PCB,Custom,SIGCHAIN-REV2,1,JLCPCB,32.00,50-ohm microstrip routing + varactor tank matching

@@ -1,14 +1,15 @@
-// Auto-generated 1.47 GHz TE01delta dielectric cavity (TiO2 (eps_r=85, Q0~11281))
+// Auto-generated 1.47 GHz TE01delta dielectric cavity (TiO2 (eps_r=85, Q0~6947) -- corrected shielded Rsh=16.5mm OD=35mm fits 38mm bore)
 // Fits inside 38 mm bore of split-ring Halbach (32.0 mm housing OD)
 // Solved via nv_maser.physics.cavity_geometry: f0 = 1.4700 GHz
 
 $fn = 96;
 
-r_shield = 15.000;
+r_shield = 16.500;
 h_shield = 24.000;
-r_outer  = 16.000;
+r_outer  = 17.500;
 h_outer  = 28.000;
-r_diel   = 13.300;
+wall     = 1.000;
+r_diel   = 15.450;
 h_diel   = 16.000;
 
 module copper_housing() {
