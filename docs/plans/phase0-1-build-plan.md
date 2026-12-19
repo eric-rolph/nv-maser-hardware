@@ -9,28 +9,35 @@
 
 ### Key Simulation-Derived Decisions (Non-Negotiable Constraints)
 
-1. **Halbach Segment Count = 16 or 24 (NOT 8)**
-   - `nv-maser-twin/scripts/halbach_tolerance_study.py` (200 realizations per tier,
-     static LSQ shim within `±1 A`, target std `≤ 11.36 µT` / `227 ppm` of 50 mT) proves:
-     - **8 segments**: `1.5%` mase yield even at precision tolerances — **rejected**.
-     - **16 segments** (precision: `±0.5% Br`, `±0.5°`, `±0.02 mm`): **`61.5%` yield** (median residual `10.21 µT`).
-     - **24 segments** (precision): **`82.0%` yield** (median residual `8.34 µT`).
-   - **Action**: Grade-sort commercial N52 NdFeB segments using a Helmholtz coil + Gaussmeter
-     to select within `±0.5%` remanence before epoxy bonding into the CNC/SLA jig.
+1. **3D Split-Ring Halbach (`R_in = 19.0 mm`, `2×16` N52 bars) — NOT `R_in = 7 mm`**
+   - 3D `magpylib` verification (`nv_maser.physics.halbach_3d`) caught that an
+     infinite-2D `R_in = 7 mm, R_out = 15 mm` N52 cylinder actually produces
+     `243–1040 mT` in 3D (nowhere near `50 mT` / `1.47 GHz`), and a single finite
+     30 mm ring suffers `214 µT` midplane saddle curvature.
+   - **Verified 3D geometry**: Two `16`-segment rings of `3×3×15 mm` N52 bars at
+     `r_mid = 20.51 mm` (`38 mm` bore, fitting the `1.47 GHz` dielectric cavity
+     and shim liner) separated by an `axial_gap = 5.04 mm` produce **`49.96 mT`**
+     with **`3.63 µT` ideal std** (`32.4 g` magnet mass).
+   - Across 50 3D Monte Carlo builds with real `30-turn` Biot-Savart coils (`R = 0.32 Ω`,
+     `L = 11.7 µH`, `16 mW` typical dissipation), **precision sorting (`±0.5% Br`,
+     `±0.5°`, `±0.02 mm`) achieves `98.0%` mase yield** (`6.80 µT` median std vs
+     `11.36 µT` limit), whereas standard (`1%`) drops to `36.0%`.
+   - **Action**: Grade-sort commercial `3×3×15 mm` N52 segments to `±0.5%`
+     remanence before bonding into the `cad/maser-halbach/` split-ring jig.
 
 2. **Hall Sensor Density = 16 Sensors (4×4 grid), NOT 4 Sensors (2×2)**
    - Closed-loop simulation in `nv-maser-twin` shows 4 Hall sensors only constrain
-     4 spatial degrees of freedom (DC, X, Y, XY), degrading 8-harmonic shimming from
-     `~3330 µT` to `~4081 µT`. Moving to **16 sensors (`4×4` array)** recovers full-grid
-     oracle shimming fidelity.
-   - **Action**: Populate a `4×4` array of 3-axis/Z-axis Hall sensors (`MLX90393` or
-     analog Hall + 16-ch ADC) around the diamond active zone in `pcb/shimming-controller/`.
+     4 spatial degrees of freedom (DC, X, Y, XY), degrading 8-harmonic shimming.
+     Moving to **16 sensors (`4×4` array)** with `100 nT` noise + RBF field
+     reconstruction maintains **`97.0%` closed-loop masing** against thermal drift,
+     50 Hz mains hum, transient spikes, and shielded stray fields.
+   - **Action**: Populate a `4×4` array of Hall sensors (`MLX90393`) in `pcb/shimming-controller/`.
 
-3. **50 dB Passive Shielding + Separation**
-   - A `1.0 mm` ASTM A753 Type 4 mu-metal shell (`inner_radius = 15 mm`) around the
-     maser module (`nv_maser.physics.shielding`) attenuates stray fringe fields from the
-     handheld imaging magnet by `~50 dB` (`~30 mT → < 100 µT`), keeping residual error
-     well inside the `±1 A` active shim authority.
+3. **61 dB Passive Shielding + Separation**
+   - A `1.0 mm` ASTM A753 Type 4 mu-metal shell (`inner_radius = 27 mm`, `54 mm ID`,
+     `82.7 g`) enclosing the split-ring Halbach (`nv_maser.physics.shielding`)
+     attenuates stray fringe fields from the handheld imaging magnet by `61.2 dB`
+     (`30 mT → 26 µT`), well inside the `0.354 mT/A` Biot-Savart shim authority.
 
 ### Phase 0 Exit Criteria
 

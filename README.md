@@ -122,12 +122,12 @@ The maser module is the core technology differentiator — a room-temperature qu
 
 **Goal**: Generate a uniform 50 mT static field across the diamond volume.
 
-- **Design**: K=2 (dipolar) Halbach cylinder, NdFeB N52 segments
-- **Geometry**: 16–24 precision grade-sorted segments (`±0.5% Br`), 7 mm bore, 15 mm outer radius *(8 segments cannot reach masing tolerance per twin buildability study)*
-- **Isolation**: Mu-metal shield (`1 mm` ASTM A753 Type 4, ~50 dB) to reject stray field from imaging magnet
-- **Simulations**: Multipole harmonics from digital twin (`halbach.py`, `calibration/halbach_16seg_precision_ref.npz`)
-- **CAD**: `cad/maser-halbach/` (`generate_halbach_jig.py` → `.scad` + segment table)
-- **Status**: 🟡 In progress — reference maps, BOM, and OpenSCAD jig generated
+- **Design**: 3D split-ring K=2 (dipolar) Halbach cylinder (`2×16` N52 `3×3×15 mm` bars, `r_mid = 20.51 mm`, `axial_gap = 5.04 mm` — validated in 3D `magpylib` to hit `49.96 mT` and cancel finite-length saddle curvature)
+- **Geometry**: `38 mm` bore (`R_in = 19.01 mm`, houses 1.47 GHz resonator + shim liner), `32.4 g` magnet mass, `±0.5% Br` sorted (`98%` mase yield with `16 mW` Biot-Savart shims)
+- **Isolation**: `54 mm ID` mu-metal shield (`1 mm` ASTM A753 Type 4, `61.2 dB` attenuation, `82.7 g`) to reject stray field from imaging magnet
+- **Simulations**: 3D `magpylib` model (`halbach_3d.py`, `calibration/halbach_16seg_split_3d_50mt_ref.npz`)
+- **CAD**: `cad/maser-halbach/` (`generate_halbach_jig.py` → split-ring `.scad` + segment table)
+- **Status**: 🟡 In progress — 3D-validated reference maps, BOM, and OpenSCAD split-ring jig generated
 
 #### 1b. Microwave Cavity
 
@@ -163,15 +163,15 @@ The maser module is the core technology differentiator — a room-temperature qu
 
 ### 2. Single-Sided Imaging Magnet
 
-**Goal**: Generate a 50 mT sweet-spot field at 20 mm depth outside the probe surface.
+**Goal**: Generate a ~45–50 mT sweet-spot field at 15–20 mm depth outside the probe surface.
 
-- **Design**: Barrel-type concentric NdFeB ring array optimized for sweet spot
+- **Design**: Marble (2007) 3-block transverse ($B_0 \parallel x$) magnet **or** concentric NdFeB ring barrel (`ring_z_offsets_mm`). Note: a flat spiral surface RF coil produces $B_1 \parallel z$, so $B_1 \perp B_0$ excitation on axis requires a **transverse** ($B_0 \parallel x$) magnet (`nv_maser.physics.halbach_3d.MarbleMagnetConfig`: `45.1 mT @ 15 mm`, `947 g`, `|Bx|/|B| = 1.00`) or a butterfly/figure-8 RF coil.
 - **Built-in gradient**: ~5-15 T/m provides depth encoding
-- **Optimization**: Digital twin `single_sided_magnet.py` module (to be built)
+- **Optimization**: Digital twin `single_sided_magnet.py` & `halbach_3d.py` (`magpylib`-validated)
 - **Delivery**: Custom magnet assembly — 3D-printed alignment jig + commercial N52 magnets
-- **Key challenge**: Magnetic isolation from maser Halbach (distance + mu-metal)
+- **Key challenge**: Magnetic isolation from maser Halbach (distance + `54 mm ID` mu-metal, `61.2 dB` attenuation)
 - **CAD**: `cad/imaging-magnet/`
-- **Status**: 🔲 Not started
+- **Status**: 🔲 Not started (3D trade baseline established in twin)
 
 ### 3. Surface RF Coil & Receive Chain
 
