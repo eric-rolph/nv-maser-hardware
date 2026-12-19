@@ -28,9 +28,22 @@ def write_cavity_scad(
     h_shield_mm: float = 24.0,
     wall_mm: float = 1.0,
     endcap_mm: float = 2.0,
+    slotted_eddy_shield: bool = False,
 ) -> None:
     r_outer = r_shield_mm + wall_mm
     h_outer = h_shield_mm + 2.0 * endcap_mm
+
+    slots_block = (
+        """
+        // Axial eddy-current barrier slots (4x 0.4mm) for <200 kHz direct NV readout (<1 fT/rtHz)
+        for (a = [45, 135, 225, 315]) {
+            rotate([0, 0, a])
+                translate([r_outer - wall/2, 0, 0])
+                    cube([wall * 2.0, 0.4, h_shield * 0.9], center = true);
+        }"""
+        if slotted_eddy_shield
+        else ""
+    )
 
     scad = f"""// Auto-generated 1.47 GHz TE01delta dielectric cavity ({material})
 // Fits inside 38 mm bore of split-ring Halbach (32.0 mm housing OD)
@@ -42,6 +55,7 @@ r_shield = {r_shield_mm:.3f};
 h_shield = {h_shield_mm:.3f};
 r_outer  = {r_outer:.3f};
 h_outer  = {h_outer:.3f};
+wall     = {wall_mm:.3f};
 r_diel   = {r_diel_mm:.3f};
 h_diel   = {h_diel_mm:.3f};
 
@@ -54,7 +68,7 @@ module copper_housing() {{
             cylinder(h = r_outer * 2.5, r = 1.2, center = true);
         // SMA coupling loop ports along +/- x
         rotate([0, 90, 0])
-            cylinder(h = r_outer * 2.5, r = 2.1, center = true);
+            cylinder(h = r_outer * 2.5, r = 2.1, center = true);{slots_block}
     }}
 }}
 
@@ -76,7 +90,14 @@ def main() -> None:
     here = Path(__file__).resolve().parent
     write_cavity_scad(here / "cavity_1470mhz_tio2.scad", "TiO2 (eps_r=85, Q0~11281)", 13.300, 16.0)
     write_cavity_scad(here / "cavity_1470mhz_srtio3.scad", "SrTiO3 (eps_r=300, Vm~0.30 cm3)", 6.885, 10.0)
-    print("Generated cavity_1470mhz_tio2.scad and cavity_1470mhz_srtio3.scad")
+    write_cavity_scad(
+        here / "cavity_1470mhz_srtio3_slotted_ag.scad",
+        "SrTiO3 + 2um Ag / Slotted Low-Eddy Shield (<1 fT/rtHz @ kHz)",
+        6.885,
+        10.0,
+        slotted_eddy_shield=True,
+    )
+    print("Generated cavity_1470mhz_tio2.scad, cavity_1470mhz_srtio3.scad, and cavity_1470mhz_srtio3_slotted_ag.scad")
 
 
 if __name__ == "__main__":

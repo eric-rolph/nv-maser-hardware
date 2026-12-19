@@ -133,7 +133,7 @@ The maser module is the core technology differentiator — a room-temperature qu
 
 **Goal**: TE₀₁δ resonator at ~1.47 GHz with Q ≥ 10,000, optical access.
 
-- **Material**: OFHC copper housing (`32 mm` OD fits `38 mm` Halbach bore) + TiO₂ (`Q₀ ≈ 11,281`) or SrTiO₃ (`V_m ≈ 0.30 cm³`) dielectric
+- **Material**: OFHC copper housing (`32 mm` OD fits `38 mm` Halbach bore) + TiO₂ (`Q₀ ≈ 11,281`) or SrTiO₃ (`V_m ≈ 0.30 cm³`), plus slotted `2 µm` Ag-on-PEEK shield option (`< 1 fT/√Hz` low-frequency eddy noise for direct NV readout)
 - **Design**: Cylindrical, with `2.4 mm` optical port (532 nm) and SMA coupling ports
 - **Q-boost**: Optional electronic feedback loop (Wang 2024 design)
 - **CAD**: `cad/cavity/` (`generate_cavity_cad.py` → `cavity_1470mhz_*.scad`)
@@ -177,11 +177,11 @@ The maser module is the core technology differentiator — a room-temperature qu
 
 **Goal**: Transmit RF excitation and receive NMR signals from tissue through probe surface.
 
-- **Coil**: Flat spiral PCB coil, ~30 mm diameter, 5 turns (`B₁ ∥ z ⊥ B₀` with Marble magnet)
+- **Coil**: Flat spiral PCB coil, ~30 mm diameter, 5 turns (`B₁ ∥ z ⊥ B₀` with Marble magnet); optional `77 K` Cu-RRR6 / YBCO HTS cold-finger option
 - **T/R switch**: PIN diode or MEMS switch (>60 dB isolation)
-- **Up-conversion**: Passive mixer upconverts ~2 MHz NMR signal to 1.47 GHz for maser input
-- **LO source**: DDS or PLL locked to maser carrier frequency
-- **Optional Peltier**: TEC cooler to ~200 K for 1.35× SNR boost
+- **Up-conversion**: **Manley-Rowe GaAs varactor parametric up-converter (`MA46H200`, `G_MR ≤ +28.3 dB`)** replaces lossy passive input mixer (`-6.5 dB`)
+- **LO source**: DDS or PLL locked to maser carrier frequency (`1.468 GHz`)
+- **Optional cooling**: `200 K` Peltier or `77 K` LN₂ cryo-finger (`77 K` Cu-RRR6 + varactor reaches `T_sys = 81.7 K`)
 - **PCB & BOM**: `pcb/rf-coil/` + `bom/electronics/rf_coil_bom.csv`
 - **Status**: 🟡 In progress — SKiDL schematic, layout design, and BOM drafted
 
@@ -189,23 +189,24 @@ The maser module is the core technology differentiator — a room-temperature qu
 
 **Goal**: Planar gradient coils on the probe face for 2D in-plane spatial encoding.
 
-- **Design**: 2-axis flat gradient coils (Golay-type or planar saddle)
+- **Design**: 2-axis Marble-matched transverse gradient coils (`Gx` Maxwell-compensated `110/44 mm` concentric rings for `∂Bx/∂x`; `Gy` 4-quadrant butterfly for `∂Bx/∂y`) + optional `0.35 T` pulsed pre-polarization pancake coil bay
 - **Gradient strength**: ≤ 50 mT/m per axis
 - **Driver**: 3-channel current amplifier (~5A, ~50W per channel)
 - **Location**: Integrated into imaging magnet face or behind RF coil
 - **CAD**: `cad/gradient-coils/` (`generate_gradient_coils.py` → `planar_gradients.scad`)
-- **Status**: 🟡 In progress — carrier plate CAD generated
+- **Status**: 🟡 In progress — compensated transverse gradient CAD generated
 
 ### 5. Signal Chain & Readout
 
 **Goal**: Digitize the maser-amplified NMR signal and stream to tablet.
 
-- **Maser output**: ~1.47 GHz, post-amplification
-- **Down-conversion**: Mixer to baseband (DC – 50 kHz)
-- **ADC**: 16-bit, ≥ 200 kHz sampling
+- **Up-conversion**: `MA46H200` GaAs varactor parametric up-converter (`1.92 MHz → 1.47 GHz`, `+28 dB` ideal gain)
+- **Maser output**: ~1.47 GHz, post-amplification (`SKYFR-001800` circulator + `TQP3M9037` LNA)
+- **Down-conversion**: `ADE-25MH+` mixer to baseband (DC – 50 kHz)
+- **ADC**: 16-bit, ≥ 200 kHz sampling (`ADS8860`)
 - **Interface**: USB-C data stream to tablet
 - **PCB & BOM**: `pcb/signal-chain/` + `bom/electronics/signal_chain_bom.csv`
-- **Status**: 🟡 In progress — SKiDL schematic, frequency plan, and BOM drafted
+- **Status**: 🟡 In progress — SKiDL schematic, parametric frequency plan, and BOM updated
 
 ### 6. NV Diamond
 

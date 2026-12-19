@@ -1,4 +1,4 @@
-"""SKiDL schematic-as-code for the Up/Down-Conversion Maser Readout Chain."""
+"""SKiDL schematic-as-code for the Parametric Varactor Up-Conversion & Maser Readout Chain."""
 
 from __future__ import annotations
 
@@ -6,6 +6,17 @@ from __future__ import annotations
 def build() -> None:
     from skidl import TEMPLATE, Net, Part, Pin, generate_netlist
 
+    varactor_upconv = Part(
+        name="VARACTOR_PARAMETRIC_UPCONV",
+        ref_prefix="D",
+        dest=TEMPLATE,
+        pins=[
+            Pin(num=1, name="IF_NMR", func=Pin.types.INPUT),
+            Pin(num=2, name="LO_PUMP", func=Pin.types.INPUT),
+            Pin(num=3, name="RF_USB", func=Pin.types.OUTPUT),
+            Pin(num=4, name="GND", func=Pin.types.PWRIN),
+        ],
+    )
     mixer = Part(
         name="RF_MIXER",
         ref_prefix="U",
@@ -48,7 +59,7 @@ def build() -> None:
     j_nmr = coax(value="NMR_2MHZ_IN")
     j_cav = coax(value="MASER_CAVITY_1470MHZ")
     j_bb = coax(value="BASEBAND_ADC_OUT")
-    u_up = mixer(value="ADE-25MH+_UP")
+    d_up = varactor_upconv(value="MA46H200_VARACTOR_UPCONV")
     u_lo = amp(value="ADF4351_LO_PLL")
     cr1 = circ(value="SKYFR-001800_CIRC")
     u_lna = amp(value="TQP3M9037_LNA")
@@ -62,10 +73,10 @@ def build() -> None:
     )
 
     j_nmr["SIG"] += nmr_in
-    nmr_in += u_up["IF"]
+    nmr_in += d_up["IF_NMR"]
     u_lo["OUT"] += lo_1468
-    lo_1468 += u_up["LO"], u_dn["LO"]
-    u_up["RF"] += up_1470
+    lo_1468 += d_up["LO_PUMP"], u_dn["LO"]
+    d_up["RF_USB"] += up_1470
     up_1470 += cr1["P1_IN"]
     cr1["P2_CAV"] += cav_port
     cav_port += j_cav["SIG"]
@@ -78,7 +89,7 @@ def build() -> None:
 
     for p in (u_lo, u_lna):
         p["VCC"] += v5
-    for p in (j_nmr, j_cav, j_bb, u_up, u_lo, u_lna, u_dn):
+    for p in (j_nmr, j_cav, j_bb, d_up, u_lo, u_lna, u_dn):
         p["GND"] += gnd
 
     generate_netlist(file_="signal-chain.net")

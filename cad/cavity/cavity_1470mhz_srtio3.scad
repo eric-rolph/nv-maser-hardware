@@ -8,6 +8,7 @@ r_shield = 15.000;
 h_shield = 24.000;
 r_outer  = 16.000;
 h_outer  = 28.000;
+wall     = 1.000;
 r_diel   = 6.885;
 h_diel   = 10.000;
 

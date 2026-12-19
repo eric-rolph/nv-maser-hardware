@@ -41,3 +41,21 @@ to `nv-maser-twin` verification gates.
 4. Sweep 532 nm pump power from `0.1 W → 2.0 W` while monitoring the cavity SMA
    port on a spectrum analyzer centered at `1.470 GHz`; confirm threshold onset
    (`Q_m < Q_L`, `C > 1`, `P_out ≥ -100 dBm`).
+
+## 4. Breakthrough Bench Verification Protocol (ADR-034)
+1. **Manley-Rowe Varactor Up-Converter (`pcb/signal-chain/`)**:
+   - Inject a `-110 dBm`, `1.92 MHz` test tone into `NMR_2MHZ_IN` with `1.468 GHz`
+     LO pump driving `MA46H200`; verify positive upper-sideband conversion gain
+     (`> +15 dB` net, vs `-6.5 dB` passive DBM) and noise temperature `< 30 K`.
+2. **Pulsed Superradiance & Dipolar Refilling**:
+   - Drive the `10 ppm` `TiO₂` cavity with `200 µs` pulsed `532 nm` pump (`20 Hz`),
+     recording transient `1.470 GHz` burst peaks and `~11.6 µs` dipolar recovery.
+3. **3D Marble + Compensated Gradient Phantom Imaging**:
+   - Pair `cad/imaging-magnet/marble_3block_jig.scad` (`B₀ ∥ x`) with the
+     Maxwell-compensated `Gx/Gy` plate (`cad/gradient-coils/planar_gradients.scad`),
+     `64`-echo CPMG matched filtering, and optional `0.35 T` pulsed pre-polarization;
+     verify FISTA-TV / Unrolled MoDL removes off-resonance & gradient distortion on
+     a `15 mm`-deep CuSO₄/agar hemorrhage phantom.
+4. **Low-Eddy Direct NV Readout (`cad/cavity/cavity_1470mhz_srtio3_slotted_ag.scad`)**:
+   - Swap to the slotted / `2 µm` Ag shield and Finemet flux concentrator at
+     `B_readout = 2 mT` (`85 kHz`) to test coil-free baseband FM readout (`< 5 fT/√Hz`).
