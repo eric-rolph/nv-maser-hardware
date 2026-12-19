@@ -62,19 +62,39 @@ void disable_mux(uint8_t mux_addr) {
 }
 
 void read_hall_array(float out_tesla[nv_shim::NUM_SENSORS]) {
+    // Proper MLX90393 sequence: SM trigger (0x3E = Single Measurement X/Y/Z) then RM read (0x4E = 7 bytes)
+    // Previous code sent only RM 0x4E without SM and read 3 bytes, interpreting X as Z with wrong scale.
+    // Split-ring Halbach dipole points along +X (Bx), so we sample X-axis (not Bz/Z).
     for (int s = 0; s < nv_shim::NUM_SENSORS; ++s) {
         const uint8_t mux = (s < 8) ? MUX0_ADDR : MUX1_ADDR;
         const uint8_t ch = static_cast<uint8_t>(s % 8);
         select_mux_channel(mux, ch);
-        // Trigger single-shot measurement / read Z-axis register from MLX90393 @ 0x0C
+
+        // Trigger single measurement on X,Y,Z (no T) — command 0x30 + 0x0E = 0x3E
         Wire.beginTransmission(MLX_ADDR);
-        Wire.write(0x4E);  // RM command (Z+status)
+        Wire.write(0x3E);  // SM | ZYX
+        uint8_t err = Wire.endTransmission();
+        if (err != 0) {
+            continue;  // I2C NACK — keep previous value, avoid busy-loop
+        }
+        delayMicroseconds(1200);  // max conversion ~1.1 ms at OSR=0
+
+        // Read measurement: 0x40 | ZYX = 0x4E returns status(1) + X(2) + Y(2) + Z(2) =7 bytes
+        Wire.beginTransmission(MLX_ADDR);
+        Wire.write(0x4E);  // RM | ZYX
         Wire.endTransmission(false);
-        Wire.requestFrom(MLX_ADDR, static_cast<uint8_t>(3));
-        if (Wire.available() >= 3) {
-            (void)Wire.read();  // status byte
-            const int16_t raw_z = static_cast<int16_t>((Wire.read() << 8) | Wire.read());
-            out_tesla[s] = static_cast<float>(raw_z) * 0.15e-6f;  // 0.15 uT/LSB nominal
+        uint8_t got = Wire.requestFrom(MLX_ADDR, static_cast<uint8_t>(7));
+        if (got >= 7 && Wire.available() >= 7) {
+            (void)Wire.read();  // status
+            int16_t raw_x = static_cast<int16_t>((Wire.read() << 8) | Wire.read());
+            int16_t raw_y = static_cast<int16_t>((Wire.read() << 8) | Wire.read());
+            int16_t raw_z = static_cast<int16_t>((Wire.read() << 8) | Wire.read());
+            // Bx is the dipole component for split-ring Halbach (transverse +X)
+            // Sensitivity at GAIN_SEL=7, RES=0: X/Y 0.15 uT/LSB, Z 0.242 uT/LSB
+            // Use X-axis for field map; keep Y/Z available for diagnostics
+            (void)raw_y;
+            (void)raw_z;
+            out_tesla[s] = static_cast<float>(raw_x) * 0.15e-6f;
         }
     }
     disable_mux(MUX0_ADDR);
@@ -106,7 +126,19 @@ void loop() {
     }
     g_last_tick_us = now;
 
-    // 1. Acquire 4x4 Hall sensor field vector
+    // Safety: if K matrix is still zero-initialized (uncalibrated), do not drive coils
+    bool k_is_zero = true;
+    for (int c = 0; c < nv_shim::NUM_COILS && k_is_zero; ++c) {
+        for (int s = 0; s < nv_shim::NUM_SENSORS; ++s) {
+            if (g_kmat.k[c][s] != 0.0f) { k_is_zero = false; break; }
+        }
+    }
+    if (k_is_zero) {
+        // Keep DAC at 0 A until calibrated matrix is flashed (see assembly/phase1-maser-assembly.md: Bx, r>16 mm)
+        return;
+    }
+
+    // 1. Acquire Hall sensor Bx (split-ring dipole along +X, not Bz) from 16x MLX90393
     read_hall_array(g_b_sensor_tesla);
 
     // 2. Residual incremental update: I_cmd = clip(I_prev + K_LSQ * (B_meas - B0), +/-1 A)
