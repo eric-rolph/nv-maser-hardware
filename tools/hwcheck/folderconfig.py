@@ -22,7 +22,9 @@ def load(folder: Path) -> dict:
     if not path.is_file():
         return {}
     try:
-        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        doc = yaml.safe_load(path.read_bytes().decode("utf-8"))
+    except UnicodeDecodeError as exc:
+        raise CheckFailed(f"{FILENAME}: not UTF-8 text (byte {exc.start})") from exc
     except yaml.YAMLError as exc:
         raise CheckFailed(f"{FILENAME}: not valid YAML: {exc}") from exc
     if doc is None:

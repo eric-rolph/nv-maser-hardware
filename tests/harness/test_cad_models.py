@@ -181,6 +181,24 @@ def test_a_model_without_expectations_gets_a_failing_case_and_no_mesh_cases(make
     assert "no expectation file part.expect.yaml beside the model" in found["expectations"].detail
 
 
+def test_an_expectation_file_that_is_not_utf8_fails_its_case_and_stops_nothing(make_repo, context):
+    root = make_repo(
+        {
+            "cad/part/part.scad": "// stub: cube\n",
+            "cad/part/part.expect.yaml": "material: caf\xe9\n".encode("latin-1"),
+            "cad/other/other.scad": "// stub: cube\n",
+            "cad/other/other.expect.yaml": EXPECT_CUBE,
+        }
+    )
+    # The cases are still collected, for this model and for the others.
+    found = {o.case_id: o for o in runner.run(cad.collect(root), context(root), {})}
+    assert found["cad/part/part.scad::expectations"].status == runner.FAIL
+    assert found["cad/part/part.scad::expectations"].detail == (
+        "part.expect.yaml is not UTF-8 text (byte 13)"
+    )
+    assert found["cad/other/other.scad::expectations"].status == runner.PASS
+
+
 # --------------------------------------------------------------------------- #
 # rendering and mesh checks, with the stand-in renderer
 # --------------------------------------------------------------------------- #

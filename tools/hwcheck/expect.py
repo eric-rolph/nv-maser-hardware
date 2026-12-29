@@ -301,4 +301,8 @@ def load(model: Path) -> Expectation:
     path = path_for(model)
     if not path.is_file():
         raise ExpectationError([f"no expectation file {path.name} beside the model"])
-    return parse(path.read_text(encoding="utf-8"))
+    try:
+        text = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ExpectationError([f"{path.name} is not UTF-8 text (byte {exc.start})"]) from exc
+    return parse(text)

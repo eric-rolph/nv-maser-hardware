@@ -288,6 +288,19 @@ def test_a_parts_list_line_that_is_neither_placed_nor_off_board_fails(make_repo,
         case.execute(ctx)
 
 
+def test_declarations_that_are_not_utf8_fail_the_case_and_stop_nothing(make_repo, context):
+    root = make_repo(
+        {
+            "bom/electronics/board_bom.csv": GOOD,
+            "pcb/board/generate_schematic.py": GENERATOR,
+            "pcb/board/hwcheck.yaml": "bom:\n  file: caf\xe9.csv\n".encode("latin-1"),
+        }
+    )
+    case = next(c for c in bom.collect(root) if c.id == "pcb/board/generate_schematic.py::bom")
+    with pytest.raises(CheckFailed, match="hwcheck.yaml: not UTF-8 text \\(byte 16\\)"):
+        case.execute(context(root))
+
+
 def test_a_board_without_a_mapping_has_no_cross_check_and_a_bad_mapping_is_reported(
     make_repo, context
 ):
