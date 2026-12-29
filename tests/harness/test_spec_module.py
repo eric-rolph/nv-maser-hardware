@@ -120,6 +120,20 @@ def test_the_intact_copy_passes_every_case(vendored, context):
     )
 
 
+def test_the_report_of_a_large_basis_names_its_first_keys_only(make_repo, context, tmp_path):
+    large = tmp_path / "large.yaml"
+    large.write_text(
+        "".join(f"key_{n:02d}_m: {n}\n" for n in range(1, 13)), encoding="utf-8", newline="\n"
+    )
+    root = make_repo()
+    spec.vendor(large, commit="uncommitted", date="2026-12-29", root=root)
+    loads = next(c for c in spec.collect(root) if c.id == "spec::loads")
+    assert loads.execute(context(root)).detail == (
+        "12 top-level keys: key_01_m, key_02_m, key_03_m, key_04_m, key_05_m, key_06_m, "
+        "key_07_m, key_08_m and 4 more"
+    )
+
+
 @pytest.mark.parametrize(
     ("commit", "date", "problem"),
     [

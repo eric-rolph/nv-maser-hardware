@@ -13,7 +13,11 @@ Generators read their numbers through :func:`load` instead of typing them in::
     from hwcheck import spec
 
     basis = spec.load()
-    plate_thickness = basis.value("imaging_magnet.plate.thickness_mm")
+    cube_edge_mm = basis.value("plate_cube_edge_m") * 1000.0
+
+The twin's file has flat keys whose last part names the SI unit (``_m`` is
+metres); the drawings here are in millimetres. :meth:`DesignBasis.value` also
+walks nested entries by a dotted path, such as ``"requirements.REQ-SYS-001"``.
 
 :func:`load` refuses a copy whose hash does not match the record, so a
 hand-edited number cannot reach a drawing.
@@ -41,6 +45,8 @@ UNCOMMITTED = "uncommitted"
 # A stand-in file marks itself with this top-level key set to true.
 PLACEHOLDER_KEY = "placeholder"
 _COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
+# How many key names the report of spec::loads spells out.
+_KEYS_SHOWN = 8
 _SOURCE_KEYS = ("commit", "date", "sha256", "source")
 
 
@@ -221,7 +227,11 @@ def check_loads(ctx: Context) -> CaseResult:
         basis = load(ctx.root)
     except SpecError as exc:
         raise CheckFailed(str(exc)) from exc
-    return CaseResult(f"{len(basis)} top-level keys: {', '.join(sorted(map(str, basis)))}")
+    names = sorted(map(str, basis))
+    shown = ", ".join(names[:_KEYS_SHOWN])
+    if len(names) > _KEYS_SHOWN:
+        shown += f" and {len(names) - _KEYS_SHOWN} more"
+    return CaseResult(f"{len(names)} top-level keys: {shown}")
 
 
 def check_design_basis(ctx: Context) -> CaseResult:
