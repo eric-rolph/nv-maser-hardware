@@ -113,7 +113,7 @@ def test_a_path_into_a_user_profile_is_found(make_repo, context, path):
         "/home" + "/...",
         "https://example.org" + "/home" + "/page",
         "docs" + "/home" + "/index.md",
-        "~/.platformio and %LOCALAPPDATA% name no person",
+        "~/project and %TEMP% name no person",
     ],
 )
 def test_placeholders_and_ordinary_paths_are_not_flagged(text):

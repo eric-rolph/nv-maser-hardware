@@ -23,6 +23,7 @@ from __future__ import annotations
 import configparser
 import dataclasses
 import functools
+import hashlib
 import re
 import shutil
 from pathlib import Path
@@ -145,6 +146,16 @@ def _pio_env(workspace: Path) -> dict[str, str]:
     )
 
 
+def _workspace(ctx: Context, project: Path, label: str) -> Path:
+    """A fresh build workspace with a short name.
+
+    PlatformIO nests object files deeply below it, and Windows limits a
+    path to 260 characters unless long paths are switched on.
+    """
+    digest = hashlib.sha1(f"{ctx.rel(project)}:{label}".encode()).hexdigest()[:8]
+    return ctx.scratch("pio", digest)
+
+
 def build(ctx: Context, project: Path, env: str) -> BuildResult:
     """Build one environment from a clean workspace (once per context)."""
     return ctx.memo(("build", project, env), lambda: _build(ctx, project, env))
@@ -152,7 +163,7 @@ def build(ctx: Context, project: Path, env: str) -> BuildResult:
 
 def _build(ctx: Context, project: Path, env: str) -> BuildResult:
     command = ctx.tools.command("pio")
-    workspace = ctx.scratch("pio", ctx.rel(project).replace("/", "__") + "__" + env)
+    workspace = _workspace(ctx, project, env)
     proc = run_process(
         [*command, "run", "-d", str(project), "-e", env, "-j", str(ctx.jobs)],
         env=_pio_env(workspace),
@@ -252,7 +263,7 @@ def check_native_tests(ctx: Context, project: Path) -> CaseResult:
             "host C++ compiler",
             "put g++ or clang++ on PATH (pio test -e native compiles for this machine)",
         )
-    workspace = ctx.scratch("pio", ctx.rel(project).replace("/", "__") + "__native-tests")
+    workspace = _workspace(ctx, project, "native-tests")
     proc = run_process(
         [*command, "test", "-d", str(project), "-e", "native"],
         env=_pio_env(workspace),

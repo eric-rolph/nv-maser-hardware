@@ -166,7 +166,8 @@ Which audit findings show up, and which the gate cannot see, is listed under [Au
 
 Name it `cad/<part>/generate_<something>.py`. It is found by that name. The gate runs it and compares what it writes with the committed files, so:
 
-- Accept `--out-dir <folder>` and write there; default to the generator's own folder. A generator whose source mentions `--out-dir` is run in place with a scratch folder. Any other generator is copied to a scratch folder with its neighbours and run there.
+- Accept `--out-dir <folder>` and write there; default to the generator's own folder. A generator whose source mentions `--out-dir` is run in place and told to write into a scratch folder, which is also its current directory. Any other generator is copied to a scratch folder with its neighbours and run there.
+- Find files that the generator reads through `Path(__file__)`, not through the current directory.
 - Write text with `encoding="utf-8", newline="\n"`. For CSV, open the file with `newline=""` and pass `lineterminator="\n"` to `csv.writer`.
 - Take dimensions from the design basis: `from hwcheck import spec`, then `spec.load().value("some.dotted.key")`.
 - Commit the outputs. After any change, regenerate and commit them together.
