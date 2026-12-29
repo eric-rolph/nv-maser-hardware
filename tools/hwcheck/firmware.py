@@ -179,8 +179,10 @@ def _build(ctx: Context, project: Path, env: str) -> BuildResult:
 
 
 def check_limits(ctx: Context, project: Path) -> CaseResult:
-    limits = declared_limits(project)
     targets = [e.name for e in environments(project) if not e.native]
+    if not targets and "limits" not in folderconfig.load(project):
+        return CaseResult("no environment targets a device")
+    limits = declared_limits(project)
     missing = [name for name in targets if name not in limits]
     if missing:
         raise CheckFailed(

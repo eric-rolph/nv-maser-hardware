@@ -214,6 +214,13 @@ def test_limits_must_be_declared_for_exactly_the_device_environments(project, li
         cases["limits"].execute(ctx)
 
 
+def test_a_project_with_only_a_native_environment_needs_no_limits(project):
+    host_only = {"firmware/ctrl/platformio.ini": "[env:native]\nplatform = native\n"}
+    _, ctx, cases, _ = project(limits=None, extra=host_only)
+    assert sorted(cases) == ["limits", "native-tests"]
+    assert cases["limits"].execute(ctx).detail == "no environment targets a device"
+
+
 def test_a_project_without_host_tests_fails_unless_waived_with_a_reason(project):
     _, ctx, cases, _ = project()
     with pytest.raises(CheckFailed, match="no host unit tests"):
