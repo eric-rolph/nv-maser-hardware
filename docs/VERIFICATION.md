@@ -68,7 +68,7 @@ A run sorts every case into one of these:
 | skipped | The program the check needs is not installed. The summary line says which |
 | failed | Everything else: a new failure, a known defect that failed for a different reason, a known defect that now passes, or a missing program under `--require-tools` |
 
-The checks write nothing into the repository: generators, renders, KiCad and firmware builds all work in a scratch folder that is removed afterwards.
+The checks write nothing into the repository: generators, renders, KiCad and firmware builds all work in a scratch folder that is removed afterwards. Outside the repository the programs keep what they always keep in the user's own folders: PlatformIO its packages and caches, KiCad its settings, and SKiDL a folder for its library cache, which it creates on first use.
 
 The tests in `tests/harness/` check the harness itself, on small made-up repositories. Most use stand-ins for the three programs and run anywhere. A few run the real OpenSCAD and kicad-cli on tiny fixtures; they are skipped, or fail under `--require-tools`, when the program is missing.
 
@@ -305,19 +305,19 @@ This stores the file with LF line endings and writes `spec/SOURCE.json` with the
 `.gitattributes` makes git store and check out all text with LF on every system. A Windows checkout made before that file existed still holds CRLF, and `hygiene::line-endings` says so. To refresh it, first commit your work: the first command below deletes the affected files from the working folder, and the second writes them back from the index. In Git Bash:
 
 ```bash
-git ls-files --eol | grep 'w/crlf' | cut -f2 | xargs -d '\n' rm --
+git ls-files --eol | grep 'w/crlf' | cut -f2 | xargs -r -d '\n' rm --
 git checkout-index --all
 git add --renormalize .
 ```
 
-`git status` is clean afterwards and the files hold LF.
+`git status` is clean afterwards and the files hold LF. Run again, the three commands change nothing.
 
 ## CI
 
-[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on `ubuntu-latest`. It installs OpenSCAD from Ubuntu's archive, KiCad from the KiCad project's package archive and PlatformIO with pip, creates the environment with uv as above, and runs `python -m pytest -q --require-tools`.
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on `ubuntu-latest`: on a push to `main`, on every pull request, and when started by hand for any other branch (*Actions*, *CI*, *Run workflow*). It installs OpenSCAD from Ubuntu's archive, KiCad from the KiCad project's package archive and PlatformIO with pip, creates the environment with uv as above, and runs `python -m pytest -q --require-tools`.
 
 > [!NOTE]
-> The workflow has not run on GitHub yet. Every step is a command that was run on a development machine, but the install steps and the behaviour of the three programs on the runner are unverified until the first push.
+> The workflow has not run on GitHub yet. The steps that create the environment and run the gate are commands that were run on development machines: with all three programs on Windows, and without OpenSCAD and KiCad on Ubuntu 24.04. The `apt` step that installs OpenSCAD and KiCad was run nowhere: its package and archive names were only checked on the vendors' pages. The install steps and the behaviour of the three programs on the runner are unverified until the first run.
 
 ## Audit findings and the gate
 
