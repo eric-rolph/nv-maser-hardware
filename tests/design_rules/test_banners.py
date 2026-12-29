@@ -16,7 +16,11 @@ STATEMENTS = (
 )
 PAGES = ("README.md", "AGENTS.md", "docs/SUBSYSTEMS.md", "docs/plans/phase0-1-build-plan.md")
 # Pages of other packages that carry numbers of the retired concept: a short note and the mark.
-OTHER_PAGES = ("calibration/README.md", "docs/research/diamond-and-cavity-sourcing.md")
+OTHER_PAGES = (
+    "calibration/README.md",
+    "calibration/FORMAT.md",
+    "docs/research/diamond-and-cavity-sourcing.md",
+)
 
 
 @pytest.mark.parametrize("name", PAGES)
