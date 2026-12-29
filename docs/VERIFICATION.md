@@ -57,7 +57,7 @@ Other settings, all optional:
 | See the measured values of passing cases too | `python -m hwcheck cad -v` |
 | Get the results as data | `python -m hwcheck pcb --json` |
 
-Every check is a **case** with a fixed name, such as `cad/probe-housing/probe_housing.scad::bodies`. pytest and `python -m hwcheck` run the same cases. The cases are found from the files: add a model and its cases appear.
+Every check is a **case** with a fixed name, such as `cad/probe-housing/probe_housing.scad::bodies`. pytest and `python -m hwcheck` run the same cases. The cases are found from the files: add a model and its cases appear. Files are found by their names as this guide writes them, in lower case, on Windows as on Linux: `PART.SCAD` is not a model, and `cad::generated-files` tells you to rename it.
 
 A run sorts every case into one of these:
 

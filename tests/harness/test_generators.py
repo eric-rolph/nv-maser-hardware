@@ -457,6 +457,22 @@ def test_a_hand_written_declaration_must_be_true_and_reasoned(
     assert problem in str(failure.value)
 
 
+def test_a_model_whose_suffix_is_not_lower_case_is_refused(make_repo, context):
+    """Models are found by the suffix .scad: PART.SCAD would be drawn and never rendered."""
+    root = make_repo(
+        {
+            "cad/part/PART.SCAD": "cube(1);\n",
+            "cad/part/hwcheck.yaml": "hand_written:\n  PART.SCAD: drawn by hand\n",
+        }
+    )
+    with pytest.raises(
+        CheckFailed,
+        match=r"cad/part/PART\.SCAD: rename it to end in \.scad: a model is found by that "
+        "suffix, in lower case, on every system",
+    ):
+        generated_files(root).execute(context(root))
+
+
 def test_a_generator_that_fails_leaves_its_drawings_unaccounted_for(make_repo, context):
     root = make_repo({"cad/part/generate_part.py": CRASHES, "cad/part/part.scad": GOOD_SCAD})
     with pytest.raises(

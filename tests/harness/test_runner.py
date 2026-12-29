@@ -176,6 +176,31 @@ def test_two_cases_may_not_share_an_id(tmp_path, monkeypatch):
         runner.collect(tmp_path, ["optics"])
 
 
+def test_artefacts_are_found_by_name_with_regard_to_case_on_every_system(make_repo):
+    """Path.glob ignores case on Windows: PART.SCAD would be a model there and not on Linux."""
+    from hwcheck import bom, cad, firmware, pcb
+
+    root = make_repo(
+        {
+            "cad/part/lower.scad": "cube(1);\n",
+            "cad/part/UPPER.SCAD": "cube(1);\n",
+            "cad/part/generate_part.py": "print(1)\n",
+            "cad/part/Generate_Other.PY": "print(1)\n",
+            "bom/optical/bom.csv": "Part\n",
+            "bom/optical/LIST.CSV": "Part\n",
+            "pcb/board/board.kicad_sch": "(kicad_sch)\n",
+            "pcb/other/OTHER.KICAD_SCH": "(kicad_sch)\n",
+            "firmware/ctrl/platformio.ini": "[env:native]\nplatform = native\n",
+            "firmware/other/PlatformIO.ini": "[env:native]\nplatform = native\n",
+        }
+    )
+    assert [p.name for p in cad.models(root)] == ["lower.scad"]
+    assert [p.name for p in cad.generators(root)] == ["generate_part.py"]
+    assert [p.name for p in bom.files(root)] == ["bom.csv"]
+    assert [p.name for p in pcb.schematics(root)] == ["board.kicad_sch"]
+    assert [p.name for p in firmware.projects(root)] == ["ctrl"]
+
+
 # --------------------------------------------------------------------------- #
 # the list itself
 # --------------------------------------------------------------------------- #

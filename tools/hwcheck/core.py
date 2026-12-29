@@ -8,6 +8,7 @@ list of cases; the command line and the pytest gate run the same list.
 from __future__ import annotations
 
 import dataclasses
+import fnmatch
 import os
 import re
 import shutil
@@ -291,11 +292,24 @@ def python_exe() -> str:
 
 
 def iter_files(root: Path, pattern: str) -> list[Path]:
-    """Files under ``root`` matching a glob, sorted, skipping tool folders."""
+    """Files under ``root`` matching a glob, sorted, skipping tool folders.
+
+    The file name is matched with regard to case on every system.
+    ``Path.glob`` alone ignores case on Windows, where ``PART.SCAD`` would
+    then be a model and get its cases, and on Linux it would not.
+    """
     skip = {".git", ".venv", "__pycache__", ".pio", ".pytest_cache", "node_modules"}
+    name_pattern = pattern.rsplit("/", 1)[-1]
+    listings: dict[Path, set[str]] = {}
     found = []
     for path in root.glob(pattern):
-        if not path.is_file():
+        if not path.is_file() or not fnmatch.fnmatchcase(path.name, name_pattern):
+            continue
+        # For a name without a wildcard, glob answers with the spelling of the
+        # pattern: only the folder itself says how the file is really written.
+        if path.parent not in listings:
+            listings[path.parent] = set(os.listdir(path.parent))
+        if path.name not in listings[path.parent]:
             continue
         parts = path.relative_to(root).parts
         if any(p in skip or p.endswith(".egg-info") for p in parts):

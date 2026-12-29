@@ -213,6 +213,11 @@ def check_generated_files(ctx: Context) -> CaseResult:
                 "but there is no such drawing"
             )
         for name, path in sorted(here.items()):
+            if path.suffix != path.suffix.lower() and path.suffix.lower() == ".scad":
+                problems.append(
+                    f"{ctx.rel(path)}: rename it to end in .scad: a model is found by that "
+                    "suffix, in lower case, on every system"
+                )
             script = written.get(path.resolve())
             if script is not None and name in declared:
                 problems.append(
