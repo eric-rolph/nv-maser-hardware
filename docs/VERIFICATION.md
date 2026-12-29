@@ -6,7 +6,7 @@ One command checks everything in this repository that can be checked without bui
 python -m pytest
 ```
 
-It regenerates the drawings, renders them and measures the solids, runs the schematic generators, builds the firmware, lints the parts lists and checks the vendored design basis and the text files. The same checks run one area at a time from the command line (`python -m hwcheck cad`) and on every push in CI.
+It regenerates the drawings, renders them and measures the solids, runs the schematic generators, builds the firmware, lints the parts lists and checks the vendored design basis and the text files. The same checks run one area at a time from the command line (`python -m hwcheck cad`) and in [CI](#ci).
 
 > [!IMPORTANT]
 > **A green gate does not mean the design works.** It means the files are consistent with themselves and with what they declare. Most of the designs here have known defects, found in the audit of 2026-12-28. Those show up in every run as expected failures (`xfailed`), each with the audit finding that explains it. See [Known defects](#known-defects).
@@ -125,7 +125,7 @@ PlatformIO resolves and downloads platforms and libraries by itself. That is the
 
 | Case | Proves | Does not prove |
 |---|---|---|
-| `<parts list>::lint` | The seven columns are there; every line has a part name, a positive quantity and a numeric price; every bought line has a manufacturer part number and a vendor | That a part number exists, is in stock or is the right part. Nothing is looked up |
+| `<parts list>::lint` | The seven columns are there; every line has a part name, a positive quantity and a price that is a number and not negative; every bought line has a manufacturer part number and a vendor | That a part number exists, is in stock or is the right part. Nothing is looked up |
 | `bom::totals` | [bom/SUMMARY.md](../bom/SUMMARY.md) holds the totals that the files give today | That the prices are current, or that every subsystem has a parts list |
 | `<model>::bom` | The parts-list lines that the model's expectation file names exist, buy enough, and contain the words given for them (a material, say) | That the line describes the part correctly in every other respect |
 | `<generator>::bom` | Every component of the board's netlist maps to a parts-list line that buys enough of it, and every line is placed on the board or declared off it | That the mapped part suits the circuit |
