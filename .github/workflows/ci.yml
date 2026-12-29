@@ -41,7 +41,7 @@ jobs:
   gate:
     name: Verification gate
     runs-on: ubuntu-latest
-    # The gate took 9 minutes on the development machine with every program
+    # The gate took 3 to 9 minutes on the development machine with every program
     # present (docs/VERIFICATION.md, CI); the rest is room for the
     # installation, which was not measured. Raise it when long renders arrive.
     timeout-minutes: 30
