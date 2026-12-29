@@ -125,8 +125,9 @@ def with_basis(tmp_path):
 
     def make(root: Path, values: dict | None = None, basis_id: str = "DB-FIXTURE") -> Path:
         source = tmp_path / "twin-basis" / "design_basis.yaml"
-        lines = [f'basis_id: "{basis_id}"'] + [f"{key}: {value!r}" for key, value in (values or {}).items()]
-        write(source, "\n".join(lines) + "\n")
+        import yaml
+
+        write(source, yaml.safe_dump({"basis_id": basis_id, **(values or {})}, sort_keys=False))
         spec.vendor(source, commit="uncommitted", date="2026-12-29", root=root)
         return root
 

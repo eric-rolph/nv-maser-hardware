@@ -1,0 +1,7 @@
+"Refs","Value","Footprint","MPN","Qty"
+"C1","1u","regulator:C_0805","FIXTURE-C-1U","1"
+"C2","10u","regulator:C_1206","FIXTURE-C-10U","1"
+"D1","D","regulator:SOD-123","FIXTURE-DIODE","1"
+"J1","IN","regulator:PinHeader_1x02_P2p54","FIXTURE-HEADER-2","1"
+"J2","OUT","regulator:PinHeader_1x02_P2p54","FIXTURE-HEADER-2","1"
+"U1","REG","regulator:TO-220-3_Vertical","FIXTURE-REG","1"

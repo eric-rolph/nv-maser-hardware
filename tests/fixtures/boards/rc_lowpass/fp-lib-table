@@ -1,0 +1,10 @@
+(fp_lib_table
+	(version 7)
+	(lib
+		(name "rc_lowpass")
+		(type "KiCad")
+		(uri "${KIPRJMOD}/rc_lowpass.pretty")
+		(options "")
+		(descr "written by its generator")
+	)
+)

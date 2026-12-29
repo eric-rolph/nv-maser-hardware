@@ -1,0 +1,20 @@
+M48
+; FORMAT={-:-/ absolute / metric / decimal}
+; #@! TF.FileFunction,Plated,1,2,PTH
+FMAT,2
+METRIC
+; #@! TA.AperFunction,Plated,PTH,ViaDrill
+T1C0.400
+; #@! TA.AperFunction,Plated,PTH,ComponentDrill
+T2C1.000
+%
+G90
+G05
+T1
+X119.0Y-111.5
+T2
+X104.0Y-106.0
+X104.0Y-108.54
+X126.0Y-106.0
+X126.0Y-108.54
+M30

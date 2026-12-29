@@ -7,8 +7,10 @@ reported as SKIP, or as FAIL with ``--require-tools``.
 
 Maintenance: ``spec vendor`` and ``spec vendor-exports`` replace the vendored
 design basis and the vendored export bundle of the twin, ``spec interfaces``
-checks the interface file alone and lists the interfaces, and
-``bom --write-summary`` writes the summaries of the parts lists.
+checks the interface file alone and lists the interfaces,
+``bom --write-summary`` writes the summaries of the parts lists, and
+``regen --all`` runs every generator again, exports the fabrication sets and
+reports the files that changed (``--check``: write nothing, exit 1 if any would).
 """
 
 from __future__ import annotations
@@ -18,7 +20,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import bom, exports, interfaces, known, runner, spec
+from . import bom, exports, interfaces, known, regen, runner, spec
 from .core import AREAS, Case, CheckFailed, Context, find_root
 
 
@@ -125,7 +127,29 @@ def build_parser() -> argparse.ArgumentParser:
             )
             for action in (vendor, bundle, listing):
                 _add_common(action, after_action=True)
+    again = sub.add_parser(
+        "regen",
+        help="run the generators again, export the fabrication sets, report changed files",
+    )
+    again.add_argument("paths", nargs="*", help="only what lies under these folders, such as cad/head")
+    again.add_argument("--all", action="store_true", help="everything (required when no folder is given)")
+    again.add_argument("--check", action="store_true", help="write nothing; exit 1 if a file would change")
+    again.add_argument("--root", type=Path, default=None, help="repository root (default: found from here)")
+    again.add_argument("--json", action="store_true", help="print the report as JSON")
     return parser
+
+
+def _run_regen(args: argparse.Namespace, root: Path) -> int:
+    if bool(args.paths) == bool(args.all):
+        print("error: give --all, or one or more folders", file=sys.stderr)
+        return 2
+    with Context(root) as ctx:
+        report = regen.run(ctx, check=args.check, only=args.paths or None)
+    if args.json:
+        print(json.dumps({**report.as_dict(), "exit_code": report.exit_code(args.check)}, indent=2))
+    else:
+        print(regen.format_report(report, check=args.check))
+    return report.exit_code(args.check)
 
 
 def _run_checks(args: argparse.Namespace, root: Path) -> int:
@@ -136,6 +160,8 @@ def _run_checks(args: argparse.Namespace, root: Path) -> int:
     if args.keyword:
         cases = [case for case in cases if args.keyword in case.id]
     with Context(root, require_tools=args.require_tools) as ctx:
+        # With a selection, a model is rendered when its case asks for it, not all ahead.
+        ctx.render_ahead = not args.keyword
         outcomes = runner.run(cases, ctx, registry)
         tools = ctx.tools.describe()
     ok = runner.succeeded(outcomes) and not stale
@@ -196,6 +222,8 @@ def main(argv: list[str] | None = None) -> int:
     _print_anything(sys.stdout, sys.stderr)
     args = build_parser().parse_args(argv)
     root = (args.root or find_root()).resolve()
+    if args.command == "regen":
+        return _run_regen(args, root)
     if args.command == "spec" and getattr(args, "action", None) == "vendor":
         try:
             record = spec.vendor(
