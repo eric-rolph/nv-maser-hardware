@@ -433,9 +433,9 @@ Passing, and failing with a STEP file that an older version of the generator lef
 
 ```
 PASS   cad/plate/plate.step::step
-       plate.step: 1 solid, 7 faces, 5.4584 cm3 (-0.037 % against the mesh)
+       plate.step: 1 solid, 7 faces, 5.4584 cm3 (-0.001 % against the mesh)
 FAIL   cad/plate/plate.step::step
-       plate.step: its volume is 5.4038 cm3, the model as generated now has 5.4564 cm3 (-1.00 %, allowed 0.1 %): the STEP file is not the current model
+       plate.step: its volume is 5.4038 cm3, the model as generated now has 5.4584 cm3 (-1.00 %, allowed 0.1 %): the STEP file is not the current model
 FAIL   cad/plate/plate.step::step
        not finished: no STEP file plate.step beside the model (a part made by cnc-plastic goes to the shop as a solid). Model the part with the kernel and export it with cadlib.brep.export
 ```
@@ -542,6 +542,8 @@ writer.write(c, b, out)                               # the generator takes --ou
 The folder then holds `<board>.kicad_sch`, `<board>.kicad_pcb`, `<board>.kicad_pro`, `<board>.kicad_sym`, `<board>.pretty/`, `sym-lib-table` and `fp-lib-table`; commit them all. The project names no library outside its folder, so it opens and passes KiCad's checks on a machine without a KiCad library package. What the library offers and what it does not do (it does not route; every part stands on the front side) is on [its page](../pcb/_lib/README.md). The complete examples are `tests/fixtures/boards/rc_lowpass/` and `regulator/`; both pass ERC and DRC with nothing reported:
 
 ```
+PASS   pcb/rc_lowpass/generate_board.py::content
+       9 file(s) reproduced
 PASS   pcb/rc_lowpass/rc_lowpass.kicad_sch::erc
        ERC by KiCad 10.0.9: 0 errors, 0 warnings
 PASS   pcb/rc_lowpass/rc_lowpass.kicad_pcb::drc
@@ -632,7 +634,14 @@ SKIP   pcb/rc_lowpass/sim/lowpass_tb.kicad_sch::sim
 
 The route was validated on that fixture: schematic, netlist exported by `kicad-cli`, ngspice 47 as KiCad's shared library, measured corner 1591.549 Hz against 1 / (2 pi R C) = 1591.549 Hz for 1 kOhm and 100 nF. The simulator runs in a process of its own. **Without a simulator the case is blocked, never passed**: a skip, and a failure under `--require-tools`.
 
-Device cards live in `pcb/_lib/models`, each with the lines that say where it comes from ([its page](../pcb/_lib/models/README.md)).
+Device cards live in `pcb/_lib/models`, each with the lines that say where it comes from ([its page](../pcb/_lib/models/README.md)):
+
+```
+PASS   pcb::models
+       1 device cards in pcb/_lib/models, each with source, evidence and date
+FAIL   pcb::models
+       dtest.lib: its head does not state '* source: ...'
+```
 
 ### A firmware project
 
@@ -691,6 +700,13 @@ On a tree that is up to date it says `0 changed files`. **After a new design bas
 ### A change request
 
 A package that finds a requirement not met, a contradiction, or a design that should change files `spec/change-requests/CR-<package>-<nn>.yaml` and carries on with the value in force. Format and rules are on [the page of that folder](../spec/change-requests/README.md); `spec::change-requests` holds every request to the format. The case that showed the problem stays failing: there is no waiver.
+
+```
+PASS   spec::change-requests
+       1 change requests: 1 open
+FAIL   spec::change-requests
+       CR-hw-head-mech-01.yaml: 'evidence' must list at least one {where, shows}: the case, record or file, and what it shows
+```
 
 ### The design basis
 
@@ -780,7 +796,7 @@ git add --renormalize .
 
 [.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on `ubuntu-latest`: on a push to `main`, on every pull request, and when started by hand for any other branch (*Actions*, *CI*, *Run workflow*). It installs OpenSCAD and ngspice from Ubuntu's archive, KiCad from the KiCad project's package archive and PlatformIO with pip, creates the environment with uv as above (with the kernel), and runs `python -m pytest -q --require-tools`.
 
-The job has a time limit of 30 minutes. The gate itself took TIME_GATE on the development machine with every program present (Windows, one process, with other work running on the machine): the tests of the harness, which run the real programs on the fixtures, are nearly all of it, and the fixtures render and export in seconds. The limit leaves room for the installation of the programs, which was not measured, and has to be raised when designs with long renders arrive: a model that needs more than its `render_timeout_s` (default 300 s) fails its own case first.
+The job has a time limit of 30 minutes. The gate itself took 9 minutes 14 seconds for 965 tests on the development machine with every program present (Windows, one process, with other work running on the machine): the tests of the harness, which run the real programs on the fixtures, are nearly all of it, and the fixtures render and export in seconds. The limit leaves room for the installation of the programs, which was not measured, and has to be raised when designs with long renders arrive: a model that needs more than its `render_timeout_s` (default 300 s) fails its own case first.
 
 > [!NOTE]
 > The workflow has not run on GitHub yet. The steps that create the environment and run the gate are commands that were run on a development machine, with all programs and the kernel, on Windows. The `apt` step that installs OpenSCAD, KiCad and ngspice was run nowhere: the package and archive names of OpenSCAD and KiCad were checked on the vendors' pages, and that of ngspice is the name Ubuntu's archive uses. Whether the kernel installs on the runner, whether KiCad's exports are the same bytes there as on Windows, and the behaviour of the programs on the runner are unverified until the first run. If an export differs there, `tests/harness/test_regen.py` and the comparison of the committed fabrication set say so.
