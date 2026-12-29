@@ -148,6 +148,8 @@ PlatformIO resolves and downloads platforms and libraries by itself. That is the
 
 Hygiene looks at the files git tracks and at new files it would add. It does not look for names of people or for secrets.
 
+A file is text unless `.gitattributes` marks its type as binary or it holds NUL bytes. The patterns are compared without regard to case on every system, so `PART.STL` is an `*.stl`. Text in UTF-16 or UTF-32 holds NUL bytes and is text all the same: a file that starts with one of their byte-order marks, or that holds NUL bytes although its name says text (`.md`, `.csv`, `.py` and the like), fails `hygiene::utf-8`, and the other cases read it like any text file. Windows PowerShell 5 writes UTF-16 when output is redirected with `>`.
+
 ## Known defects
 
 [tests/known_defects.yaml](../tests/known_defects.yaml) lists the cases that fail today for a reason recorded in the audit of 2026-12-28 (`docs/audit/2026-12-28/` in the twin repository). pytest marks each one

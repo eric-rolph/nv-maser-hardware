@@ -106,6 +106,31 @@ def test_binary_types_are_recognised_whatever_the_case_of_the_suffix(make_repo, 
     assert failing(root, context, "line-endings") == ["docs/NOTES.MD: 1 CRLF line endings"]
 
 
+def test_text_in_utf16_or_utf32_is_not_taken_for_a_binary_file(make_repo, context):
+    """Windows PowerShell 5 redirects into UTF-16: full of NUL bytes, and text all the same."""
+    note = f"first line\r\nMaintainer: <{ADDRESS}>\r\nsee {LINUX_HOME}\r\n"
+    root = make_repo(
+        {
+            ".gitattributes": GITATTRIBUTES,
+            "docs/notes.txt": note.encode("utf-16"),  # with a byte-order mark
+            "docs/table.csv": note.encode("utf-16-le"),  # without one, in a type that is text
+            "docs/wide.log": note.encode("utf-32"),
+            "blob.dat": b"\x00\x01\r\n\xff",  # no mark, no text type: binary by content
+            "map.npz": note.encode("utf-16"),  # marked binary: never looked into
+        }
+    )
+    assert failing(root, context, "utf-8") == [
+        "docs/notes.txt: UTF-16 text (it starts with a byte-order mark): store it as UTF-8",
+        "docs/table.csv: NUL bytes in a text file: not UTF-8 (UTF-16 without a byte-order mark?)",
+        "docs/wide.log: UTF-32 text (it starts with a byte-order mark): store it as UTF-8",
+    ]
+    wide = ["docs/notes.txt", "docs/table.csv", "docs/wide.log"]
+    # What is written in them is read all the same.
+    assert failing(root, context, "line-endings") == [f"{n}: 3 CRLF line endings" for n in wide]
+    assert failing(root, context, "e-mail-addresses") == [f"{n}:2" for n in wide]
+    assert failing(root, context, "user-profile-paths") == [f"{n}:3" for n in wide]
+
+
 @pytest.mark.parametrize(
     "path", [WINDOWS_PROFILE, WINDOWS_PROFILE_SLASHES, MSYS_PROFILE, LINUX_HOME, MAC_HOME]
 )
