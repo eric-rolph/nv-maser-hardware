@@ -80,9 +80,16 @@ def listed_files(root: Path) -> list[Path]:
         return sorted((root / n for n in names if (root / n).is_file()), key=lambda p: p.as_posix())
     found = []
     for folder, dirs, names in os.walk(root):
-        dirs[:] = sorted(d for d in dirs if d not in _SKIP_DIRS and not d.endswith(".egg-info"))
+        dirs[:] = sorted(d for d in dirs if not _tool_folder(Path(folder) / d))
         found.extend(Path(folder) / n for n in sorted(names))
     return sorted(found, key=lambda p: p.as_posix())
+
+
+def _tool_folder(path: Path) -> bool:
+    """A folder that holds tooling, not repository content (walk fallback only)."""
+    if path.name in _SKIP_DIRS or path.name.endswith(".egg-info"):
+        return True
+    return (path / "pyvenv.cfg").is_file()  # a virtual environment, whatever its name
 
 
 def binary_patterns(root: Path) -> list[str]:

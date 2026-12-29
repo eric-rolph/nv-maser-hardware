@@ -153,6 +153,21 @@ def test_gitattributes_must_pin_lf_and_mark_the_binary_types(make_repo, context)
     assert "*.npz is not marked binary" in problems and "*.png is not marked binary" not in problems
 
 
+def test_outside_git_tool_folders_and_virtual_environments_are_skipped(make_repo, context):
+    root = make_repo(
+        {
+            "README.md": "fine\n",
+            "env311/pyvenv.cfg": "home = somewhere\n",
+            "env311/Lib/site-packages/pkg/METADATA": b"Author-email: x\r\n",
+            ".git/config": b"[core]\r\n",
+            "tools/pkg.egg-info/PKG-INFO": b"Name: pkg\r\n",
+            "__pycache__/x.pyc": b"\r\n",
+        }
+    )
+    assert [p.name for p in hygiene.listed_files(root)] == ["README.md"]
+    case(root, "line-endings").execute(context(root))
+
+
 def test_in_a_git_checkout_ignored_files_are_skipped_and_new_files_are_checked(make_repo, context):
     if shutil.which("git") is None:
         pytest.skip("git is not installed")
