@@ -4,6 +4,11 @@ Sub-commands ``cad``, ``pcb``, ``firmware``, ``bom``, ``spec`` and
 ``hygiene`` run the checks of one area; ``all`` runs every area. The exit
 code is 0 when nothing failed. A check whose external program is missing is
 reported as SKIP, or as FAIL with ``--require-tools``.
+
+Maintenance: ``spec vendor`` and ``spec vendor-exports`` replace the vendored
+design basis and the vendored export bundle of the twin, ``spec interfaces``
+checks the interface file alone and lists the interfaces, and
+``bom --write-summary`` writes the summaries of the parts lists.
 """
 
 from __future__ import annotations
@@ -13,8 +18,8 @@ import json
 import sys
 from pathlib import Path
 
-from . import bom, known, runner, spec
-from .core import AREAS, CheckFailed, Context, find_root
+from . import bom, exports, interfaces, known, runner, spec
+from .core import AREAS, Case, CheckFailed, Context, find_root
 
 
 def _add_common(parser: argparse.ArgumentParser) -> None:
@@ -69,6 +74,28 @@ def build_parser() -> argparse.ArgumentParser:
             vendor.add_argument(
                 "--source", default=spec.DEFAULT_SOURCE, help="where the file lives in the twin"
             )
+            bundle = actions.add_parser(
+                "vendor-exports", help="replace the vendored export bundle of the twin"
+            )
+            bundle.add_argument(
+                "--from",
+                dest="source_dir",
+                type=Path,
+                required=True,
+                help="the twin's folder exports/hardware",
+            )
+            bundle.add_argument(
+                "--commit", required=True, help=f"twin commit hash, or {spec.UNCOMMITTED!r}"
+            )
+            bundle.add_argument(
+                "--date", default=None, help="date of the copy, YYYY-MM-DD (default: today)"
+            )
+            bundle.add_argument(
+                "--source", default=exports.DEFAULT_SOURCE, help="where the folder lives in the twin"
+            )
+            actions.add_parser(
+                "interfaces", help=f"check {interfaces.PATH} against the design basis and list it"
+            )
     return parser
 
 
@@ -102,6 +129,26 @@ def _run_checks(args: argparse.Namespace, root: Path) -> int:
     return 0 if ok else 1
 
 
+def _run_interfaces(args: argparse.Namespace, root: Path) -> int:
+    """The interface check alone, with one line per interface."""
+    case = Case(spec.AREA, interfaces.CASE_ID, interfaces.check_case)
+    with Context(root, require_tools=args.require_tools) as ctx:
+        outcomes = runner.run([case], ctx, known.load(root))
+    ok = runner.succeeded(outcomes)
+    if args.json:
+        payload = {
+            "ok": ok,
+            "counts": runner.counts(outcomes),
+            "outcomes": [outcome.as_dict() for outcome in outcomes],
+        }
+        print(json.dumps(payload, indent=2, default=str))
+    else:
+        print(runner.format_report(outcomes, verbose=True))
+        for line in interfaces.listing(interfaces.check(root)):
+            print(line)
+    return 0 if ok else 1
+
+
 def _print_anything(*streams: object) -> None:
     """Let the streams print any character.
 
@@ -130,6 +177,21 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         print(f"vendored {spec.BASIS_PATH} (sha256 {record['sha256']})")
         return 0
+    if args.command == "spec" and getattr(args, "action", None) == "vendor-exports":
+        try:
+            record = exports.vendor(
+                args.source_dir, commit=args.commit, date=args.date, root=root, source=args.source
+            )
+        except spec.SpecError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(
+            f"vendored {len(record['files'])} files into {exports.EXPORTS_DIR} "
+            f"({exports.RECORD_PATH})"
+        )
+        return 0
+    if args.command == "spec" and getattr(args, "action", None) == "interfaces":
+        return _run_interfaces(args, root)
     if args.command == "bom" and args.write_summary:
         try:
             path = bom.write_summary(root)

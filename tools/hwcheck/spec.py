@@ -1,7 +1,9 @@
 """spec: one machine-readable source of numbers, vendored from the twin.
 
 ``spec/design_basis.yaml`` is a copy of the design basis that the digital
-twin exports. ``spec/SOURCE.json`` records where the copy came from: the twin
+twin exports. Other files of this repository that state a design number tie
+it to that copy: :func:`quantity_problem` and :func:`designation_problem`
+say whether a written number or name is the one of the basis. ``spec/SOURCE.json`` records where the copy came from: the twin
 commit (or ``uncommitted``), the date and the SHA-256 of the file. The copy is
 never edited here; it is replaced as a whole with::
 
@@ -28,8 +30,10 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import math
 import re
 from collections.abc import Iterator, Mapping
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -206,6 +210,205 @@ def vendor(
 
 
 # --------------------------------------------------------------------------- #
+# numbers of other files, tied to the design basis
+# --------------------------------------------------------------------------- #
+
+# Units a file may write a number in: factor and offset to the SI unit that
+# the keys of the design basis use (SI value = written value x factor + offset).
+UNITS: dict[str, tuple[float, float]] = {
+    "1": (1.0, 0.0),
+    "count": (1.0, 0.0),
+    "dB": (1.0, 0.0),
+    "m": (1.0, 0.0),
+    "mm": (1e-3, 0.0),
+    "um": (1e-6, 0.0),
+    "mm2": (1e-6, 0.0),
+    "mm3": (1e-9, 0.0),
+    "kg": (1.0, 0.0),
+    "g": (1e-3, 0.0),
+    "kg/m": (1.0, 0.0),
+    "s": (1.0, 0.0),
+    "ms": (1e-3, 0.0),
+    "us": (1e-6, 0.0),
+    "A": (1.0, 0.0),
+    "mA": (1e-3, 0.0),
+    "uA": (1e-6, 0.0),
+    "V": (1.0, 0.0),
+    "kV": (1e3, 0.0),
+    "W": (1.0, 0.0),
+    "mW": (1e-3, 0.0),
+    "Hz": (1.0, 0.0),
+    "kHz": (1e3, 0.0),
+    "MHz": (1e6, 0.0),
+    "GHz": (1e9, 0.0),
+    "T": (1.0, 0.0),
+    "mT": (1e-3, 0.0),
+    "uT": (1e-6, 0.0),
+    "T/m": (1.0, 0.0),
+    "K": (1.0, 0.0),
+    "degC": (1.0, 273.15),
+    "K/W": (1.0, 0.0),
+    "ohm": (1.0, 0.0),
+    "F": (1.0, 0.0),
+    "nF": (1e-9, 0.0),
+    "pF": (1e-12, 0.0),
+    "H": (1.0, 0.0),
+    "uH": (1e-6, 0.0),
+    "N": (1.0, 0.0),
+    "rad": (1.0, 0.0),
+    "deg": (math.pi / 180.0, 0.0),
+    "m3/h": (1.0 / 3600.0, 0.0),
+}
+# A written number agrees with its key when it is the value of the key rounded
+# to the digits written, and no further from it than this fraction: rounding
+# to three significant digits passes (2.19 MHz for 2,186,000 Hz), rounding
+# 3.2 m to 3 m does not.
+_RELATIVE = 5e-3
+_DIGITS = re.compile(r"(?<![A-Za-z0-9.,])\d+(?:,\d{3})*(?:\.\d+)?(?![A-Za-z0-9]|[.,]\d)")
+_WORDS = (
+    "zero one two three four five six seven eight nine ten eleven twelve".split()
+)
+_TOKEN = re.compile(
+    rf"(?i)\b(?:{'|'.join(_WORDS)})\b|" + _DIGITS.pattern
+)
+
+
+def numbers_in(text: str) -> list[Decimal]:
+    """The numbers a text of the design basis states, in the order written.
+
+    Digits that belong to a name (RG400, mm3, Sm2Co17) are not numbers. A
+    thousands separator is read (23,000), a sign is not (+-5 V gives 5), and
+    the words zero to twelve count as numbers.
+    """
+    found = []
+    for match in _TOKEN.finditer(text):
+        token = match.group(0)
+        if token[0].isdigit():
+            found.append(Decimal(token.replace(",", "")))
+        else:
+            found.append(Decimal(_WORDS.index(token.lower())))
+    return found
+
+
+def _plain_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _decimals(value: int | float) -> int:
+    """How many digits after the point a number is written with."""
+    if isinstance(value, int):
+        return 0
+    return max(0, -Decimal(repr(value)).as_tuple().exponent)
+
+
+def _agrees(written: int | float, actual: float) -> bool:
+    if abs(written - actual) > 0.5 * 10.0 ** (-_decimals(written)) + 1e-12 * max(1.0, abs(actual)):
+        return False
+    return abs(written - actual) <= _RELATIVE * abs(actual) + 1e-12
+
+
+def _requirement_text(basis: Mapping, ident: object) -> str | None:
+    table = basis.get("requirements")
+    entry = table.get(ident) if isinstance(table, Mapping) else None
+    if not isinstance(entry, Mapping):
+        return None
+    return " | ".join(str(entry.get(field, "")) for field in ("parameter", "value"))
+
+
+def quantity_problem(basis: Mapping, node: Mapping) -> str | None:
+    """Why a written number does not agree with the design basis, or ``None``.
+
+    ``node`` holds ``value`` (a number, or a list of numbers for a range),
+    ``unit`` (a key of :data:`UNITS`) and ``basis``. ``basis`` is either
+    ``{key: <key of the design basis>}``, with ``index`` for one entry of a
+    list, or ``{requirement: REQ-..., text: <words of that requirement>}``.
+
+    Against a key, the number must be the value of the key in the written
+    unit, rounded to the digits written and within 0.5 % of it. Against a text, the words must stand
+    in the requirement as given and state exactly the number written.
+    """
+    value, unit, tie = node.get("value"), node.get("unit"), node.get("basis")
+    values = value if isinstance(value, list) else [value]
+    if not values or not all(_plain_number(v) for v in values):
+        return "'value' must be a number, or a list of numbers for a range"
+    if unit not in UNITS:
+        return f"unknown unit {unit!r} (known: {', '.join(UNITS)})"
+    if not isinstance(tie, Mapping) or not ({"key"} <= set(tie) or {"requirement", "text"} <= set(tie)):
+        return (
+            "a number needs 'basis': the key of the design basis, or the requirement and "
+            "the words that state it"
+        )
+    shown = f"{value:g}" if not isinstance(value, list) else "[" + ", ".join(f"{v:g}" for v in values) + "]"
+    if "key" in tie:
+        if set(tie) - {"key", "index"}:
+            return f"'basis' of a key may hold 'key' and 'index', not {sorted(set(tie) - {'key', 'index'})}"
+        key = tie["key"]
+        if not isinstance(key, str) or key not in basis or key in ("requirements", "validation"):
+            return f"the design basis has no key {key!r}"
+        actual, name = basis[key], key
+        if "index" in tie:
+            index = tie["index"]
+            if not isinstance(actual, list) or not isinstance(index, int) or not 0 <= index < len(actual):
+                return f"{key} has no entry {index!r}"
+            actual, name = actual[index], f"{key}[{index}]"
+        actuals = actual if isinstance(actual, list) else [actual]
+        if not all(_plain_number(a) for a in actuals):
+            return f"{name} is not a number in the design basis"
+        factor, offset = UNITS[unit]
+        converted = [(float(a) - offset) / factor for a in actuals]
+        there = (
+            f"{converted[0]:g}"
+            if not isinstance(actual, list)
+            else "[" + ", ".join(f"{c:g}" for c in converted) + "]"
+        )
+        if (
+            isinstance(value, list) != isinstance(actual, list)
+            or len(values) != len(converted)
+            or not all(_agrees(w, c) for w, c in zip(values, converted, strict=True))
+        ):
+            return f"{shown} {unit} differs from {name} = {there} {unit}"
+        return None
+    if set(tie) - {"requirement", "text"}:
+        return "'basis' of a requirement may hold 'requirement' and 'text' only"
+    ident, words = tie["requirement"], tie["text"]
+    text = _requirement_text(basis, ident)
+    if text is None:
+        return f"the design basis has no requirement {ident}"
+    if not isinstance(words, str) or not words.strip() or words not in text:
+        return f"{words!r} is not in the text of {ident}"
+    if numbers_in(words) != [Decimal(str(v)) for v in values]:
+        return f"{shown} is not the number in {words!r} ({ident})"
+    return None
+
+
+def designation_problem(basis: Mapping, node: Mapping) -> str | None:
+    """Why a written designation (a cable type, a part name) is not that of the basis.
+
+    ``node`` holds ``designation`` and ``basis``: ``{requirement: REQ-...}`` or
+    ``{key: <key whose value is a text>}``. The designation must stand in that
+    text as written.
+    """
+    name, tie = node.get("designation"), node.get("basis")
+    if not isinstance(name, str) or not name.strip():
+        return "'designation' must be the name as the design basis writes it"
+    if not isinstance(tie, Mapping) or len(tie) != 1 or not set(tie) <= {"key", "requirement"}:
+        return "a designation needs 'basis': one of {requirement: REQ-...} and {key: ...}"
+    if "requirement" in tie:
+        text = _requirement_text(basis, tie["requirement"])
+        if text is None:
+            return f"the design basis has no requirement {tie['requirement']}"
+        if name not in text:
+            return f"{name!r} is not in the text of {tie['requirement']}"
+        return None
+    key = tie["key"]
+    if not isinstance(key, str) or not isinstance(basis.get(key), str):
+        return f"the design basis has no text under the key {key!r}"
+    if name not in basis[key]:
+        return f"{name!r} is not in the text of {key}"
+    return None
+
+
+# --------------------------------------------------------------------------- #
 # cases
 # --------------------------------------------------------------------------- #
 
@@ -248,8 +451,16 @@ def check_design_basis(ctx: Context) -> CaseResult:
 
 
 def collect(root: Path) -> list[Case]:
-    return [
+    from . import exports, interfaces  # local imports: both modules import this one
+
+    cases = [
         Case(AREA, "spec::vendored-copy", check_vendored_copy),
         Case(AREA, "spec::loads", check_loads),
         Case(AREA, "spec::design-basis", check_design_basis),
     ]
+    # A repository that has an interface file or an export bundle gets its case.
+    if (root / interfaces.PATH).is_file():
+        cases.append(Case(AREA, interfaces.CASE_ID, interfaces.check_case))
+    if exports.present(root):
+        cases.append(Case(AREA, exports.CASE_ID, exports.check_case))
+    return cases
