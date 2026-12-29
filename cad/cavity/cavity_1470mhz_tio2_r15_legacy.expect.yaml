@@ -1,0 +1,12 @@
+# Legacy drawing: TiO2 puck in the small R15 can. cad/cavity/README.md keeps
+# it to show that this can resonates too high; it is not a part to build.
+material: OFHC copper (C10100)
+density_g_cm3: 8.94
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [32.0, 32.0, 28.0]
+  mass_g: [47.5, 51.0]
+bom:
+  waived: legacy drawing kept for reference; it is not built

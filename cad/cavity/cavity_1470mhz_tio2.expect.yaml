@@ -1,0 +1,19 @@
+# Copper can of the TiO2 cavity. The dielectric puck is drawn with the
+# OpenSCAD '%' modifier: it shows in the preview and is not part of the
+# rendered solid, so the numbers below are for the copper alone.
+material: OFHC copper (C10100)
+density_g_cm3: 8.94
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [35.0, 35.0, 28.0]
+  mass_g: [55.0, 59.0]
+bom:
+  - file: bom/mechanical/maser_halbach_bom.csv
+    mpn: CAVITY-OFHC-1470
+    names: [OFHC]
+  # The puck this can is drawn around is TiO2.
+  - file: bom/mechanical/maser_halbach_bom.csv
+    mpn: AL2O3-DR-1470
+    names: [TiO2]

@@ -1,0 +1,73 @@
+# Known defects: checks that fail today for a reason recorded in the audit of
+# 2026-12-28 (docs/audit/2026-12-28 in the nv-maser-twin repository).
+#
+# The pytest gate marks each listed case
+#     xfail(strict=True, reason="AUDIT: <finding title>; replaced by a later package")
+# so the gate stays green while the defect is visible in every run. An entry
+# has to be deleted when its case passes (strict) or no longer exists
+# (tests/test_known_defects.py). 'match' is a pattern that the failure message
+# must contain; a failure for any other reason is a real failure.
+#
+# 'audit' is the finding title, word for word. 'source' is the audit area:
+# the finding is in raw/read_<source>.json there.
+
+defects:
+  - audit: "No tests, CI, requirements or single source of numbers; generators hard-code text and write platform-dependent line endings"
+    source: hw-mech
+    cases:
+      - id: "cad/cavity/generate_cavity_cad.py::byte-identical"
+        match: 'cavity_1470mhz_tio2\.scad: platform-dependent line endings'
+      - id: "cad/gradient-coils/generate_gradient_coils.py::byte-identical"
+        match: 'planar_gradients\.scad: platform-dependent line endings'
+      - id: "cad/imaging-magnet/generate_marble_jig.py::byte-identical"
+        match: 'marble_blocks\.csv: regenerated with CRLF line endings on every platform'
+      - id: "cad/maser-halbach/generate_halbach_jig.py::byte-identical"
+        match: 'halbach_16seg_segments\.csv: regenerated with CRLF line endings on every platform'
+      - id: "cad/probe-housing/generate_probe_housing.py::byte-identical"
+        match: 'probe_housing\.scad: platform-dependent line endings'
+      - id: "cad/cavity/generate_cavity_cad.py::spec-source"
+        match: "does not import hwcheck.spec"
+      - id: "cad/gradient-coils/generate_gradient_coils.py::spec-source"
+        match: "does not import hwcheck.spec"
+      - id: "cad/imaging-magnet/generate_marble_jig.py::spec-source"
+        match: "does not import hwcheck.spec"
+      - id: "cad/maser-halbach/generate_halbach_jig.py::spec-source"
+        match: "does not import hwcheck.spec"
+      - id: "cad/probe-housing/generate_probe_housing.py::spec-source"
+        match: "does not import hwcheck.spec"
+
+  - audit: "Halbach jig cannot be assembled and cannot hold standard bars in the Halbach orientation"
+    source: hw-mech
+    cases:
+      - id: "cad/maser-halbach/halbach_16seg_jig.scad::clear_path:top-ring-bar-insertion"
+        match: "blocked by material 7.54 mm from the start"
+      - id: "cad/maser-halbach/halbach_16seg_jig.scad::clear_path:bottom-ring-bar-insertion"
+        match: "blocked by material 7.54 mm from the start"
+      - id: "cad/maser-halbach/halbach_16seg_jig.scad::wall:pocket-to-bore"
+        match: "0.00 mm of material along the line"
+      - id: "cad/maser-halbach/halbach_24seg_jig.scad::clear_path:top-ring-bar-insertion"
+        match: "blocked by material 7.54 mm from the start"
+      - id: "cad/maser-halbach/halbach_24seg_jig.scad::clear_path:bottom-ring-bar-insertion"
+        match: "blocked by material 7.54 mm from the start"
+      - id: "cad/maser-halbach/halbach_24seg_jig.scad::wall:pocket-to-bore"
+        match: "0.00 mm of material along the line"
+
+  - audit: "Probe housing renders as two unconnected bodies with an uncapped maser bay; the stack-up puts the sweet spot 8 mm under the skin and the drawn parts already weigh 1.68 kg"
+    source: hw-mech
+    cases:
+      - id: "cad/probe-housing/probe_housing.scad::bodies"
+        match: "expected 1 separate body, found 2"
+
+  - audit: "Imaging-magnet jig: the centre-block pocket is a sealed internal void, and nothing is designed to hold block forces of 267-399 N"
+    source: hw-mech
+    cases:
+      - id: "cad/imaging-magnet/marble_3block_jig.scad::enclosed_voids"
+        match: "expected 0 enclosed voids, found 1"
+
+  - audit: "Gradient plate: winding grooves are sealed voids, the Gy and pre-polarisation features are not drawn, and a 0.35 T pre-polarisation coil is not possible in this plate"
+    source: hw-mech
+    cases:
+      - id: "cad/gradient-coils/planar_gradients.scad::enclosed_voids"
+        match: "expected 0 enclosed voids, found 2"
+      - id: "cad/gradient-coils/planar_gradients.scad::fits_within_mm"
+        match: '164\.00 x 116\.00 x 4\.00 mm does not fit within 86\.00 x 74\.00 x 47\.00 mm'

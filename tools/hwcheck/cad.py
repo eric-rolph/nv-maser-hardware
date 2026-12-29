@@ -1,0 +1,394 @@
+"""cad: generators reproduce their committed files; models render to solids.
+
+For every ``cad/**/generate_*.py``:
+
+``content``
+    Run into a scratch folder, the generator writes the same text as the
+    committed ``.scad`` and ``.csv`` files (line-ending style aside).
+``byte-identical``
+    The regenerated files are byte-identical to the committed ones on
+    Windows and on POSIX alike: LF line endings, written with an explicit
+    ``newline`` and ``encoding``.
+``spec-source``
+    The generator imports ``hwcheck.spec`` instead of typing numbers in.
+
+For every ``cad/**/*.scad``:
+
+``expectations``
+    A valid ``<model>.expect.yaml`` lies beside the model.
+``render``
+    OpenSCAD renders the model to STL within the time limit, without
+    warnings.
+one case per expectation
+    The rendered solid has the declared number of bodies and sealed voids,
+    size, volume and mass, and the declared paths and walls.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import difflib
+import functools
+import os
+import shlex
+from pathlib import Path
+
+from . import expect as expectations
+from . import gen, mesh
+from .core import Case, CaseResult, CheckFailed, Context, child_env, iter_files, rel, run_process
+
+AREA = "cad"
+GENERATOR_GLOB = "cad/**/generate_*.py"
+MODEL_GLOB = "cad/**/*.scad"
+OUTPUT_SUFFIXES = (".scad", ".csv")
+
+
+def generators(root: Path) -> list[Path]:
+    return iter_files(root, GENERATOR_GLOB)
+
+
+def models(root: Path) -> list[Path]:
+    return iter_files(root, MODEL_GLOB)
+
+
+# --------------------------------------------------------------------------- #
+# generators
+# --------------------------------------------------------------------------- #
+
+
+def _lf(data: bytes) -> bytes:
+    return data.replace(b"\r\n", b"\n")
+
+
+def _short_diff(committed: bytes, regenerated: bytes, limit: int = 12) -> str:
+    old = committed.decode("utf-8", errors="replace").splitlines()
+    new = regenerated.decode("utf-8", errors="replace").splitlines()
+    diff = list(difflib.unified_diff(old, new, "committed", "regenerated", n=0, lineterm=""))
+    shown = diff[:limit]
+    if len(diff) > limit:
+        shown.append(f"... ({len(diff) - limit} more diff lines)")
+    return "\n".join("    " + line for line in shown)
+
+
+def _regenerated(ctx: Context, script: Path) -> tuple[gen.GeneratorRun, list[gen.WrittenFile]]:
+    run = gen.run_generator(ctx, script)
+    run.require_success(ctx)
+    outputs = run.outputs(OUTPUT_SUFFIXES)
+    if not outputs:
+        raise CheckFailed("the generator wrote no .scad or .csv file")
+    return run, outputs
+
+
+def check_content(ctx: Context, script: Path) -> CaseResult:
+    run, outputs = _regenerated(ctx, script)
+    problems = []
+    for written in outputs:
+        committed = script.parent / written.relpath
+        if not committed.is_file():
+            problems.append(f"{written.relpath}: generated, but no such file is committed")
+            continue
+        want, got = _lf(committed.read_bytes()), _lf(written.posix_bytes())
+        if want != got:
+            problems.append(
+                f"{written.relpath}: content differs from the committed file\n"
+                + _short_diff(want, got)
+            )
+    if problems:
+        raise CheckFailed("\n".join(problems))
+    names = ", ".join(w.relpath for w in outputs)
+    return CaseResult(f"{len(outputs)} file(s) reproduced ({run.mode} run): {names}")
+
+
+def check_byte_identical(ctx: Context, script: Path) -> CaseResult:
+    _, outputs = _regenerated(ctx, script)
+    crlf = b"\r\n"
+    problems = []
+    for written in outputs:
+        committed = script.parent / written.relpath
+        if not committed.is_file():
+            problems.append(f"{written.relpath}: generated, but no such file is committed")
+            continue
+        data = committed.read_bytes()
+        posix, windows = written.posix_bytes(), written.windows_bytes()
+        if _lf(posix) != _lf(data):
+            problems.append(f"{written.relpath}: content differs from the committed file")
+            continue
+        if written.platform_encoding:
+            problems.append(
+                f"{written.relpath}: opened in text mode without encoding=, "
+                "so its bytes follow the locale of the machine"
+            )
+        if written.platform_newlines:
+            problems.append(
+                f"{written.relpath}: platform-dependent line endings: opened in text "
+                "mode without newline=, so it is written with CRLF on Windows and LF "
+                "elsewhere; the committed file must be LF on both"
+            )
+        elif b"\r" in posix:
+            problems.append(
+                f"{written.relpath}: regenerated with CRLF line endings on every "
+                f"platform ({posix.count(crlf)} lines); the committed file is LF"
+            )
+        elif b"\r" in data:
+            problems.append(
+                f"{written.relpath}: the checked-out file has CRLF line endings; "
+                "the generator writes LF"
+            )
+        elif posix != data or windows != data:
+            problems.append(f"{written.relpath}: bytes differ from the committed file")
+    if problems:
+        raise CheckFailed("\n".join(problems))
+    return CaseResult(f"{len(outputs)} file(s) byte-identical on Windows and POSIX")
+
+
+def check_spec_source(ctx: Context, script: Path) -> CaseResult:
+    return CaseResult(gen.spec_source(script))
+
+
+# --------------------------------------------------------------------------- #
+# models
+# --------------------------------------------------------------------------- #
+
+
+@dataclasses.dataclass
+class RenderResult:
+    stl: Path
+    seconds: float
+    messages: list[str]
+
+
+def _timeout_for(model: Path) -> float:
+    try:
+        return expectations.load(model).render_timeout_s
+    except expectations.ExpectationError:
+        return expectations.DEFAULT_RENDER_TIMEOUT_S
+
+
+def render(ctx: Context, model: Path) -> RenderResult:
+    """Render ``model`` to a binary STL (once per context)."""
+    return ctx.memo(("render", model), lambda: _render(ctx, model))
+
+
+def _render(ctx: Context, model: Path) -> RenderResult:
+    command = ctx.tools.command("openscad")
+    timeout = _timeout_for(model)
+    out = ctx.scratch("render", ctx.rel(model).replace("/", "__")) / (model.stem + ".stl")
+    extra = shlex.split(os.environ.get("OPENSCAD_ARGS", ""))
+    proc = run_process(
+        [*command, *extra, "-o", str(out), "--export-format", "binstl", str(model)],
+        cwd=model.parent,
+        env=child_env(),
+        timeout=timeout,
+    )
+    if proc.timed_out:
+        raise CheckFailed(f"OpenSCAD did not finish within the time limit of {timeout:.0f} s")
+    if proc.returncode != 0:
+        raise CheckFailed(
+            f"OpenSCAD exited with code {proc.returncode}:\n" + ctx.clean(proc.tail())
+        )
+    if not out.is_file() or out.stat().st_size == 0:
+        raise CheckFailed("OpenSCAD wrote no STL file:\n" + ctx.clean(proc.tail()))
+    messages = [
+        ctx.clean(line.strip())
+        for line in proc.output.splitlines()
+        if line.strip().startswith(("WARNING:", "ERROR:", "DEPRECATED:"))
+    ]
+    return RenderResult(stl=out, seconds=proc.seconds, messages=messages)
+
+
+def analysis(ctx: Context, model: Path):
+    """``(mesh, report)`` of the rendered model (once per context)."""
+
+    def build():
+        result = render(ctx, model)
+        try:
+            return mesh.load_and_analyse(result.stl)
+        except mesh.MeshError as exc:
+            raise CheckFailed(f"the render is not a usable mesh: {exc}") from exc
+
+    return ctx.memo(("mesh", model), build)
+
+
+def check_expectations(ctx: Context, model: Path) -> CaseResult:
+    try:
+        declared = expectations.load(model)
+    except expectations.ExpectationError as exc:
+        raise CheckFailed("\n".join(exc.problems)) from exc
+    return CaseResult(
+        f"{len(declared.declared_checks())} checks declared, material {declared.material}"
+    )
+
+
+def check_render(ctx: Context, model: Path) -> CaseResult:
+    result = render(ctx, model)
+    if result.messages:
+        raise CheckFailed("OpenSCAD reported:\n" + "\n".join("    " + m for m in result.messages))
+    _, report = analysis(ctx, model)
+    return CaseResult(
+        f"rendered in {result.seconds:.1f} s by {ctx.tools.version('openscad')}: "
+        f"{report.faces} faces",
+        data=report.summary(),
+    )
+
+
+def _mm(values) -> str:
+    return " x ".join(f"{v:.2f}" for v in values)
+
+
+def _cm3(values) -> str:
+    return ", ".join(f"{v:.3f}" for v in values) or "none"
+
+
+def check_mesh(ctx: Context, model: Path, name: str) -> CaseResult:
+    declared = expectations.load(model)
+    solid, report = analysis(ctx, model)
+    tol = declared.tolerance_mm
+
+    if name == "watertight":
+        closed = report.watertight and report.winding_consistent and report.degenerate_shells == 0
+        if closed != declared.watertight:
+            raise CheckFailed(
+                f"expected watertight={declared.watertight}, found watertight={report.watertight}, "
+                f"consistent winding={report.winding_consistent}, "
+                f"degenerate shells={report.degenerate_shells}"
+            )
+        return CaseResult(f"closed surface, {report.faces} faces")
+
+    if name == "bodies":
+        found = report.bodies
+        if found != declared.bodies:
+            raise CheckFailed(
+                f"expected {declared.bodies} separate bod{'y' if declared.bodies == 1 else 'ies'}, "
+                f"found {found} (volumes in cm3: {_cm3(report.body_volumes_cm3())})"
+            )
+        return CaseResult(f"{found} bod{'y' if found == 1 else 'ies'}")
+
+    if name == "enclosed_voids":
+        found = report.enclosed_voids
+        if found != declared.enclosed_voids:
+            raise CheckFailed(
+                f"expected {declared.enclosed_voids} enclosed voids, found {found} "
+                f"(volumes in cm3: {_cm3(report.void_volumes_cm3())}); a sealed cavity "
+                "cannot be reached to print, clear, wind or load it"
+            )
+        return CaseResult(f"{found} enclosed voids")
+
+    if name == "bounding_box_mm":
+        size = report.size_mm
+        if any(
+            abs(got - want) > tol for got, want in zip(size, declared.bounding_box_mm, strict=True)
+        ):
+            raise CheckFailed(
+                f"expected a bounding box of {_mm(declared.bounding_box_mm)} mm "
+                f"(tolerance {tol:g} mm), found {_mm(size)} mm"
+            )
+        return CaseResult(f"{_mm(size)} mm")
+
+    if name == "fits_within_mm":
+        size, limit = report.size_mm, declared.fits_within_mm
+        if any(got > want + tol for got, want in zip(size, limit.size, strict=True)):
+            raise CheckFailed(
+                f"{_mm(size)} mm does not fit within {_mm(limit.size)} mm ({limit.of})"
+            )
+        return CaseResult(f"{_mm(size)} mm fits within {_mm(limit.size)} mm ({limit.of})")
+
+    if name == "volume_cm3":
+        low, high = declared.volume_cm3
+        if not low <= report.volume_cm3 <= high:
+            raise CheckFailed(
+                f"volume {report.volume_cm3:.3f} cm3 is outside {low:g}..{high:g} cm3"
+            )
+        return CaseResult(f"{report.volume_cm3:.3f} cm3")
+
+    if name == "mass_g":
+        low, high = declared.mass_g
+        mass = report.mass_g(declared.density_g_cm3)
+        text = (
+            f"{mass:.1f} g ({report.volume_cm3:.3f} cm3 of {declared.material} "
+            f"at {declared.density_g_cm3:g} g/cm3)"
+        )
+        if not low <= mass <= high:
+            raise CheckFailed(f"mass {text} is outside {low:g}..{high:g} g")
+        return CaseResult(text, data={"mass_g": round(mass, 2)})
+
+    kind, _, ident = name.partition(":")
+    if kind == "clear_path":
+        path = next(p for p in declared.clear_paths if p.id == ident)
+        problems = mesh.path_obstructions(solid, path.start, path.end, path.radius_mm)
+        if problems:
+            raise CheckFailed(
+                f"path not clear ({path.why}):\n" + "\n".join("    " + p for p in problems)
+            )
+        return CaseResult(f"clear ({path.why})")
+    if kind == "wall":
+        wall = next(w for w in declared.walls if w.id == ident)
+        thickness = mesh.material_along(solid, wall.start, wall.end)
+        if thickness + 1e-9 < wall.min_mm:
+            raise CheckFailed(
+                f"wall too thin ({wall.why}): {thickness:.2f} mm of material along the "
+                f"line, at least {wall.min_mm:g} mm required"
+            )
+        return CaseResult(f"{thickness:.2f} mm of material ({wall.why})")
+    raise ValueError(f"unknown mesh check {name!r}")
+
+
+# --------------------------------------------------------------------------- #
+# collection
+# --------------------------------------------------------------------------- #
+
+
+def check_inventory(ctx: Context) -> CaseResult:
+    found_generators, found_models = generators(ctx.root), models(ctx.root)
+    return CaseResult(
+        f"{len(found_generators)} generators, {len(found_models)} models",
+        data={
+            "generators": [ctx.rel(p) for p in found_generators],
+            "models": [ctx.rel(p) for p in found_models],
+        },
+    )
+
+
+def collect(root: Path) -> list[Case]:
+    cases = [Case(AREA, "cad::inventory", check_inventory)]
+    for script in generators(root):
+        ident = rel(root, script)
+        cases.append(
+            Case(AREA, f"{ident}::content", functools.partial(check_content, script=script))
+        )
+        cases.append(
+            Case(
+                AREA,
+                f"{ident}::byte-identical",
+                functools.partial(check_byte_identical, script=script),
+            )
+        )
+        cases.append(
+            Case(AREA, f"{ident}::spec-source", functools.partial(check_spec_source, script=script))
+        )
+    for model in models(root):
+        ident = rel(root, model)
+        cases.append(
+            Case(AREA, f"{ident}::expectations", functools.partial(check_expectations, model=model))
+        )
+        cases.append(
+            Case(
+                AREA,
+                f"{ident}::render",
+                functools.partial(check_render, model=model),
+                tools=("openscad",),
+            )
+        )
+        try:
+            declared = expectations.load(model)
+        except expectations.ExpectationError:
+            continue  # reported by the ::expectations case
+        for name in declared.declared_checks():
+            cases.append(
+                Case(
+                    AREA,
+                    f"{ident}::{name}",
+                    functools.partial(check_mesh, model=model, name=name),
+                    tools=("openscad",),
+                )
+            )
+    return cases

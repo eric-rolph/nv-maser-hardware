@@ -1,0 +1,13 @@
+# Slotted shield of the SrTiO3 cavity variant: silver plated on PEEK
+# (cad/cavity/README.md). The plating is 2 um and is not drawn, so the mass
+# is that of the PEEK body.
+material: PEEK (silver plated)
+density_g_cm3: 1.30
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [32.0, 32.0, 28.0]
+  mass_g: [6.8, 7.5]
+bom:
+  waived: variant for the direct NV read-out study; the parts list buys the solid copper can only

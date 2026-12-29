@@ -1,0 +1,14 @@
+# Carrier plate for the planar gradient windings. It sits in the lower bay
+# of the probe housing, which is 86 x 74 mm inside and 47 mm deep
+# (92 x 80 x 50 mm outside, 3 mm walls and floor).
+material: FR4 / G10 laminate
+density_g_cm3: 1.85
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [164.0, 116.0, 4.0]
+  mass_g: [120.0, 140.0]
+  fits_within_mm:
+    size: [86.0, 74.0, 47.0]
+    of: lower bay of cad/probe-housing/probe_housing.scad

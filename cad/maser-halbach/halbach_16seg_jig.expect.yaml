@@ -1,0 +1,32 @@
+# Assembly jig for the 2 x 16 split-ring Halbach magnet.
+# Pocket 0 of each ring is centred at x = r_mid = 20.51 mm, y = 0,
+# z = +/-10.02 mm (halbach_16seg_segments.csv); the bore radius is 19.01 mm.
+material: PEEK
+density_g_cm3: 1.30
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [52.0, 52.0, 39.04]
+  mass_g: [42.0, 46.0]
+  clear_paths:
+    - id: top-ring-bar-insertion
+      from: [20.51, 0.0, 10.02]
+      to: [20.51, 0.0, 25.0]
+      radius_mm: 1.4
+      why: a 3 x 3 mm bar must slide into pocket 0 of the top ring from the top face
+    - id: bottom-ring-bar-insertion
+      from: [20.51, 0.0, -10.02]
+      to: [20.51, 0.0, -25.0]
+      radius_mm: 1.4
+      why: a 3 x 3 mm bar must slide into pocket 0 of the bottom ring from the bottom face
+  walls:
+    - id: pocket-to-bore
+      from: [20.51, 0.0, 10.02]
+      to: [10.0, 0.0, 10.02]
+      min_mm: 0.8
+      why: a wall must hold the bar in pocket 0 against the pull towards the bore
+bom:
+  - file: bom/mechanical/maser_halbach_bom.csv
+    mpn: HALBACH-SPLIT-16X2
+    names: [PEEK]

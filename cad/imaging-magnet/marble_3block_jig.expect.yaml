@@ -1,0 +1,11 @@
+# Jig that holds the three blocks of the single-sided imaging magnet.
+# The drawing names no material; polycarbonate is assumed, as for the
+# housing, so that the jig has a mass in the weight budget.
+material: polycarbonate (assumed, the drawing names none)
+density_g_cm3: 1.20
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [85.69, 71.5, 42.9]
+  mass_g: [150.0, 170.0]
