@@ -6,12 +6,12 @@ One command checks everything in this repository that can be checked without bui
 python -m pytest
 ```
 
-It checks the vendored design basis, the interfaces between the units, the rules of the parts lists, the layout by unit and the text files. Once drawings, boards and firmware exist again, it also regenerates and renders the drawings, runs KiCad's rule checks, builds the firmware and lints the parts lists. The cases run one area at a time from the command line as well (`python -m hwcheck spec`), and all of it runs in [CI](#ci).
+It checks the vendored design basis, the interfaces between the units, the rules of the parts lists, the layout by unit and the text files. Once drawings, boards and firmware exist again, it also regenerates and renders the models, reads their drawings and STEP files, places the assemblies, runs KiCad's rule checks, reads the fabrication sets, runs the circuit testbenches, builds the firmware and lints the parts lists. The cases run one area at a time from the command line as well (`python -m hwcheck spec`), and all of it runs in [CI](#ci).
 
 > [!IMPORTANT]
 > **A green gate does not mean the design works.** It means the files are consistent with themselves, with what they declare and with the design basis. Nothing in this repository has been built or measured.
 >
-> **The repository holds no drawing, board, firmware or parts list today.** The designs of the retired concept were removed on 2026-12-29, because they described a device that the design basis no longer builds. New designs arrive unit by unit in later packages; each folder names the package that owns it ([Layout and owners](#layout-and-owners)). Until then most areas of the gate have nothing to check and say so.
+> **The repository holds no drawing, board, firmware or parts list of the device today.** The designs of the retired concept were removed on 2026-12-29, because they described a device that the design basis no longer builds. New designs arrive unit by unit in later packages; each folder names the package that owns it ([Layout and owners](#layout-and-owners)). Until then most areas of the gate have nothing to check and say so. What exists are small made-up examples of every route under `tests/fixtures/`, on which the gate tests itself and which a design package can copy.
 
 ## Set up
 
@@ -22,28 +22,31 @@ uv venv .venv
 uv pip install -e ".[dev]"
 ```
 
-Then run everything with the environment's interpreter: `.venv/bin/python` on Linux and macOS, `.venv\Scripts\python.exe` on Windows.
+Then run everything with the environment's interpreter: `.venv/bin/python` on Linux and macOS, `.venv\Scripts\python.exe` on Windows. The install makes three packages importable: `hwcheck` (the gate, `tools/hwcheck`), `cadlib` (`cad/_lib`) and `pcblib` (`pcb/_lib`), the two libraries that the design generators share. After a change of `pyproject.toml`, install again.
 
-Three external programs do the work that Python cannot. Each is found through an environment variable first, then on `PATH`. Nothing else is searched.
+`dev` brings the solid-modelling kernel, [build123d](https://build123d.readthedocs.io/) (about 0.5 GB), with which machined parts are modelled. It is also the optional group `cad`; an environment without it reports the generators and cases that need it as blocked.
+
+Four external programs do the work that Python cannot. Each is found through an environment variable first, then on `PATH`. Nothing else is searched, with one exception: the circuit simulator is also looked for beside `kicad-cli`, where KiCad installs it as a shared library.
 
 | Program | Used for | Environment variable | Names tried on `PATH` |
 |---|---|---|---|
 | [OpenSCAD](https://openscad.org/) | Rendering `.scad` models to STL | `OPENSCAD` | `openscad`, `openscad-nightly` |
 | [KiCad](https://www.kicad.org/) command line | ERC on schematics, DRC on boards | `KICAD_CLI` | `kicad-cli`, `kicad-cli-nightly` |
 | [PlatformIO](https://platformio.org/) Core | Building and testing firmware | `PIO` | `pio`, `platformio` |
+| [ngspice](https://ngspice.sourceforge.io/) | Running the circuit testbenches | `NGSPICE` (the program, or its shared library) | the library beside `kicad-cli` (`ngspice.dll`, `libngspice.so`), then `ngspice`, then the library the system knows |
 
-**A missing program is a SKIP, with the reason, not a pass.** Add `--require-tools` (or set `HWCHECK_REQUIRE_TOOLS=1`) to turn every such skip into a failure. CI does.
+**A check whose program is missing is blocked: a SKIP with the reason, not a pass.** The same holds for the kernel. Add `--require-tools` (or set `HWCHECK_REQUIRE_TOOLS=1`) to turn every such skip into a failure. CI does.
 
 Host unit tests of a firmware project need two more programs, `gcc` and `g++`, on `PATH`: see [A firmware project](#a-firmware-project).
 
-The gate was developed with OpenSCAD 2021.01, KiCad 10.0.9 and PlatformIO Core 6.2.0. The mesh checks were also compared with an OpenSCAD nightly (2026.12.27) on both of its backends, CGAL and Manifold: bodies, voids, volumes and sizes were the same on all three.
+The gate was developed with OpenSCAD 2021.01, KiCad 10.0.9 (whose library is ngspice 47), PlatformIO Core 6.2.0 and build123d 0.15.0 on Python 3.13. The mesh checks were also compared with an OpenSCAD nightly (2026.12.27) on both of its backends, CGAL and Manifold: bodies, voids, volumes and sizes were the same on all three.
 
 Other settings, all optional:
 
 | Variable | Effect |
 |---|---|
 | `OPENSCAD_ARGS` | Extra arguments for OpenSCAD, for example `--backend=Manifold` on a nightly build |
-| `HWCHECK_JOBS` | Parallel jobs for a firmware build. Default: the number of cores, at most 4 |
+| `HWCHECK_JOBS` | Parallel jobs: for a firmware build, for rendering the models and for running the generators of `regen`. Default: the number of cores, at most 4 |
 | `HWCHECK_ROOT` | The repository to check or to load the design basis from. Default: found from the current folder |
 
 ## Run
@@ -58,6 +61,9 @@ Other settings, all optional:
 | Run the cases of one file | `python -m hwcheck cad -k housing` |
 | See the measured values of passing cases too | `python -m hwcheck cad -v` |
 | Get the results as data | `python -m hwcheck pcb --json` |
+| Run every generator again and export every fabrication set | `python -m hwcheck regen --all` |
+| See what that would change, and write nothing | `python -m hwcheck regen --all --check` |
+| Regenerate one folder | `python -m hwcheck regen cad/head` |
 
 Every check is a **case** with a fixed name, such as `cad/head/housing.scad::bodies`. pytest and `python -m hwcheck` run the same cases. The cases are found from the files: add a model and its cases appear. Files are found by their names as this guide writes them, in lower case, on Windows as on Linux: `PART.SCAD` is not a model, and `cad::generated-files` tells you to rename it.
 
@@ -75,10 +81,10 @@ A run sorts every case into one of these:
 |---|---|
 | passed | The artefact meets the check |
 | xfailed | It fails exactly as a known defect says. There is none today: see [Known defects](#known-defects) |
-| skipped | The program the check needs is not installed. The summary line says which |
+| skipped | Blocked: the program or the kernel the check needs is not installed. The summary line says which |
 | failed | Everything else: a failure, a missing program under `--require-tools`, or a known defect that fails differently or passes |
 
-The checks write nothing into the repository: generators, renders, KiCad and firmware builds all work in a scratch folder that is removed afterwards. Outside the repository the programs keep what they always keep in the user's own folders: PlatformIO its packages and caches, KiCad its settings.
+The checks write nothing into the repository: generators, renders, KiCad and firmware builds all work in a scratch folder that is removed afterwards. Only `python -m hwcheck regen` and `python -m hwcheck bom --write-summary` write, and they say what. Outside the repository the programs keep what they always keep in the user's own folders: PlatformIO its packages and caches, KiCad its settings.
 
 Most tests in `tests/harness/` use stand-ins for the three programs and run anywhere. A few run the real OpenSCAD and kicad-cli on tiny fixtures; they are skipped, or fail under `--require-tools`, when the program is missing.
 
@@ -91,11 +97,13 @@ The design basis has three units, and the repository is laid out by unit. Every 
 | Head | `cad/head`, `cad/head-magnet` | `pcb/head-frontend`, `pcb/tank-card`, `pcb/gradient-board`, `pcb/e-screen` | – | `bom/head` |
 | Base unit | – | `pcb/base-safety`, `pcb/base-gain` | `software/console` | `bom/base-unit` |
 | Maser research module | `cad/maser-magnet`, `cad/maser-resonator`, `cad/maser-optics`, `cad/maser-enclosure` | `pcb/maser-driver`, `pcb/maser-interlock` | `firmware/maser-controller` | `bom/maser-module` |
-| All units | `cad/test-fixtures` | `pcb/_lib` | – | `bom/test-equipment` |
+| All units | `cad/test-fixtures`, `cad/assemblies`, `cad/_lib` | `pcb/_lib` | – | `bom/test-equipment` |
 
-Beside these: `docs/wiring` (the interfaces and the wiring pages), `docs/sourcing`, `assembly` (guides) and `verification` (bench procedures and the gate before human contact).
+Beside these: `docs/wiring` (the interfaces and the wiring pages), `docs/sourcing` (requests for quotation and sourcing notes), `assembly` (guides), `verification` (bench procedures and the gate before human contact) and `spec/change-requests`.
 
-The work has to end in something a builder can order or make. So a folder is not finished by a file that passes: **a board without a layout is not finished, and neither is a machined part without a drawing or an exchange file, or a bought module without a wiring page.** The pages of the folders say what each kind needs; the gate checks the part of it that it can ([A model](#a-model), [A board](#a-board)).
+A package that adds a folder under `cad/`, `pcb/`, `firmware/` or `software/` gives it a `README.md` that names its owner in the same form; a design rule fails a design folder without one. The packages are those of the rebuild plan in force; the gate holds their list (`hwcheck.spec.PACKAGES`).
+
+The work has to end in something a builder can order or make. So a folder is not finished by a file that passes: **a made part is finished with its dimensioned drawing, a machined part with its STEP file as well, a board with its layout and its fabrication set, a bought part with a line that says how it was sourced, and a bought module with a wiring page.** The pages of the folders say what each kind needs; the gate checks the part of it that it can ([A model](#a-model), [A board](#a-board)).
 
 ## What each check proves
 
@@ -116,11 +124,18 @@ The work has to end in something a builder can order or make. So a folder is not
 | `<model>::fits_within_mm` | The part is no larger than the space it is declared to go into | That it fits in the assembly. Only the three overall dimensions are compared |
 | `<model>::clear_path:<id>` | A straight line (or a bundle of nine lines around it, with `radius_mm`) from one point to another meets no material. Use it for an insertion path, a bore or a beam | Clearance for a shape other than a round bundle, or along a curved path |
 | `<model>::wall:<id>` | Along a straight probe line, every wall that the line passes through has at least the declared thickness, which is never below the smallest wall of the process. Two thin walls on one line do not add up to a thick one | Wall thickness anywhere else. A thin wall that no line crosses is not found |
-| `<model>::outputs` | Only for a model that declares outputs, or whose process needs one to be finished: the drawing or exchange file lies beside the model, is not empty and begins as a file of its kind does (a STEP file with `ISO-10303-21;`, a PDF with `%PDF-`, an SVG with an `<svg` element, a DXF with a `SECTION`, an STL with `solid` or a triangle count that fits its size) | That the file shows the model, or shows it as it is now: only its first bytes are read. Nothing regenerates a drawing unless a generator writes it |
+| `<model>::outputs` | Only for a model that declares outputs, or whose process needs one to be finished: the drawing or exchange file lies beside the model, is not empty and begins as a file of its kind does (a STEP file with `ISO-10303-21;`, a PDF with `%PDF-`, an SVG with an `<svg` element, a DXF with a `SECTION`, an STL with `solid` or a triangle count that fits its size) | What the file shows: only its first bytes are read. That is the business of `::drawing` and `::step` |
+| `<model>::drawing` | Every made part (every process but `bought`): `<model>.drawing.svg` lies beside the model and a generator of the folder writes exactly that file in this run. Its title block names part, material, process and general tolerance of the expectation file and the identifier of the vendored design basis. Every dimension under `critical` is drawn with the same nominal size, tolerance, datum and inspection method and stands in the inspection table. A part cut from sheet or by wire also has `<model>.dxf`, written by the same generator | That a view shows the shape of the model, and that a nominal size is the size of the solid: the numbers of a drawing come from the parameters of its generator and are compared with the expectation file, not with the mesh |
+| `<model>::step` | Every machined part (`cnc-metal`, `cnc-plastic`, `turned`, `wire-edm`, `sheet-metal`) and every model that declares the output `step`: the STEP file is there, the kernel reads exactly one solid from it, and that solid is the model as generated now: its volume is that of the mesh within 0.1 %, and its size and its centre of mass are those of the mesh | That a shop can machine it. Two solids of equal volume, size and centre of mass are not told apart |
+| `<assembly>::interference` | The parts of `cad/assemblies/<name>/assembly.yaml`, placed as declared, share no volume, pair by pair (every pair unless the file lists pairs). Two parts may touch | Anything about a part that is not placed or a pair that is not declared. A curved face is a faceted one: two round parts drawn line to line can share a sliver |
+| `<assembly>::clearance:<id>` | The smallest distance between two placed parts is at least the declared value | Clearance for a part in motion, or under tolerance: the parts are at their nominal size |
+| `<stack file>::stack:<id>` | Every layer of a declared stack is thicker than 0, and the layers add up to the declared total within its tolerance. A thickness is read from the design basis by its key, or is a number with its source | That a number is right at its source, and that the stack was drawn as it is declared |
 
 The gate runs every generator, here and under pcb, in Python's UTF-8 mode (`PYTHONUTF8=1`), whatever the shell that started it has set. What a generator reads and writes as text is then the same on every system, so `::content` gives the same verdict everywhere. A generator that names no `encoding` still fails `::byte-identical`: run by hand on a Windows machine it would write that machine's code page.
 
 The mesh checks look at the rendered solid alone. They cannot see whether a part fits its neighbours or carries its loads.
+
+The models are rendered once per run, up to four at a time, the first time a case needs a render; with `-k` only the models asked for are rendered.
 
 **The smallest wall is declared, not measured.** `min_wall_mm` and `min_feature_mm` are held to the rule of the process, and the render is measured only along the wall lines that the file draws. A part whose file declares 2 mm and draws no line through a wall of 0.5 mm passes every case. So draw a wall line through the thinnest wall of every part, with `min_mm` equal to `min_wall_mm`; the review of a part looks for that line. A measurement of the thickness of the whole solid is not part of the gate yet.
 
@@ -128,17 +143,22 @@ The mesh checks look at the rendered solid alone. They cannot see whether a part
 
 | Case | Proves | Does not prove |
 |---|---|---|
-| `<generator>::netlist` | The schematic generator runs without an exception and writes a netlist with components and at least one net that joins two pins | That the circuit is right |
-| `<generator>::footprints` | Every component in the netlist names a footprint, so the netlist can go to layout | That the footprint is the right one |
+| `<generator>::content` | Every `pcb/**/generate_*.py`: run now, it writes the same content as the committed files beside it. A schematic, a board or a library file that it writes must be committed | That the circuit is right |
 | `<generator>::spec-source` | As for cad | As for cad |
+| `<generator>::netlist`, `::footprints` | Only for a `generate_schematic.py`, which writes a netlist: it has components and at least one net that joins two pins, and every component names a footprint | That the circuit and the footprints are right |
 | `<schematic>::erc` | KiCad's electrical rules check reports no error. All violations are returned as data | Anything KiCad's rules do not cover |
-| `<board>::drc` | KiCad's design rules check reports no error, including the comparison with the schematic when one lies beside the board | Manufacturability beyond the rules set in the board file |
+| `<board>::drc` | KiCad's design rules check reports no error, including the comparison with the schematic when one lies beside the board. Zones are filled before the check | Manufacturability beyond the rules set in the board file |
+| `<schematic>::library`, `<board>::library` | Every symbol and footprint comes from a library that the project's own table names and that lies in the repository (`${KIPRJMOD}/...`): 0 references to a library of the machine | That the symbol or the land pattern suits the part: read the data sheet |
+| `<board>::fab` | The fabrication set in `fab/` beside the board is complete and was exported from the board as it is now: a Gerber file for every copper layer, both solder masks and the outline, a drill file, a position file and a parts list; no file missing or changed after the export; the outline closed; every footprint with a line in the parts list; board file and schematic unchanged since the export. The case reads files and needs no program | That a manufacturer accepts the set, and that the parts can be bought |
+| `<schematic>::sim` | Only for a testbench that a `hwcheck.yaml` declares: its simulator netlist, exported by `kicad-cli`, runs in ngspice, and every measured value lies within its limits, each of which is tied to the design basis | That the device cards are those of the real parts, and anything the testbench does not measure |
+| `pcb::models` | Every device card under `pcb/_lib/models` states its source, its kind of evidence and the day it was read | That the card is right |
+| `pcb::sim-declarations` | Every `sim` section under `pcb/` can be read | – |
 
 A violation that the designer **excluded in KiCad** does not fail either case, as it does not in KiCad itself. It is not counted as an error or a warning. The summary line counts the exclusions apart, `python -m hwcheck pcb -v` lists each one with the reason typed in KiCad (or says that none was given), and the returned data marks it with `excluded` and `comment`. So the gate does not prove that an exclusion is justified: read the reasons. A board that should have none sets `fail_on: [error, exclusion]`.
 
 Netlists are not compared byte for byte: a netlist writer may put a date and random tags into them.
 
-The gate does not yet export Gerber, drill and position files from a layout and compare them with committed ones. That case belongs to the package that draws the first board.
+The exports of a fabrication set hold no date and no program version, so the same board gives the same files again. A new version of KiCad may still write a file differently; `python -m hwcheck regen --all` then reports those files as changed, and that is the moment to look at them and commit them.
 
 ### firmware
 
@@ -158,8 +178,8 @@ This repository has parts-list rules, in [bom/RULES.yaml](../bom/RULES.yaml); [b
 | Case | Proves | Does not prove |
 |---|---|---|
 | `bom::rules` | The rules file is there and well formed, with no key twice. Every prohibition in it still stands, as whole words, in its requirement in the design basis, and the volume limit is the number that requirement states, in its unit. No total over the units lies in `bom/` | That the word patterns of the rules catch every forbidden part: see below |
-| `<parts list>::lint` | The header is the one of the rules and the file lies in the folder of a unit. Every line has a part name, a positive quantity, a price that is a number, a currency, the date of the price (not later than today) and a status from the closed list. Every bought line also has a manufacturer part number and a vendor, so it is **orderable**; its price is above zero unless the line is `unverified`; and a line with the status `verified-page` gives the address of that page in its notes. No line names a part that the design basis keeps out of its unit | That a part number exists, is in stock or is the right part, or that the page shows the price. Nothing is looked up |
-| `bom/<unit>::summary` | `bom/<unit>/SUMMARY.md` holds what the files give today: lines, totals per currency, lines per status, the dates of the oldest and the newest price, and every `unverified` line by name | That the prices are current: a price of any age passes, and the summary only dates it. A total is as good as the statuses of its lines |
+| `<parts list>::lint` | The header is the one of the rules and the file lies in the folder of a unit. Every line has a part name, a positive quantity, a price that is a number, a currency, the date of the price (not later than today) and a status from the closed list. Every bought line also has a manufacturer part number and a vendor, so it is **orderable**; its price is above zero unless the line is `unverified`. A line with the status `verified-page` gives the address of that page and the lead time it showed in its notes; a line with the status `quotation` names its request for quotation, a file under `docs/sourcing/` that exists and states specification, quantity, acceptance test and delivery. No line names a part that the design basis keeps out of its unit | That a part number exists, is in stock or is the right part, or that the page shows the price and the lead time. Nothing is looked up |
+| `bom/<unit>::summary` | `bom/<unit>/SUMMARY.md` holds what the files give today: at its head the count of the `unverified` lines and every one of them by name, then lines, totals per currency, lines per status and the dates of the oldest and the newest price | That the prices are current: a price of any age passes, and the summary only dates it. A total is as good as the statuses of its lines |
 | `<model>::bom` | The parts-list lines that the model's expectation file names exist, buy enough, and contain the words given for them (a material, say) | That the line describes the part correctly in every other respect |
 | `<generator>::bom` | Every component of the board's netlist maps to a parts-list line that buys enough of it, and every line is placed on the board or declared off it | That the mapped part suits the circuit |
 
@@ -175,6 +195,7 @@ A repository without `bom/RULES.yaml` gets the base lint of seven columns and on
 | `spec::loads` | The copy is a YAML mapping that `hwcheck.spec.load()` returns | That its numbers are right |
 | `spec::design-basis` | The copy is a design basis, not the stand-in that marks itself `placeholder: true` | That it is complete |
 | `spec::interfaces` | `docs/wiring/interfaces.yaml` is there and holds the twelve interfaces of the design basis, each in its form, with no key and no identifier twice. Every number in it is tied to a key of the basis or to the words of a requirement, and agrees **in value and in unit**; no digit and none of the number words zero to twelve stands in free text | That the file is complete: a number of the basis that the file leaves out is not missed (a design rule pins the entries that are there). That a number spelt in other words (a pair, a single, both) is right. That the choice of a connector or a conductor is a good one: the design basis names no connector |
+| `spec::change-requests` | Every file under `spec/change-requests/` is a change request in the format of [that folder's page](../spec/change-requests/README.md): its name, its keys, a package of the plan, kind and status, evidence, and requirements that the design basis has | That the request is right. The orchestrator decides it |
 | `spec::exports` | Only once a bundle has been vendored: every file under `spec/twin_exports/` has the SHA-256 recorded in `spec/EXPORTS.json`, none is missing and none is unrecorded | That the bundle is the twin's current one, or that the simulations behind it are right |
 
 ### hygiene
@@ -197,7 +218,7 @@ A file is text unless `.gitattributes` marks its type as binary or it holds NUL 
 
 | Test file | Rule | From |
 |---|---|---|
-| `test_layout.py` | No file lies under the twelve removed design folders. The known-defect list is empty. `bom/RULES.yaml` and `docs/wiring/interfaces.yaml` exist and are declared required, and the gate fails on a copy of the repository that lost one. Each of the 26 unit folders has a page that names its owner package, which is a package of the rebuild plan, and requirements that the design basis has | the rebuild plan |
+| `test_layout.py` | No file lies under the twelve removed design folders. The known-defect list is empty. `bom/RULES.yaml` and `docs/wiring/interfaces.yaml` exist and are declared required, and the gate fails on a copy of the repository that lost one. Each of the 28 folders of the layout has a page that names its owner package, which is a package of the rebuild plan in force, and requirements that the design basis has; so does every other folder under `cad/`, `pcb/`, `firmware/` and `software/`. No text names a package key that the plan no longer has | the rebuild plan |
 | `test_retired_designs.py` | No signal-chain board, no PCB coil board and no Hall controller exists. No design file under `cad/`, `pcb/`, `firmware/` or `software/` uses a Hall sensor, and none in the imaging path converts frequency. Every item that REQ-SYS-004 keeps out of the head has exactly one rule in `bom/RULES.yaml`, every alternative of every rule's pattern has an example that it finds, and no parts list holds a forbidden part | REQ-ELE-004, REQ-SHM-007, REQ-ELE-001, REQ-SYS-004 |
 | `test_superseded_numbers.py` | No text file names one of four numbers of the retired concept outside a paragraph marked as history: in the spelling of prose, or in that of a design file (in SI units, with an exponent, or as the value of a name that says it is a field in tesla) | the design basis, section "What changed" |
 | `test_banners.py` | The pages that still describe the retired concept carry a dated note at their head: research design, not a medical device, the maser is not in the head and gives no imaging benefit, the numbers are superseded | the system memo of the design basis |
@@ -237,7 +258,8 @@ Name it `cad/<part>/generate_<something>.py`. It is found by that name. The gate
 - Find files that the generator reads through `Path(__file__)`, not through the current directory.
 - Write text with `encoding="utf-8", newline="\n"`. For CSV, open the file with `newline=""` and pass `lineterminator="\n"` to `csv.writer`.
 - Take dimensions from the design basis: `from hwcheck import spec`, then `spec.load().value("plate_cube_edge_m")`. The design basis is in SI units, so a length is in metres; drawings and expectation files here are in millimetres. Take tables that a simulation produced (block lists, winding paths) from the vendored exports: `from hwcheck import exports`.
-- Commit the outputs. After any change, regenerate and commit them together.
+- Commit the outputs. After any change, regenerate (`python -m hwcheck regen cad/<part>`) and commit them together.
+- Write the drawing of the part from the same numbers, with `cadlib.drawing` ([A drawing](#a-drawing)). A machined part is built with the solid kernel and exported with `cadlib.brep` ([A machined part](#a-machined-part)); a printed or cast part is written as OpenSCAD text.
 
 A generator that needs no number from the design basis says so in a comment, with the reason: `# hwcheck: no-spec -- <reason>`.
 
@@ -263,7 +285,14 @@ min_wall_mm: 2.6                # required for a made part: its smallest wall as
 min_feature_mm: 1.5             # required for a made part: its smallest slot, hole, rib or pin
 outputs: [drawing]              # optional: files that must lie beside the model (see below)
 render_tolerance_mm: 0.01       # optional (default 0.01): how closely the render must match the sizes below
-render_timeout_s: 300           # optional (default 300)
+render_timeout_s: 300           # optional (default 300): the time limit of the render of this model
+critical:                       # required for a made part: the dimensions its drawing shows with a tolerance
+  - id: bore                    # lower-case letters, digits, hyphens
+    what: bore for the cable gland
+    nominal_mm: 12.0
+    tolerance_mm: [0.0, 0.6]    # [lower, upper] deviations; or one number for plus and minus
+    datum: A                    # the face or axis it is measured from, as the drawing marks it
+    method: pin gauge           # how it is inspected
 expect:
   watertight: true              # required
   bodies: 1                     # required: separate solids
@@ -294,6 +323,8 @@ bom:                            # the parts-list lines that buy or make this par
 ```
 
 The numbers of this example are made up. A real file takes its sizes from the design basis, through its generator.
+
+`critical` is what the drawing of the part must show ([A drawing](#a-drawing)). A tolerance band narrower than the process holds fails `::expectations`, like a general tolerance that is too tight.
 
 A model that is not bought or made says why instead: `bom: {waived: "<reason>"}`. A model with no `bom` entry fails its `::bom` case.
 
@@ -335,17 +366,200 @@ A value below the rule fails `::expectations`, and the message names the source.
 | `dxf` | `<model>.dxf` | a flat outline for cutting |
 | `stl` | `<model>.stl` | a committed mesh, where a print service wants a file |
 
-A machined, turned or wire-cut part needs `drawing` or `step`, and a laser-cut or bent part needs `dxf` or `drawing`: without it the part cannot be ordered, and `::outputs` fails with "not finished". The case reads the beginning of each file, so a stand-in or a file under the wrong name fails; it cannot tell whether the file shows this model, or shows it as it is now. OpenSCAD exports STL and DXF but no STEP, so the usual way is a generator that writes the dimensioned drawing itself; the gate then compares the committed drawing with what the generator writes (`::content`), and that comparison is what keeps a drawing current.
+A machined, turned or wire-cut part needs `drawing` or `step`, and a laser-cut or bent part needs `dxf` or `drawing`: without it the part cannot be ordered, and `::outputs` fails with "not finished". The case reads the beginning of each file, so a stand-in or a file under the wrong name fails. What the files show is checked by the two cases that follow.
+
+### A drawing
+
+**Every made part has a dimensioned drawing, `<model>.drawing.svg`, and the drawing is the controlling document of the part.** Its generator writes it with `cadlib.drawing`, from the numbers that shape the model:
+
+```python
+from cadlib import drawing
+from hwcheck import spec
+
+basis = spec.load()
+sheet = drawing.Sheet(part="block", title="Printed block with a slot", material="PLA",
+                      process="fdm", tolerance_mm=0.5, basis_id=basis["basis_id"], scale=2.0)
+front = sheet.view("front", at=(40.0, 110.0))           # where the origin of the part lies on the sheet
+front.polyline(outline, closed=True)                     # points in the coordinates of the part, mm
+front.datum("A", (0.0, height / 2.0))
+front.dimension("length", (0.0, 0.0), (length, 0.0), nominal_mm=length, tolerance_mm=0.5,
+                datum="A", method="caliper", what="length over the two end faces", offset_mm=-12.0)
+sheet.write(out / "block.drawing.svg")                   # title block and inspection table are added
+```
+
+A view takes `rect`, `circle`, `polyline`, `line` (styles `visible`, `hidden`, `centre`), `hatch` for a section, `edges` for projected edges, `datum`, `dimension` and `diameter`. Every dimension needs its nominal size, its tolerance, its datum and its inspection method; it is drawn in the view and listed in the inspection table. The expectation file lists the same dimensions under `critical`, and `::drawing` compares the two. The complete example is `tests/fixtures/cad/block/` (and `shim/` for a part cut from sheet, which also writes its outline with `drawing.write_dxf`).
+
+Passing, with `python -m hwcheck cad -v`:
+
+```
+PASS   cad/block/block.scad::drawing
+       block.drawing.svg: 3 critical dimensions drawn and in the inspection table; title block PLA, fdm, DB-2026-12-29
+```
+
+Failing: a part without a drawing; a drawing that lacks a dimension of the expectation file; a drawing that was not regenerated after a change:
+
+```
+FAIL   cad/block/block.scad::drawing
+       not finished: no dimensioned drawing block.drawing.svg beside the model. A made part has one, written by its generator from the same parameters
+FAIL   cad/block/block.scad::drawing
+       block.drawing.svg: critical dimension 'height' has no dimension in the drawing
+       block.drawing.svg: critical dimension 'height' has no row of the inspection table in the drawing
+FAIL   cad/block/block.scad::drawing
+       block.drawing.svg: differs from what generate_block.py writes now: regenerate it (python -m hwcheck regen --all) and commit it
+```
+
+A drawing is regenerated by every run of the gate, so it cannot drift from its generator; and because its title block names the design basis, a new basis makes every committed drawing stale until `python -m hwcheck regen --all` has run.
+
+### A machined part
+
+**A part that is milled, turned, wire-cut or bent is modelled with the solid kernel, not with OpenSCAD**, because a shop reads a STEP file and OpenSCAD cannot write one. Such a part has no `.scad` file. It is found by its expectation file, and its cases are named after its STEP file: `cad/<folder>/<model>.step::bodies`.
+
+```python
+import build123d as bd
+from cadlib import brep, drawing
+
+centre = bd.Pos(length / 2, width / 2, thickness / 2)
+plate = centre * bd.Box(length, width, thickness) - centre * bd.Cylinder(bore / 2, thickness)
+brep.export(plate, out, "plate")                         # plate.step and plate.stl
+top = sheet.view("top", at=(40.0, 120.0))
+top.edges(*brep.view_edges(plate, "top"))               # visible and hidden edges, projected by the kernel
+cut = sheet.view("section through the bore", at=(40.0, 190.0))
+cut.hatch(brep.section_loops(plate, "XZ", offset_mm=-width / 2))
+```
+
+`<model>.step` is committed and goes to the shop. `<model>.stl` is the mesh that the mesh checks read; it is written anew in every run and is not committed. `view_edges` knows the views `front`, `top` and `right`, and returns points in the coordinates of the part, so a dimension is placed at numbers the generator already has. The generator takes `--out-dir`. The complete example is `tests/fixtures/cad/plate/`.
+
+Passing, and failing with a STEP file that an older version of the generator left behind:
+
+```
+PASS   cad/plate/plate.step::step
+       plate.step: 1 solid, 7 faces, 5.4584 cm3 (-0.037 % against the mesh)
+FAIL   cad/plate/plate.step::step
+       plate.step: its volume is 5.4038 cm3, the model as generated now has 5.4564 cm3 (-1.00 %, allowed 0.1 %): the STEP file is not the current model
+FAIL   cad/plate/plate.step::step
+       not finished: no STEP file plate.step beside the model (a part made by cnc-plastic goes to the shop as a solid). Model the part with the kernel and export it with cadlib.brep.export
+```
+
+A STEP file is compared as a solid, not byte for byte: its bytes hold a time stamp, and the last digit of a coordinate may differ between two systems. `::content` therefore leaves STEP files and meshes out, and `regen` replaces a STEP file only when its solid changed.
+
+**Where the kernel runs.** build123d 0.15.0 installs with pip into Python 3.13 on Windows and runs on the development machine: a plate with a bore exports to STEP and reads back as one solid of the volume of its closed form. So the route runs locally, and no export has to go to another machine. Whether the wheels of the kernel install on the CI image is unverified until the first run there. Without the kernel a generator that imports it, the mesh of its part and `::step` are blocked:
+
+```
+SKIP   cad/plate/plate.step::step
+       build123d not found: install the optional group "cad" into the environment of the gate (uv pip install -e ".[cad]"): the solid-modelling kernel that writes and reads the STEP files of machined parts
+```
+
+### An assembly
+
+An assembly is a folder `cad/assemblies/<name>/`. It draws nothing: `assembly.yaml` places parts that are drawn elsewhere, by reference to their models.
+
+```yaml
+what: the plate over the block
+parts:
+  - id: block
+    model: cad/block/block.scad
+  - id: plate
+    model: cad/plate/plate.step
+    at: [-5.0, -2.0, 10.5]      # optional: where its origin goes, mm
+    turn: [0.0, 0.0, 0.0]       # optional: degrees about x, then y, then z, before it is moved
+interference: all               # every pair; or a list of pairs: [[block, plate]]
+clearances:
+  - id: plate-over-block        # lower-case letters, digits, hyphens
+    between: [block, plate]
+    min_mm: 0.4
+    why: the plate must not rest on the block
+```
+
+```
+PASS   cad/assemblies/pair/assembly.yaml::interference
+       2 parts, 1 pairs, 0 mm3 shared (largest 0.0e+00 mm3)
+PASS   cad/assemblies/pair/assembly.yaml::clearance:plate-over-block
+       block and plate: 0.500 mm apart, at least 0.4 mm required (the plate must not rest on the block)
+FAIL   cad/assemblies/pair/assembly.yaml::interference
+       1 of 1 pairs interfere:
+           lower and upper share 100.0000 mm3
+FAIL   cad/assemblies/pair/assembly.yaml::clearance:gap
+       lower and upper are 0.500 mm apart at their nearest, at least 0.6 mm required (the upper block must not rest on the lower)
+```
+
+Two parts may touch: a shared face is no shared volume. The volumes and distances are computed on the meshes of the mesh checks; the tests of the harness hold them against closed forms (two overlapping boxes exactly; the lens of two spheres within 0.2 %, the error of their facets).
+
+**A stack** is a sum of thicknesses along one line that must equal a total. It is declared in any file `cad/**/<name>.stack.yaml`:
+
+```yaml
+stacks:
+  - id: skin-to-wire-centre
+    what: from the skin side of the cover to the centre of the coil wire
+    total: {basis: coil_wire_centre_to_skin_m}
+    tolerance_mm: 0.05
+    layers:
+      - {id: cover, basis: head_cover_thickness_m}
+      - {id: wire-to-its-centre, basis: coil_wire_diameter_m, factor: 0.5}
+      - {id: bond, mm: 0.1, source: "bond line, parameter BOND_MM of cad/head/params.py"}
+```
+
+A thickness, and the total, is `{basis: <key>}`, read from the design basis (a key in metres; `factor` for a part of it), or `{mm: <number>, source: <where the number comes from>}` for a number of the parameter library of the unit. With both, they must agree. So a stack of the head holds no number of the design basis as a typed value, and follows a new basis by itself.
+
+```
+PASS   cad/head/head.stack.yaml::stack:skin-to-wire-centre
+       from the skin side of the cover to the centre of the coil wire: 2 layers add up to 1.200 mm, total 1.200 mm (basis coil_wire_centre_to_skin_m), allowed +-0.05 mm
+FAIL   cad/head/head.stack.yaml::stack:skin-to-wire-centre
+       from the skin side of the cover to the centre of the coil wire:
+           the 2 layers add up to 1.300 mm, the total is 1.200 mm (basis coil_wire_centre_to_skin_m): +0.100 mm, allowed +-0.05 mm
+           cover: 0.800 mm (basis head_cover_thickness_m)
+           wire-to-its-centre: 0.500 mm (basis coil_wire_diameter_m x 0.5)
+FAIL   cad/head/head.stack.yaml::stack:skin-to-wire-centre
+       from the skin side of the cover to the centre of the coil wire:
+           layer glue is 0 mm thick (the bond line of the parameter library): every layer must be thicker than 0
+```
+
+**A stack or a pair that does not close is not adjusted to pass.** Its case stays failing, and its owner files a change request ([A change request](#a-change-request)).
 
 ### A board
 
-- **Netlist generator:** `pcb/<board>/generate_schematic.py`. Run with the output folder as the current directory (or with `--out-dir`), it writes `<name>.net` there. Give every component a footprint. A `MPN` field on a component ties it to the parts list.
-- **KiCad files:** `pcb/<board>/<board>.kicad_sch` and `<board>.kicad_pcb`, named like the `.kicad_pro`. ERC and DRC run on those top-level files. Sub-sheets are checked through their parent.
+**A board is written by its generator, `pcb/<board>/generate_board.py`, with `pcblib.writer`**: the circuit as data, and from it the schematic, the layout, the project file and the library of exactly the symbols and footprints that the board uses.
+
+```python
+from pcblib import footprints, symbols, writer
+
+c = writer.Circuit("rc_lowpass", title="RC low-pass")
+c.part("J1", symbols.connector(2), "IN", footprints.pin_header(1, 2), MPN="...")
+c.part("R1", symbols.resistor(), "1k", footprints.chip("0603"), MPN="...")
+c.part("C1", symbols.capacitor(), "100n", footprints.chip("0603", "C"), MPN="...")
+c.net("IN", ("J1", "1"), ("R1", "1"))                 # every pin is on a net, or declared open
+c.net("OUT", ("R1", "2"), ("C1", "1"))
+c.net("GND", ("J1", "2"), ("C1", "2"))
+
+b = writer.Board(c, width=30.0, height=16.0)          # mm from the top left corner of the outline
+b.place("R1", 12.0, 6.0)
+b.place("C1", 19.0, 8.0, rotation=270.0)
+b.track("OUT", [b.pad("R1", "2"), b.pad("C1", "1")])  # b.pad gives the place of a pad
+b.via("GND", (19.0, 11.5))
+b.zone("GND", "B.Cu")                                 # a plane; KiCad fills it when it checks or exports
+writer.write(c, b, out)                               # the generator takes --out-dir
+```
+
+The folder then holds `<board>.kicad_sch`, `<board>.kicad_pcb`, `<board>.kicad_pro`, `<board>.kicad_sym`, `<board>.pretty/`, `sym-lib-table` and `fp-lib-table`; commit them all. The project names no library outside its folder, so it opens and passes KiCad's checks on a machine without a KiCad library package. What the library offers and what it does not do (it does not route; every part stands on the front side) is on [its page](../pcb/_lib/README.md). The complete examples are `tests/fixtures/boards/rc_lowpass/` and `regulator/`; both pass ERC and DRC with nothing reported:
+
+```
+PASS   pcb/rc_lowpass/rc_lowpass.kicad_sch::erc
+       ERC by KiCad 10.0.9: 0 errors, 0 warnings
+PASS   pcb/rc_lowpass/rc_lowpass.kicad_pcb::drc
+       DRC by KiCad 10.0.9: 0 errors, 0 warnings
+PASS   pcb/rc_lowpass/rc_lowpass.kicad_pcb::library
+       1 footprint library used (rc_lowpass), 0 outside the repository
+FAIL   pcb/rc_lowpass/rc_lowpass.kicad_sch::library
+       symbol library 'Device' is not in sym-lib-table of the project: KiCad would look for it among the libraries of the machine
+FAIL   pcb/rc_lowpass/generate_board.py::content
+       rc_lowpass.kicad_sch: content differs from the committed file: regenerate it (python -m hwcheck regen --all) and commit it
+```
+
+- **KiCad files:** ERC, DRC and `::library` run on the top-level files, those named like the `.kicad_pro`. Sub-sheets are checked through their parent.
 - **Declarations:** `pcb/<board>/hwcheck.yaml`, all optional:
 
 ```yaml
 bom:
-  file: bom/head/electronics.csv
+  file: bom/head/electronics.csv # the parts list of the unit that buys the parts of this board
   mpn_field: MPN                 # netlist field with the part number (default MPN)
   parts:                         # for components without that field: value -> part number
     "100n": GRM188R71C104KA01D
@@ -358,9 +572,67 @@ drc:
   fail_on: [error]
 ```
 
-Without a `bom` section the board has no `::bom` case.
+With a `bom` section, `::fab` also holds the exported parts list of the board against that parts list of the unit: every part number of the board is on it, in sufficient number. (`mpn_field`, `parts` and `off_board` belong to the older route of a `generate_schematic.py` that writes a netlist, which gets a `::bom` case of its own.)
 
-A board is finished when its folder holds schematic, layout and the fabrication outputs that `kicad-cli` exports from the layout. **A board without a layout is not finished.**
+#### A fabrication set
+
+**A board is finished with its fabrication set**: `fab/` beside the board, written by `python -m hwcheck regen pcb/<board>` (or `--all`) with `kicad-cli` and committed. It holds one Gerber file per layer, the drill files, the position file, the parts list and `MANIFEST.json`, which records the SHA-256 of the board file, of the schematic and of every exported file. Never edit a file of the set; export it again.
+
+```
+PASS   pcb/rc_lowpass/rc_lowpass.kicad_pcb::fab
+       9 Gerber layers (F.Cu, B.Cu, F.Paste, B.Paste, F.SilkS, B.SilkS, F.Mask, B.Mask, Edge.Cuts), 2 drill files, position file, parts list for 4 footprints; exported from the board as it is now
+FAIL   pcb/rc_lowpass/rc_lowpass.kicad_pcb::fab
+       fab/rc_lowpass-PTH.drl is missing
+FAIL   pcb/rc_lowpass/rc_lowpass.kicad_pcb::fab
+       the outline is open: 2 end(s) of a line on Edge.Cuts meet no other line, at (100, 100), (130, 100)
+       the set is older than the board: rc_lowpass.kicad_pcb has changed since the export. Export it again (python -m hwcheck regen --all)
+FAIL   pcb/rc_lowpass/rc_lowpass.kicad_pcb::fab
+       footprints without a line in the parts list rc_lowpass-bom.csv: R1
+```
+
+"Older than the board" is told from the recorded hashes, not from the dates of the files, which a checkout sets anew. A board needs a schematic beside it: the parts list of the set is exported from the schematic. The outline is read from the lines, arcs, rectangles and circles that the board draws on `Edge.Cuts`.
+
+#### A testbench
+
+**A circuit that has to meet a number gets a testbench**: a schematic of its own, with the circuit, its sources and its loads, written like any other with `pcblib.writer` (a part without a footprint is not on a board; `sim=` sets KiCad's simulation fields). Put it in a folder of its own, `pcb/<board>/sim/`, with a `hwcheck.yaml` that declares what to run and what must hold:
+
+```python
+c = writer.Circuit("lowpass_tb", title="Testbench of the RC low-pass")
+c.part("V1", symbols.source(), "AC 1", sim={"Device": "V", "Type": "DC", "Params": "dc=0 ac=1", "Pins": "1=+ 2=-"})
+c.part("R1", symbols.resistor(), "1k")
+c.part("C1", symbols.capacitor(), "100n")
+c.net("IN", ("V1", "1"), ("R1", "1"))
+c.net("OUT", ("R1", "2"), ("C1", "1"))
+c.net("GND", ("V1", "2"), ("C1", "2"))               # the net GND is the reference node of the simulator
+writer.write(c, None, out)
+```
+
+```yaml
+sim:
+  lowpass_tb.kicad_sch:
+    analyses: ["ac dec 200 10 1Meg"]                 # commands of ngspice, run in this order
+    measures:
+      - id: corner
+        meas: "ac corner when vdb(out)=-3.0103"      # ngspice's meas; its second word names the result
+        requirement: REQ-FIX-001                     # the requirement the limit serves
+        min: {value: 1576, unit: Hz, basis: {key: fixture_corner_min_Hz}}
+        max: {value: 1607, unit: Hz, basis: {key: fixture_corner_max_Hz}}
+```
+
+The keys and the requirement of this example are those of the made-up basis of the fixture; a testbench of the device names a requirement and keys of the vendored design basis. A limit is written as every number of this repository that comes from the design basis: `{value, unit, basis}`, with `basis` a key or the words of a requirement ([The interfaces](#the-interfaces) has the rules). A limit that is not the number of the basis fails the case before anything runs, and so does a measured value with no limit. Values are compared in SI units.
+
+```
+PASS   pcb/rc_lowpass/sim/lowpass_tb.kicad_sch::sim
+       shared library ngspice.dll: corner 1591.55 within 1576 to 1607 (REQ-FIX-001)
+FAIL   pcb/rc_lowpass/sim/lowpass_tb.kicad_sch::sim
+       corner (REQ-FIX-001): measured 1591.55, limit at most 1500 (SI units)
+SKIP   pcb/rc_lowpass/sim/lowpass_tb.kicad_sch::sim
+       ngspice not found: set the environment variable NGSPICE to the program or to its shared library, put ngspice on PATH, or install KiCad, which brings the library beside kicad-cli (runs the circuit testbenches)
+```
+
+The route was validated on that fixture: schematic, netlist exported by `kicad-cli`, ngspice 47 as KiCad's shared library, measured corner 1591.549 Hz against 1 / (2 pi R C) = 1591.549 Hz for 1 kOhm and 100 nF. The simulator runs in a process of its own. **Without a simulator the case is blocked, never passed**: a skip, and a failure under `--require-tools`.
+
+Device cards live in `pcb/_lib/models`, each with the lines that say where it comes from ([its page](../pcb/_lib/models/README.md)).
 
 ### A firmware project
 
@@ -385,7 +657,10 @@ Put host unit tests in `firmware/<project>/test/` and add an `[env:native]` sect
 
 - A part made to a drawing has `Custom` (or a name starting with it) as its manufacturer and needs no part number or vendor.
 - A bought line needs a manufacturer part number, a vendor, a price with its currency and the day it was read (`YYYY-MM-DD`, not later than today), and a status. Its price is above zero, unless the line is `unverified`.
-- `Status` is `verified-page` (the vendor's page was opened on that day and showed this price; the notes give its address, `https://...`), `quotation` (a written quotation, named in the notes) or `unverified` (nobody checked). Never enter a part number or a price that you did not read somewhere: mark the line `unverified`. Such a line is counted and listed in the summary; it is never hidden.
+- `Status` says how the line was sourced, and the notes carry the evidence:
+  - `verified-page`: the vendor's page was opened on the price date and showed this price. The notes give its address (`https://...`) and the lead time it showed: `lead time in stock`, `lead time 3 weeks`.
+  - `quotation`: a written quotation. The notes name it and the request it answers, a file `docs/sourcing/request_<part>.md` copied from [the template](sourcing/TEMPLATE_request_for_quotation.md) and filled in: specification, quantity, acceptance test, delivery. A line whose request is missing, or still holds a placeholder of the template, fails.
+  - `unverified`: nobody checked. Never enter a part number or a price that you did not read somewhere: mark the line `unverified`. Such a line is counted and listed at the head of the summary of its unit; it is never hidden.
 - A small steel or ferrite body in the head states its volume in the notes: `magnetic volume 4.2 mm3`.
 
 After any change, write the summaries and commit them:
@@ -394,7 +669,28 @@ After any change, write the summaries and commit them:
 python -m hwcheck bom --write-summary
 ```
 
-This writes `bom/<unit>/SUMMARY.md` for every unit that has a parts list. A summary is generated and never merged by hand: after a merge of two packages that changed lists of one unit, run the command again. There is no total over the units until the release package writes one: two packages must not write one file.
+This writes `bom/<unit>/SUMMARY.md` for every unit that has a parts list (`python -m hwcheck regen --all` does it too). A summary is generated and never merged by hand: after a merge of two packages that changed lists of one unit, run the command again. There is no total over the units until the release package writes one: two packages must not write one file.
+
+### Regenerating
+
+```bash
+python -m hwcheck regen --all            # every generator, every fabrication set, the summaries
+python -m hwcheck regen --all --check    # write nothing; exit 1 if a file would change
+python -m hwcheck regen cad/head         # only what lies under a folder
+```
+
+`regen` runs every generator (`cad/**/generate_*.py`, `pcb/**/generate_*.py` and those of the fixtures), up to four at a time, copies what they write over the committed files, exports the fabrication set of every board with `kicad-cli`, and writes the summaries of the parts lists. It prints every file that changed and ends with a count:
+
+```
+changed: cad/head/cover.drawing.svg
+3 generators, 0 fabrication sets: 1 changed files
+```
+
+On a tree that is up to date it says `0 changed files`. **After a new design basis this one command makes every drawing, board and table follow the keys**; look at what changed, and commit it. Run it also after a change of `cad/_lib` or `pcb/_lib`. A mesh (`.stl`) or a netlist (`.net`) is written only where a copy is committed already, and a STEP file is replaced only when its solid changed. A generator or an export whose program is missing is reported as `BLOCKED` and the exit code is 2: the tree may then be out of date. The test `tests/harness/test_regen.py` runs the check on this repository, so a stale file fails the gate.
+
+### A change request
+
+A package that finds a requirement not met, a contradiction, or a design that should change files `spec/change-requests/CR-<package>-<nn>.yaml` and carries on with the value in force. Format and rules are on [the page of that folder](../spec/change-requests/README.md); `spec::change-requests` holds every request to the format. The case that showed the problem stays failing: there is no waiver.
 
 ### The design basis
 
@@ -415,7 +711,7 @@ python -m hwcheck spec vendor --from <twin>/docs/design-basis/design_basis.yaml 
 
 This stores the file with LF line endings and writes `spec/SOURCE.json` with the commit, the date and the SHA-256 of the stored file. `sha256sum spec/design_basis.yaml` gives the same value.
 
-After a new basis, `spec::interfaces` and `bom::rules` fail wherever a number or a wording of this repository no longer agrees with it. That is what they are for: correct the file here, never the copy.
+After a new basis, run `python -m hwcheck regen --all`: the generators read the new numbers, and the drawings, boards and tables follow. `spec::interfaces`, `bom::rules`, the limits of the testbenches and the stacks then fail wherever a number or a wording of this repository no longer agrees with the basis. That is what they are for: correct the file here, never the copy.
 
 ### The exports of the twin
 
@@ -482,10 +778,12 @@ git add --renormalize .
 
 ## CI
 
-[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on `ubuntu-latest`: on a push to `main`, on every pull request, and when started by hand for any other branch (*Actions*, *CI*, *Run workflow*). It installs OpenSCAD from Ubuntu's archive, KiCad from the KiCad project's package archive and PlatformIO with pip, creates the environment with uv as above, and runs `python -m pytest -q --require-tools`.
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on `ubuntu-latest`: on a push to `main`, on every pull request, and when started by hand for any other branch (*Actions*, *CI*, *Run workflow*). It installs OpenSCAD and ngspice from Ubuntu's archive, KiCad from the KiCad project's package archive and PlatformIO with pip, creates the environment with uv as above (with the kernel), and runs `python -m pytest -q --require-tools`.
+
+The job has a time limit of 30 minutes. The gate itself took TIME_GATE on the development machine with every program present (Windows, one process, with other work running on the machine): the tests of the harness, which run the real programs on the fixtures, are nearly all of it, and the fixtures render and export in seconds. The limit leaves room for the installation of the programs, which was not measured, and has to be raised when designs with long renders arrive: a model that needs more than its `render_timeout_s` (default 300 s) fails its own case first.
 
 > [!NOTE]
-> The workflow has not run on GitHub yet. The steps that create the environment and run the gate are commands that were run on development machines: with all three programs on Windows, and without OpenSCAD and KiCad on Ubuntu 24.04. The `apt` step that installs OpenSCAD and KiCad was run nowhere: its package and archive names were only checked on the vendors' pages. The install steps and the behaviour of the three programs on the runner are unverified until the first run.
+> The workflow has not run on GitHub yet. The steps that create the environment and run the gate are commands that were run on a development machine, with all programs and the kernel, on Windows. The `apt` step that installs OpenSCAD, KiCad and ngspice was run nowhere: the package and archive names of OpenSCAD and KiCad were checked on the vendors' pages, and that of ngspice is the name Ubuntu's archive uses. Whether the kernel installs on the runner, whether KiCad's exports are the same bytes there as on Windows, and the behaviour of the programs on the runner are unverified until the first run. If an export differs there, `tests/harness/test_regen.py` and the comparison of the committed fabrication set say so.
 
 ## What this gate covers of the design basis
 

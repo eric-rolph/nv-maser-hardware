@@ -12,8 +12,8 @@ import shutil
 from pathlib import Path
 
 import pytest
-from conftest import FIXTURES
 
+from conftest import FIXTURES
 from hwcheck import netlist, pcb, runner
 from pcblib import footprints, symbols, writer
 
@@ -53,7 +53,11 @@ def test_a_fixture_board_passes_erc_and_drc_with_no_library_outside_the_reposito
 ):
     root = board_repo(name)
     ctx = context(root, kicad_cli=real_tool("kicad-cli"))
-    found = {c.id: runner.evaluate(c, ctx, {}) for c in pcb.collect(root) if f"pcb/{name}/{name}." in c.id}
+    found = {
+        c.id: runner.evaluate(c, ctx, {})
+        for c in pcb.collect(root)
+        if f"pcb/{name}/{name}." in c.id
+    }
     assert {case: o.status for case, o in found.items() if o.status != runner.PASS} == {}, [
         o.detail for o in found.values() if o.status != runner.PASS
     ]
@@ -69,7 +73,10 @@ def test_a_fixture_board_passes_erc_and_drc_with_no_library_outside_the_reposito
     assert "0 errors, 0 warnings" in found[f"pcb/{name}/{name}.kicad_pcb::drc"].detail
     assert found[f"pcb/{name}/{name}.kicad_pcb::drc"].data == []
     for kind in ("sch", "pcb"):
-        assert f"({name}), 0 outside the repository" in found[f"pcb/{name}/{name}.kicad_{kind}::library"].detail
+        assert (
+            f"({name}), 0 outside the repository"
+            in found[f"pcb/{name}/{name}.kicad_{kind}::library"].detail
+        )
 
 
 @pytest.mark.parametrize("name", BOARDS)
@@ -80,7 +87,11 @@ def test_a_fixture_board_is_what_its_generator_writes(board_repo, context, name)
     assert outcome.status == runner.PASS, outcome.detail
     # Stale on purpose: the committed schematic no longer matches.
     path = root / f"pcb/{name}/{name}.kicad_sch"
-    path.write_text(path.read_text(encoding="utf-8").replace('"1k"', '"2k"').replace('"REG"', '"REG2"'), encoding="utf-8", newline="\n")
+    path.write_text(
+        path.read_text(encoding="utf-8").replace('"1k"', '"2k"').replace('"REG"', '"REG2"'),
+        encoding="utf-8",
+        newline="\n",
+    )
     outcome = runner.evaluate(case, context(root), {})
     assert outcome.status == runner.FAIL
     assert f"{name}.kicad_sch: content differs from the committed file" in outcome.detail
@@ -98,10 +109,19 @@ def test_a_generated_board_that_is_not_committed_fails_the_content_case(board_re
 def test_no_fixture_file_names_a_library_of_a_kicad_installation():
     """0 references to a library outside the repository, in every file the writer wrote."""
     outside = re.compile(r"\$\{(?!KIPRJMOD\})[A-Z0-9_]+\}|Device:|Connector:|Resistor_SMD:|power:")
-    texts = [p for name in BOARDS for p in (FIXTURES / "boards" / name).rglob("*") if p.is_file() and "fab" not in p.parts]
+    texts = [
+        p
+        for name in BOARDS
+        for p in (FIXTURES / "boards" / name).rglob("*")
+        if p.is_file() and "fab" not in p.parts
+    ]
     assert len(texts) > 20
-    hits = [(p.name, m.group(0)) for p in texts for m in outside.finditer(p.read_text(encoding="utf-8"))
-            if m.group(0) != "${INTERSHEET_REFS}"]
+    hits = [
+        (p.name, m.group(0))
+        for p in texts
+        for m in outside.finditer(p.read_text(encoding="utf-8"))
+        if m.group(0) != "${INTERSHEET_REFS}"
+    ]
     assert hits == []
 
 
@@ -118,7 +138,11 @@ def library_outcome(root, context, suffix=".kicad_sch"):
 def test_a_symbol_from_a_library_of_the_machine_fails_the_library_case(board_repo, context):
     root = board_repo("rc_lowpass")
     path = root / "pcb/rc_lowpass/rc_lowpass.kicad_sch"
-    path.write_text(path.read_text(encoding="utf-8").replace('(lib_id "rc_lowpass:R")', '(lib_id "Device:R")'), encoding="utf-8", newline="\n")
+    path.write_text(
+        path.read_text(encoding="utf-8").replace('(lib_id "rc_lowpass:R")', '(lib_id "Device:R")'),
+        encoding="utf-8",
+        newline="\n",
+    )
     outcome = library_outcome(root, context)
     assert outcome.status == runner.FAIL
     assert "symbol library 'Device' is not in sym-lib-table of the project" in outcome.detail
@@ -132,10 +156,16 @@ def test_a_symbol_from_a_library_of_the_machine_fails_the_library_case(board_rep
         ("${KIPRJMOD}/gone.pretty", "does not exist"),
     ],
 )
-def test_a_table_that_points_out_of_the_project_fails_the_library_case(board_repo, context, uri, problem):
+def test_a_table_that_points_out_of_the_project_fails_the_library_case(
+    board_repo, context, uri, problem
+):
     root = board_repo("rc_lowpass")
     table = root / "pcb/rc_lowpass/fp-lib-table"
-    table.write_text(table.read_text(encoding="utf-8").replace("${KIPRJMOD}/rc_lowpass.pretty", uri), encoding="utf-8", newline="\n")
+    table.write_text(
+        table.read_text(encoding="utf-8").replace("${KIPRJMOD}/rc_lowpass.pretty", uri),
+        encoding="utf-8",
+        newline="\n",
+    )
     outcome = library_outcome(root, context, ".kicad_pcb")
     assert outcome.status == runner.FAIL and problem in outcome.detail
 
@@ -145,7 +175,10 @@ def test_a_file_without_symbols_uses_no_library(make_repo, context):
     (root / "pcb/board").mkdir(parents=True)
     shutil.copyfile(FIXTURES / "kicad/clean.kicad_sch", root / "pcb/board/clean.kicad_sch")
     outcome = library_outcome(root, context)
-    assert outcome.status == runner.PASS and outcome.detail == "0 symbol libraries used, 0 outside the repository"
+    assert (
+        outcome.status == runner.PASS
+        and outcome.detail == "0 symbol libraries used, 0 outside the repository"
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -157,8 +190,14 @@ def test_the_writer_gives_the_same_files_in_every_run_with_lf_endings(tmp_path):
     first, second = writer.files(*small()), writer.files(*small())
     assert first == second
     assert sorted(first) == [
-        "fp-lib-table", "sym-lib-table", "t.kicad_pcb", "t.kicad_pro", "t.kicad_sch", "t.kicad_sym",
-        "t.pretty/C_0603.kicad_mod", "t.pretty/R_0603.kicad_mod",
+        "fp-lib-table",
+        "sym-lib-table",
+        "t.kicad_pcb",
+        "t.kicad_pro",
+        "t.kicad_sch",
+        "t.kicad_sym",
+        "t.pretty/C_0603.kicad_mod",
+        "t.pretty/R_0603.kicad_mod",
     ]
     written = writer.write(*small(), tmp_path)
     assert all(b"\r" not in path.read_bytes() for path in written)
@@ -171,7 +210,10 @@ def test_the_board_carries_the_nets_and_fields_of_the_circuit():
     assert '(net 1 "A")' in text and '(net 2 "B")' in text
     assert text.count('(net 1 "A")') == 3  # the net and one pad of each part
     assert '"MPN"' in text and '"X-1"' in text
-    assert '(footprint "t:R_0603"' in text and "${KIPRJMOD}/t.pretty" in writer.files(*small())["fp-lib-table"]
+    assert (
+        '(footprint "t:R_0603"' in text
+        and "${KIPRJMOD}/t.pretty" in writer.files(*small())["fp-lib-table"]
+    )
 
 
 def test_a_pad_of_a_turned_part_lies_where_kicad_puts_it():
@@ -188,10 +230,16 @@ def test_a_pad_of_a_turned_part_lies_where_kicad_puts_it():
         (lambda c, b: c.net("A", ("R1", "2")), "pin 2 of R1 is already on B"),
         (lambda c, b: c.net("C", ("R9", "1")), "there is no part R9"),
         (lambda c, b: c.part("R1", symbols.resistor(), "1"), "the part R1 is added twice"),
-        (lambda c, b: c.not_connected("R1", "1"), "pin 1 of R1 is on a net and cannot be declared open"),
+        (
+            lambda c, b: c.not_connected("R1", "1"),
+            "pin 1 of R1 is on a net and cannot be declared open",
+        ),
         (lambda c, b: b.place("R7", 0, 0), "R7 is no part with a footprint"),
         (lambda c, b: b.track("Z", [(0, 0), (1, 1)]), "the circuit has no net Z"),
-        (lambda c, b: b.track("A", [(0, 0), (1, 1)], layer="In1.Cu"), "one of the layers F.Cu, B.Cu"),
+        (
+            lambda c, b: b.track("A", [(0, 0), (1, 1)], layer="In1.Cu"),
+            "one of the layers F.Cu, B.Cu",
+        ),
     ],
 )
 def test_a_circuit_that_contradicts_itself_is_refused(build, problem):
@@ -219,15 +267,21 @@ def test_a_pin_on_no_net_a_net_of_one_pin_and_an_unplaced_part_are_refused():
 
 def test_a_symbol_and_a_footprint_must_have_the_same_pins():
     c = writer.Circuit("t")
-    c.part("Q1", symbols.transistor("JFET_N", {"G": "1", "D": "2", "S": "3"}, description="n-channel JFET"),
-           "J", footprints.sot23(5))
+    c.part(
+        "Q1",
+        symbols.transistor("JFET_N", {"G": "1", "D": "2", "S": "3"}, description="n-channel JFET"),
+        "J",
+        footprints.sot23(5),
+    )
     c.part("J1", symbols.connector(3), "J", footprints.pin_header(1, 3))
     for number in "123":
         c.net(f"N{number}", ("Q1", number), ("J1", number))
     board = writer.Board(c, width=10, height=10)
     board.place("Q1", 2, 2)
     board.place("J1", 6, 2)
-    with pytest.raises(writer.CircuitError, match=r"do not have the same pins \(differing: \['4', '5'\]\)"):
+    with pytest.raises(
+        writer.CircuitError, match=r"do not have the same pins \(differing: \['4', '5'\]\)"
+    ):
         board.text()
 
 
@@ -241,7 +295,11 @@ def test_an_open_pin_gets_a_mark_and_a_part_without_footprint_is_not_on_the_boar
     c.text(".tran 1u 1m")
     text = writer.schematic(c)
     assert text.count("(no_connect") == 1 and '"Sim.Params"' in text and '".tran 1u 1m"' in text
-    assert "(on_board no)" in text and writer.files(c).keys() >= {"t.kicad_sch"} and "t.kicad_pcb" not in writer.files(c)
+    assert (
+        "(on_board no)" in text
+        and writer.files(c).keys() >= {"t.kicad_sch"}
+        and "t.kicad_pcb" not in writer.files(c)
+    )
 
 
 def test_a_four_layer_board_declares_its_inner_layers():
@@ -264,7 +322,10 @@ def pads(footprint):
 
 
 def test_the_default_patterns_are_the_ones_recorded_from_the_kicad_library():
-    assert pads(footprints.chip("0603")) == {"1": (-0.825, 0.0, 0.8, 0.95, 0.0), "2": (0.825, 0.0, 0.8, 0.95, 0.0)}
+    assert pads(footprints.chip("0603")) == {
+        "1": (-0.825, 0.0, 0.8, 0.95, 0.0),
+        "2": (0.825, 0.0, 0.8, 0.95, 0.0),
+    }
     assert pads(footprints.chip("2512"))["2"] == (2.9625, 0.0, 1.225, 3.35, 0.0)
     assert pads(footprints.chip("1210", "C"))["1"] == (-1.475, 0.0, 1.15, 2.7, 0.0)
     five = pads(footprints.sot23(5))
@@ -273,7 +334,9 @@ def test_the_default_patterns_are_the_ones_recorded_from_the_kicad_library():
     assert pads(footprints.sc70(6))["6"][:2] == (0.8375, -0.65)
     assert pads(footprints.to220(3))["3"] == (5.08, 0.0, 1.905, 2.0, 1.1)
     assert pads(footprints.pin_header(2, 3))["4"] == (2.54, 2.54, 1.7, 1.7, 1.0)
-    assert pads(footprints.dip(8))["5"][:2] == (7.62, 7.62) and pads(footprints.dip(4))["3"][:2] == (7.62, 2.54)
+    assert pads(footprints.dip(8))["5"][:2] == (7.62, 7.62) and pads(footprints.dip(4))["3"][
+        :2
+    ] == (7.62, 2.54)
     assert pads(footprints.soic(8))["8"][:2] == (2.475, -1.905)
     assert pads(footprints.dpak2())["2"] == (1.5, 0.0, 9.4, 10.8, 0.0)
     coax = footprints.coax_vertical()
@@ -285,8 +348,14 @@ def test_a_size_passed_in_changes_the_pattern_and_its_name():
     assert wide.pad("1").width == 1.0 and wide.name != footprints.chip("0603").name
     header = footprints.pin_header(1, 4, pitch=2.0, drill=0.8, pad=1.35)
     assert pads(header)["4"] == (0.0, 6.0, 1.35, 1.35, 0.8) and "P2" in header.name
-    part = footprints.module("DCDC_X", {"1": (0.0, 0.0), "2": (0.0, 2.54), "4": (10.16, 0.0)}, drill=1.0, pad=1.8,
-                             body=(-1.5, -2.0, 11.7, 9.0), source="data sheet of the part, read on a day")
+    part = footprints.module(
+        "DCDC_X",
+        {"1": (0.0, 0.0), "2": (0.0, 2.54), "4": (10.16, 0.0)},
+        drill=1.0,
+        pad=1.8,
+        body=(-1.5, -2.0, 11.7, 9.0),
+        source="data sheet of the part, read on a day",
+    )
     assert [p.number for p in part.pads] == ["1", "2", "4"] and part.through
     with pytest.raises(KeyError, match="no chip pattern C 2512"):
         footprints.chip("2512", "C")
@@ -303,7 +372,9 @@ KICAD_FILES = {
     "Package_TO_SOT_SMD.pretty/SOT-353_SC-70-5": lambda: footprints.sc70(5),
     "Diode_SMD.pretty/D_SOD-323": lambda: footprints.sod("323"),
     "Package_TO_SOT_THT.pretty/TO-220-3_Vertical": lambda: footprints.to220(3),
-    "Connector_PinHeader_2.54mm.pretty/PinHeader_2x03_P2.54mm_Vertical": lambda: footprints.pin_header(2, 3),
+    "Connector_PinHeader_2.54mm.pretty/PinHeader_2x03_P2.54mm_Vertical": lambda: footprints.pin_header(
+        2, 3
+    ),
     "Package_SO.pretty/SOIC-8_3.9x4.9mm_P1.27mm": lambda: footprints.soic(8),
     "Package_DIP.pretty/DIP-8_W7.62mm": lambda: footprints.dip(8),
     "Connector_Coaxial.pretty/SMA_Amphenol_132134_Vertical": lambda: footprints.coax_vertical(),
@@ -323,17 +394,37 @@ def test_a_default_pattern_has_the_pads_of_the_kicad_library_file_it_names(name)
         at = next(c for c in pad if isinstance(c, list) and c[0] == "at")
         size = next(c for c in pad if isinstance(c, list) and c[0] == "size")
         drill = [c for c in pad if isinstance(c, list) and c[0] == "drill"]
-        theirs.add((pad[1], float(at[1]), float(at[2]), float(size[1]), float(size[2]), float(drill[0][1]) if drill else 0.0))
+        theirs.add(
+            (
+                pad[1],
+                float(at[1]),
+                float(at[2]),
+                float(size[1]),
+                float(size[2]),
+                float(drill[0][1]) if drill else 0.0,
+            )
+        )
     ours = {(p.number, p.x, p.y, p.width, p.height, p.drill) for p in KICAD_FILES[name]().pads}
-    assert {tuple(round(v, 4) if isinstance(v, float) else v for v in pad) for pad in ours} == theirs
+    assert {
+        tuple(round(v, 4) if isinstance(v, float) else v for v in pad) for pad in ours
+    } == theirs
 
 
 def test_a_symbol_of_a_device_is_a_box_with_its_pins_on_the_grid():
-    box = symbols.device("OPTO", [("1", "A"), ("2", "K")], [("4", "C"), ("3", "E")], description="opto-isolator")
-    assert [(p.number, p.name, p.angle) for p in box.pins] == [("1", "A", 0), ("2", "K", 0), ("4", "C", 180), ("3", "E", 180)]
+    box = symbols.device(
+        "OPTO", [("1", "A"), ("2", "K")], [("4", "C"), ("3", "E")], description="opto-isolator"
+    )
+    assert [(p.number, p.name, p.angle) for p in box.pins] == [
+        ("1", "A", 0),
+        ("2", "K", 0),
+        ("4", "C", 180),
+        ("3", "E", 180),
+    ]
     assert all(math.isclose(p.y / 1.27, round(p.y / 1.27), abs_tol=1e-9) for p in box.pins)
     assert box.pin("1").x == -box.pin("4").x
-    jfet = symbols.transistor("JFET_N", {"G": "3", "D": "1", "S": "2"}, description="n-channel JFET")
+    jfet = symbols.transistor(
+        "JFET_N", {"G": "3", "D": "1", "S": "2"}, description="n-channel JFET"
+    )
     assert {p.name: p.number for p in jfet.pins} == {"G": "3", "D": "1", "S": "2"}
     with pytest.raises(KeyError, match="has no pin '9'"):
         box.pin("9")

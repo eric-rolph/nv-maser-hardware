@@ -17,7 +17,9 @@ CORNER_HZ = 1.0 / (2.0 * math.pi * 1e3 * 100e-9)  # R = 1 kOhm, C = 100 nF: 1591
 BASIS = {
     "fixture_corner_min_Hz": 1576,
     "fixture_corner_max_Hz": 1607,
-    "requirements": {"REQ-FIX-001": {"value": "corner of the fixture filter between 1576 Hz and 1607 Hz"}},
+    "requirements": {
+        "REQ-FIX-001": {"value": "corner of the fixture filter between 1576 Hz and 1607 Hz"}
+    },
 }
 TB = "pcb/rc_lowpass/sim/lowpass_tb.kicad_sch"
 
@@ -77,29 +79,42 @@ def test_a_value_within_its_limits_passes_and_is_reported(repo, context, stub_to
 def test_a_value_beyond_its_limit_fails(repo, context, stub_tool, value):
     outcome = stubbed(repo(), context, stub_tool, value=f"print('corner = {value}')")
     assert outcome.status == runner.FAIL
-    assert f"corner (REQ-FIX-001): measured {float(value):g}, limit 1576 to 1607 (SI units)" in outcome.detail
+    assert (
+        f"corner (REQ-FIX-001): measured {float(value):g}, limit 1576 to 1607 (SI units)"
+        in outcome.detail
+    )
 
 
 def test_a_measurement_that_gives_no_value_fails(repo, context, stub_tool):
-    outcome = stubbed(repo(), context, stub_tool, value="print('meas ac corner when vdb(out)=-3.0103 failed!')")
+    outcome = stubbed(
+        repo(), context, stub_tool, value="print('meas ac corner when vdb(out)=-3.0103 failed!')"
+    )
     assert outcome.status == runner.FAIL
     assert "ngspice gave no value for 'ac corner when vdb(out)=-3.0103'" in outcome.detail
 
 
 def test_a_simulator_that_stops_with_an_error_fails(repo, context, stub_tool):
-    outcome = stubbed(repo(), context, stub_tool, value="print('Error: no such vector vdb(out)'); sys.exit(1)")
+    outcome = stubbed(
+        repo(), context, stub_tool, value="print('Error: no such vector vdb(out)'); sys.exit(1)"
+    )
     assert outcome.status == runner.FAIL
-    assert "ngspice stopped with exit code 1" in outcome.detail and "no such vector" in outcome.detail
+    assert (
+        "ngspice stopped with exit code 1" in outcome.detail and "no such vector" in outcome.detail
+    )
 
 
 @pytest.mark.parametrize("required", [False, True])
-def test_without_a_simulator_the_case_is_blocked_and_never_passed(repo, context, stub_tool, required):
+def test_without_a_simulator_the_case_is_blocked_and_never_passed(
+    repo, context, stub_tool, required
+):
     outcome = stubbed(repo(), context, stub_tool, ngspice=None, require_tools=required)
     assert outcome.status == (runner.FAIL if required else runner.SKIP)
     assert "ngspice not found" in outcome.detail
 
 
-def test_under_require_tools_the_gate_exits_non_zero_when_the_simulator_is_hidden(repo, monkeypatch, tmp_path, capsys):
+def test_under_require_tools_the_gate_exits_non_zero_when_the_simulator_is_hidden(
+    repo, monkeypatch, tmp_path, capsys
+):
     """The command line, with no simulator on the machine: the case is a failure and the exit code 1."""
     root = repo()
     for name in ("NGSPICE", "KICAD_CLI"):
@@ -114,15 +129,33 @@ def test_under_require_tools_the_gate_exits_non_zero_when_the_simulator_is_hidde
 @pytest.mark.parametrize(
     ("old", "new", "problem"),
     [
-        ("requirement: REQ-FIX-001", "requirement: REQ-FIX-999", "must be a requirement of the design basis, found 'REQ-FIX-999'"),
+        (
+            "requirement: REQ-FIX-001",
+            "requirement: REQ-FIX-999",
+            "must be a requirement of the design basis, found 'REQ-FIX-999'",
+        ),
         ("min: {value: 1576,", "min: {value: 1500,", "measures[0] (corner).min: "),
-        ("unit: Hz, basis: {key: fixture_corner_max_Hz}", "unit: V, basis: {key: fixture_corner_max_Hz}", "measures[0] (corner).max: "),
-        ('meas: "ac corner when vdb(out)=-3.0103"', 'meas: "corner"', "meas must be a measurement of ngspice"),
-        ('analyses: ["ac dec 200 10 1Meg"]', "analyses: []", "'analyses' must list the analysis commands"),
+        (
+            "unit: Hz, basis: {key: fixture_corner_max_Hz}",
+            "unit: V, basis: {key: fixture_corner_max_Hz}",
+            "measures[0] (corner).max: ",
+        ),
+        (
+            'meas: "ac corner when vdb(out)=-3.0103"',
+            'meas: "corner"',
+            "meas must be a measurement of ngspice",
+        ),
+        (
+            'analyses: ["ac dec 200 10 1Meg"]',
+            "analyses: []",
+            "'analyses' must list the analysis commands",
+        ),
         ("id: corner", "id: Corner", "id must be lower-case letters"),
     ],
 )
-def test_a_declaration_that_is_malformed_or_not_tied_to_the_basis_fails(repo, context, stub_tool, old, new, problem):
+def test_a_declaration_that_is_malformed_or_not_tied_to_the_basis_fails(
+    repo, context, stub_tool, old, new, problem
+):
     root = repo()
     path = root / "pcb/rc_lowpass/sim/hwcheck.yaml"
     text = path.read_text(encoding="utf-8")
@@ -135,7 +168,11 @@ def test_a_declaration_that_is_malformed_or_not_tied_to_the_basis_fails(repo, co
 def test_a_value_without_a_limit_is_refused(repo, context, stub_tool):
     root = repo()
     path = root / "pcb/rc_lowpass/sim/hwcheck.yaml"
-    lines = [line for line in path.read_text(encoding="utf-8").splitlines() if "min:" not in line and "max:" not in line]
+    lines = [
+        line
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if "min:" not in line and "max:" not in line
+    ]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     outcome = stubbed(root, context, stub_tool)
     assert outcome.status == runner.FAIL and "needs 'min' or 'max'" in outcome.detail
@@ -145,16 +182,33 @@ def test_a_declared_testbench_that_does_not_exist_fails(repo, context, stub_tool
     root = repo()
     (root / TB).unlink()
     outcome = stubbed(root, context, stub_tool)
-    assert outcome.status == runner.FAIL and "declares the testbench lowpass_tb.kicad_sch, which does not exist" in outcome.detail
+    assert (
+        outcome.status == runner.FAIL
+        and "declares the testbench lowpass_tb.kicad_sch, which does not exist" in outcome.detail
+    )
 
 
 def test_the_deck_runs_the_analyses_and_prints_every_measured_value():
-    text = sim.deck("* t\nR1 a 0 1k\n.end\n", ["op"], [{"meas": "dc x find v(a) at=0", "name": "x"}])
-    assert text.splitlines() == ["* t", "R1 a 0 1k", ".control", "set noaskquit", "op", "meas dc x find v(a) at=0", "print x", ".endc", ".end"]
+    text = sim.deck(
+        "* t\nR1 a 0 1k\n.end\n", ["op"], [{"meas": "dc x find v(a) at=0", "name": "x"}]
+    )
+    assert text.splitlines() == [
+        "* t",
+        "R1 a 0 1k",
+        ".control",
+        "set noaskquit",
+        "op",
+        "meas dc x find v(a) at=0",
+        "print x",
+        ".endc",
+        ".end",
+    ]
 
 
 def test_the_last_printed_value_of_a_name_is_read():
-    output = "corner              =  1.59155e+03\ncorner = 1.591549e+03\nother = 2\nstdout corner2 = 7\n"
+    output = (
+        "corner              =  1.59155e+03\ncorner = 1.591549e+03\nother = 2\nstdout corner2 = 7\n"
+    )
     assert sim.measured(output, "corner") == 1591.549
     assert sim.measured(output, "CORNER2") == 7.0
     assert sim.measured(output, "missing") is None
@@ -186,9 +240,21 @@ def test_a_device_card_states_where_it_comes_from(make_repo, context):
 @pytest.mark.parametrize(
     ("old", "new", "problem"),
     [
-        ("* source: data sheet of the part, table of typical values\n", "", "dtest.lib: its head does not state '* source: ...'"),
-        ("* evidence: data sheet", "* evidence: measured", "evidence must be one of maker's model, data sheet, estimate; found 'measured'"),
-        ("* read: 2026-12-29", "* read: last week", "'read' must be the day the source was read, YYYY-MM-DD"),
+        (
+            "* source: data sheet of the part, table of typical values\n",
+            "",
+            "dtest.lib: its head does not state '* source: ...'",
+        ),
+        (
+            "* evidence: data sheet",
+            "* evidence: measured",
+            "evidence must be one of maker's model, data sheet, estimate; found 'measured'",
+        ),
+        (
+            "* read: 2026-12-29",
+            "* read: last week",
+            "'read' must be the day the source was read, YYYY-MM-DD",
+        ),
     ],
 )
 def test_a_device_card_without_its_provenance_fails(make_repo, context, old, new, problem):
@@ -197,17 +263,29 @@ def test_a_device_card_without_its_provenance_fails(make_repo, context, old, new
     assert outcome.status == runner.FAIL and problem in outcome.detail
 
 
-def test_a_repository_without_cards_or_testbenches_passes_the_two_standing_cases(make_repo, context):
+def test_a_repository_without_cards_or_testbenches_passes_the_two_standing_cases(
+    make_repo, context
+):
     root = make_repo()
     found = {c.id: runner.evaluate(c, context(root), {}) for c in pcb.collect(root)}
-    assert found["pcb::models"].status == runner.PASS and found["pcb::sim-declarations"].status == runner.PASS
+    assert (
+        found["pcb::models"].status == runner.PASS
+        and found["pcb::sim-declarations"].status == runner.PASS
+    )
     assert found["pcb::sim-declarations"].detail == "0 testbenches declared"
 
 
 def test_a_sim_section_that_cannot_be_read_fails_its_standing_case(make_repo, context):
     root = make_repo({"pcb/board/hwcheck.yaml": "sim: [a, b]\n"})
-    outcome = next(runner.evaluate(c, context(root), {}) for c in pcb.collect(root) if c.id == "pcb::sim-declarations")
-    assert outcome.status == runner.FAIL and "'sim' must map a testbench schematic to its declaration" in outcome.detail
+    outcome = next(
+        runner.evaluate(c, context(root), {})
+        for c in pcb.collect(root)
+        if c.id == "pcb::sim-declarations"
+    )
+    assert (
+        outcome.status == runner.FAIL
+        and "'sim' must map a testbench schematic to its declaration" in outcome.detail
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -235,7 +313,13 @@ def test_the_real_simulator_fails_a_limit_that_the_circuit_does_not_meet(repo, c
     """The same circuit against a basis that asks for a corner below 1.5 kHz."""
     root = repo({**BASIS, "fixture_corner_max_Hz": 1500})
     path = root / "pcb/rc_lowpass/sim/hwcheck.yaml"
-    path.write_text(path.read_text(encoding="utf-8").replace("value: 1607", "value: 1500").replace("min: {value: 1576", "min: {value: 1576"), encoding="utf-8", newline="\n")
+    path.write_text(
+        path.read_text(encoding="utf-8")
+        .replace("value: 1607", "value: 1500")
+        .replace("min: {value: 1576", "min: {value: 1576"),
+        encoding="utf-8",
+        newline="\n",
+    )
     lines = [line for line in path.read_text(encoding="utf-8").splitlines() if "min:" not in line]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     outcome = runner.evaluate(sim_case(root), context(root, **real), {})
@@ -251,11 +335,16 @@ def test_the_testbench_schematic_passes_erc(repo, context, real_tool):
     assert outcome.status == runner.PASS and "0 errors, 0 warnings" in outcome.detail
 
 
-def test_a_deck_with_an_error_stops_the_real_simulator_with_a_failure(repo, context, real, tmp_path):
+def test_a_deck_with_an_error_stops_the_real_simulator_with_a_failure(
+    repo, context, real, tmp_path
+):
     root = repo()
     ctx = context(root, **real)
     bad = tmp_path / "bad.cir"
-    bad.write_text("* bad\nR1 a 0 1k\n.control\nset noaskquit\nmeas ac x when vdb(nowhere)=-3\nprint x\n.endc\n.end\n", encoding="utf-8")
+    bad.write_text(
+        "* bad\nR1 a 0 1k\n.control\nset noaskquit\nmeas ac x when vdb(nowhere)=-3\nprint x\n.endc\n.end\n",
+        encoding="utf-8",
+    )
     try:
         output = sim.simulate(ctx, bad)
     except CheckFailed:

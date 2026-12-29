@@ -149,7 +149,9 @@ def check_content(ctx: Context, script: Path) -> CaseResult:
                 found.append(f"{name}: generated, but no such file is committed")
             continue
         compared += 1
-        if written.posix_bytes().replace(b"\r\n", b"\n") != committed.read_bytes().replace(b"\r\n", b"\n"):
+        if written.posix_bytes().replace(b"\r\n", b"\n") != committed.read_bytes().replace(
+            b"\r\n", b"\n"
+        ):
             found.append(
                 f"{name}: content differs from the committed file: regenerate it "
                 "(python -m hwcheck regen --all) and commit it"

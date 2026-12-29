@@ -43,7 +43,9 @@ def board(c: writer.Circuit) -> writer.Board:
     ground = b.pad("C1", "2")
     # Ground runs on the back, between the two headers; the capacitor reaches it through a via.
     via = (ground[0], 11.5)
-    b.track("GND", [b.pad("J1", "2"), (4.0, 11.5), via, (26.0, 11.5), b.pad("J2", "2")], layer="B.Cu")
+    b.track(
+        "GND", [b.pad("J1", "2"), (4.0, 11.5), via, (26.0, 11.5), b.pad("J2", "2")], layer="B.Cu"
+    )
     b.via("GND", via)
     b.track("GND", [ground, via])
     return b

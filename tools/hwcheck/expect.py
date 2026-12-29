@@ -271,7 +271,11 @@ def _critical(raw: Any, process: str | None, problems: list[str]) -> list[Critic
                 "[lower, upper] deviations with lower < upper"
             )
             continue
-        if rule is not None and rule.made and (upper - lower) / 2.0 < rule.tolerance.value_mm - 1e-12:
+        if (
+            rule is not None
+            and rule.made
+            and (upper - lower) / 2.0 < rule.tolerance.value_mm - 1e-12
+        ):
             problems.append(
                 f"{where}: a tolerance band of {upper - lower:g} mm is narrower than {process} "
                 f"holds (+-{rule.tolerance.value_mm:g} mm): {rule.tolerance.source}"

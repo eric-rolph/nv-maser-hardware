@@ -6,6 +6,12 @@
 #                  ships git, gcc/g++ and pipx, but none of the three tools.
 #   OpenSCAD       "sudo apt-get install openscad" (openscad.org downloads
 #                  page); Ubuntu 26.04 universe has openscad 2021.01-11.
+#   ngspice        the circuit simulator of the testbenches, Ubuntu's package
+#                  "ngspice" (the program; the gate also finds KiCad's shared
+#                  library). The package name was not checked on a runner.
+#   build123d      the solid-modelling kernel, installed by pip with the
+#                  group "dev" of pyproject.toml. Whether its wheels install
+#                  on the runner is unverified until the first run.
 #   KiCad          PPA kicad/kicad-10.0-releases (kicad.org download page for
 #                  Ubuntu); it publishes 10.0.9 for Ubuntu 26.04.
 #   add-apt-repository
@@ -35,7 +41,10 @@ jobs:
   gate:
     name: Verification gate
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The gate took 6 to 7 minutes on the development machine with every
+    # program present (docs/VERIFICATION.md, CI); the rest is room for the
+    # installation, which was not measured. Raise it when long renders arrive.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -52,7 +61,7 @@ jobs:
           sudo apt-get install --yes software-properties-common
           sudo add-apt-repository --yes ppa:kicad/kicad-10.0-releases
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends openscad kicad
+          sudo apt-get install --yes --no-install-recommends openscad kicad ngspice
 
       - name: Install PlatformIO and uv
         run: python -m pip install --upgrade platformio uv
@@ -74,6 +83,8 @@ jobs:
           openscad --version
           kicad-cli version
           pio --version
+          ngspice --version
+          .venv/bin/python -c "import build123d; print('build123d', build123d.__version__)"
 
       - name: Verification gate
         run: .venv/bin/python -m pytest -q --require-tools

@@ -11,9 +11,9 @@ lower or an upper limit (or both) that is tied to the design basis::
         measures:
           - id: corner
             meas: "ac corner when vdb(out)=-3.0103"
-            requirement: REQ-RCV-001
-            min: {value: 1.5, unit: kHz, basis: {key: rx_corner_min_Hz}}
-            max: {value: 1.7, unit: kHz, basis: {key: rx_corner_max_Hz}}
+            requirement: REQ-...
+            min: {value: 1576, unit: Hz, basis: {key: <key of the design basis>}}
+            max: {value: 1607, unit: Hz, basis: {key: <key of the design basis>}}
 
 The case ``<schematic>::sim`` exports the simulator netlist of the schematic
 with ``kicad-cli``, runs the analyses in ngspice and compares every measured
@@ -69,14 +69,18 @@ def declared(folder: Path) -> dict:
     """The ``sim`` section of a folder: ``{schematic file name: declaration}``."""
     section = folderconfig.load(folder).get("sim", {})
     if not isinstance(section, dict):
-        raise CheckFailed(f"{folderconfig.FILENAME}: 'sim' must map a testbench schematic to its declaration")
+        raise CheckFailed(
+            f"{folderconfig.FILENAME}: 'sim' must map a testbench schematic to its declaration"
+        )
     return section
 
 
 def testbenches(root: Path) -> list[Path]:
     """Every schematic under ``pcb/`` that a ``hwcheck.yaml`` declares as a testbench."""
     found = []
-    for config in sorted((root / "pcb").rglob(folderconfig.FILENAME)) if (root / "pcb").is_dir() else []:
+    for config in (
+        sorted((root / "pcb").rglob(folderconfig.FILENAME)) if (root / "pcb").is_dir() else []
+    ):
         try:
             names = declared(config.parent)
         except CheckFailed:
@@ -104,8 +108,14 @@ def parse(entry: object, basis) -> tuple[list[str], list[dict]]:
     if not isinstance(entry, dict) or set(entry) - {"analyses", "measures"}:
         raise CheckFailed("the declaration of a testbench holds 'analyses' and 'measures'")
     analyses = entry.get("analyses")
-    if not isinstance(analyses, list) or not analyses or not all(isinstance(a, str) and a.strip() for a in analyses):
-        problems.append("'analyses' must list the analysis commands of ngspice, such as 'ac dec 200 10 1Meg'")
+    if (
+        not isinstance(analyses, list)
+        or not analyses
+        or not all(isinstance(a, str) and a.strip() for a in analyses)
+    ):
+        problems.append(
+            "'analyses' must list the analysis commands of ngspice, such as 'ac dec 200 10 1Meg'"
+        )
     measures, seen = [], set()
     raw = entry.get("measures")
     if not isinstance(raw, list) or not raw:
@@ -118,28 +128,45 @@ def parse(entry: object, basis) -> tuple[list[str], list[dict]]:
             continue
         ident = item.get("id")
         if not isinstance(ident, str) or not _ID.match(ident) or ident in seen:
-            problems.append(f"{where}.id must be lower-case letters, digits and hyphens, and stand once")
+            problems.append(
+                f"{where}.id must be lower-case letters, digits and hyphens, and stand once"
+            )
             continue
         seen.add(ident)
         where = f"{where} ({ident})"
         words = item.get("meas").split() if isinstance(item.get("meas"), str) else []
         if len(words) < 3 or not _NAME.match(words[1]):
-            problems.append(f"{where}.meas must be a measurement of ngspice: '<analysis> <name> <what>'")
+            problems.append(
+                f"{where}.meas must be a measurement of ngspice: '<analysis> <name> <what>'"
+            )
             continue
         requirement = item.get("requirement")
         if not isinstance(requirement, str) or requirement not in (basis.get("requirements") or {}):
-            problems.append(f"{where}.requirement must be a requirement of the design basis, found {requirement!r}")
+            problems.append(
+                f"{where}.requirement must be a requirement of the design basis, found {requirement!r}"
+            )
             continue
         if "min" not in item and "max" not in item:
-            problems.append(f"{where} needs 'min' or 'max': a measured value without a limit proves nothing")
+            problems.append(
+                f"{where} needs 'min' or 'max': a measured value without a limit proves nothing"
+            )
             continue
         limits = {
-            side: _limit(item[side], basis, f"{where}.{side}", problems) for side in ("min", "max") if side in item
+            side: _limit(item[side], basis, f"{where}.{side}", problems)
+            for side in ("min", "max")
+            if side in item
         }
         if None in limits.values():
             continue
-        measures.append({"id": ident, "meas": " ".join(words), "name": words[1].lower(),
-                         "requirement": requirement, **limits})
+        measures.append(
+            {
+                "id": ident,
+                "meas": " ".join(words),
+                "name": words[1].lower(),
+                "requirement": requirement,
+                **limits,
+            }
+        )
     if problems:
         raise CheckFailed("\n".join(problems))
     return [a.strip() for a in analyses], measures
@@ -186,7 +213,15 @@ def run_library(library: str, deck_path: str) -> int:
         return 0
 
     callbacks = (printer(on_print), status(lambda *_: 0), leave(on_exit))
-    lib.ngSpice_Init.argtypes = [printer, status, leave, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+    lib.ngSpice_Init.argtypes = [
+        printer,
+        status,
+        leave,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+    ]
     lib.ngSpice_Command.argtypes = [ctypes.c_char_p]
     if lib.ngSpice_Init(*callbacks, None, None, None, None) != 0:
         return 3
@@ -206,13 +241,18 @@ def simulate(ctx: Context, deck_path: Path) -> str:
     if proc.timed_out:
         raise CheckFailed(f"ngspice did not finish within {SIM_TIMEOUT_S:.0f} s")
     if proc.returncode != 0:
-        raise CheckFailed(f"ngspice stopped with exit code {proc.returncode}:\n" + ctx.clean(proc.tail()))
+        raise CheckFailed(
+            f"ngspice stopped with exit code {proc.returncode}:\n" + ctx.clean(proc.tail())
+        )
     return proc.output
 
 
 def measured(output: str, name: str) -> float | None:
     """The value that ngspice printed for ``name`` (the last one), or ``None``."""
-    pattern = re.compile(rf"^\s*(?:stdout\s+)?{re.escape(name)}\s*=\s*([-+0-9.eE]+)\s*$", re.MULTILINE | re.IGNORECASE)
+    pattern = re.compile(
+        rf"^\s*(?:stdout\s+)?{re.escape(name)}\s*=\s*([-+0-9.eE]+)\s*$",
+        re.MULTILINE | re.IGNORECASE,
+    )
     found = pattern.findall(output)
     try:
         return float(found[-1]) if found else None
@@ -232,7 +272,9 @@ def export_netlist(ctx: Context, schematic: Path) -> Path:
     out = work / (schematic.stem + ".cir")
     proc = run_process(
         [*command, "sch", "export", "netlist", "--format", "spice", "-o", str(out), schematic.name],
-        cwd=work, env=child_env(), timeout=SIM_TIMEOUT_S,
+        cwd=work,
+        env=child_env(),
+        timeout=SIM_TIMEOUT_S,
     )
     if proc.timed_out or proc.returncode != 0 or not out.is_file():
         raise CheckFailed(
@@ -244,7 +286,9 @@ def export_netlist(ctx: Context, schematic: Path) -> Path:
 
 def check(ctx: Context, schematic: Path) -> CaseResult:
     if not schematic.is_file():
-        raise CheckFailed(f"{folderconfig.FILENAME} declares the testbench {schematic.name}, which does not exist")
+        raise CheckFailed(
+            f"{folderconfig.FILENAME} declares the testbench {schematic.name}, which does not exist"
+        )
     try:
         basis = spec.load(ctx.root)
     except spec.SpecError as exc:
@@ -254,21 +298,29 @@ def check(ctx: Context, schematic: Path) -> CaseResult:
     netlist_path = export_netlist(ctx, schematic)
     deck_path = netlist_path.with_name(schematic.stem + ".deck.cir")
     deck_path.write_text(
-        deck(netlist_path.read_text(encoding="utf-8"), analyses, measures), encoding="utf-8", newline="\n"
+        deck(netlist_path.read_text(encoding="utf-8"), analyses, measures),
+        encoding="utf-8",
+        newline="\n",
     )
     output = simulate(ctx, deck_path)
     found, shown, data = [], [], {}
     for measure in measures:
         value = measured(output, measure["name"])
         if value is None:
-            found.append(f"{measure['id']} ({measure['requirement']}): ngspice gave no value for '{measure['meas']}'")
+            found.append(
+                f"{measure['id']} ({measure['requirement']}): ngspice gave no value for '{measure['meas']}'"
+            )
             continue
         data[measure["id"]] = value
         low, high = measure.get("min"), measure.get("max")
         span = " to ".join(f"{limit:g}" for limit in (low, high) if limit is not None)
-        bound = f"at least {low:g}" if high is None else f"at most {high:g}" if low is None else span
+        bound = (
+            f"at least {low:g}" if high is None else f"at most {high:g}" if low is None else span
+        )
         if (low is not None and value < low) or (high is not None and value > high):
-            found.append(f"{measure['id']} ({measure['requirement']}): measured {value:g}, limit {bound} (SI units)")
+            found.append(
+                f"{measure['id']} ({measure['requirement']}): measured {value:g}, limit {bound} (SI units)"
+            )
         else:
             shown.append(f"{measure['id']} {value:g} within {bound} ({measure['requirement']})")
     if found:
@@ -284,10 +336,21 @@ def check(ctx: Context, schematic: Path) -> CaseResult:
 def card_problems(name: str, text: str) -> list[str]:
     """What the head of a device card lacks: where it comes from, what kind of evidence, when it was read."""
     head = [line[1:].strip() for line in text.splitlines()[:20] if line.startswith("*")]
-    stated = {key: line.split(":", 1)[1].strip() for line in head for key in PROVENANCE if line.lower().startswith(key + ":")}
-    found = [f"{name}: its head does not state '* {key}: ...'" for key in PROVENANCE if not stated.get(key)]
+    stated = {
+        key: line.split(":", 1)[1].strip()
+        for line in head
+        for key in PROVENANCE
+        if line.lower().startswith(key + ":")
+    }
+    found = [
+        f"{name}: its head does not state '* {key}: ...'"
+        for key in PROVENANCE
+        if not stated.get(key)
+    ]
     if stated.get("evidence") and stated["evidence"] not in EVIDENCE:
-        found.append(f"{name}: evidence must be one of {', '.join(EVIDENCE)}; found {stated['evidence']!r}")
+        found.append(
+            f"{name}: evidence must be one of {', '.join(EVIDENCE)}; found {stated['evidence']!r}"
+        )
     if stated.get("read") and not spec.is_date(stated["read"]):
         found.append(f"{name}: 'read' must be the day the source was read, YYYY-MM-DD")
     return found
@@ -295,7 +358,11 @@ def card_problems(name: str, text: str) -> list[str]:
 
 def check_models(ctx: Context) -> CaseResult:
     folder = ctx.root / MODELS_DIR
-    cards = sorted(p for p in folder.iterdir() if p.suffix.lower() in MODEL_SUFFIXES) if folder.is_dir() else []
+    cards = (
+        sorted(p for p in folder.iterdir() if p.suffix.lower() in MODEL_SUFFIXES)
+        if folder.is_dir()
+        else []
+    )
     found = []
     for card in cards:
         try:
@@ -304,13 +371,19 @@ def check_models(ctx: Context) -> CaseResult:
             found.append(f"{card.name}: not UTF-8 text (byte {exc.start})")
     if found:
         raise CheckFailed("\n".join(found), data=found)
-    return CaseResult(f"{len(cards)} device cards in {MODELS_DIR}, each with source, evidence and date")
+    return CaseResult(
+        f"{len(cards)} device cards in {MODELS_DIR}, each with source, evidence and date"
+    )
 
 
 def check_declarations(ctx: Context) -> CaseResult:
     """Every ``sim`` section under ``pcb/`` can be read."""
     count = 0
-    for config in sorted((ctx.root / "pcb").rglob(folderconfig.FILENAME)) if (ctx.root / "pcb").is_dir() else []:
+    for config in (
+        sorted((ctx.root / "pcb").rglob(folderconfig.FILENAME))
+        if (ctx.root / "pcb").is_dir()
+        else []
+    ):
         try:
             count += len(declared(config.parent))
         except CheckFailed as exc:
@@ -324,7 +397,11 @@ def collect(root: Path) -> list[Case]:
         Case("pcb", "pcb::sim-declarations", check_declarations),
     ]
     for schematic in testbenches(root):
-        cases.append(Case("pcb", f"{rel(root, schematic)}::sim", functools.partial(check, schematic=schematic)))
+        cases.append(
+            Case(
+                "pcb", f"{rel(root, schematic)}::sim", functools.partial(check, schematic=schematic)
+            )
+        )
     return cases
 
 

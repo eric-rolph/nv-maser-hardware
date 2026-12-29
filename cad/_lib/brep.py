@@ -59,7 +59,10 @@ def export(part, out_dir: str | Path, name: str) -> dict:
     out = Path(out_dir)
     bd.export_step(part, str(out / f"{name}.step"), timestamp=TIMESTAMP)
     bd.export_stl(
-        part, str(out / f"{name}.stl"), tolerance=MESH_TOLERANCE_MM, angular_tolerance=MESH_ANGLE_RAD
+        part,
+        str(out / f"{name}.stl"),
+        tolerance=MESH_TOLERANCE_MM,
+        angular_tolerance=MESH_ANGLE_RAD,
     )
     box = part.bounding_box()
     return {

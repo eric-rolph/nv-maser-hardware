@@ -131,10 +131,18 @@ def build_parser() -> argparse.ArgumentParser:
         "regen",
         help="run the generators again, export the fabrication sets, report changed files",
     )
-    again.add_argument("paths", nargs="*", help="only what lies under these folders, such as cad/head")
-    again.add_argument("--all", action="store_true", help="everything (required when no folder is given)")
-    again.add_argument("--check", action="store_true", help="write nothing; exit 1 if a file would change")
-    again.add_argument("--root", type=Path, default=None, help="repository root (default: found from here)")
+    again.add_argument(
+        "paths", nargs="*", help="only what lies under these folders, such as cad/head"
+    )
+    again.add_argument(
+        "--all", action="store_true", help="everything (required when no folder is given)"
+    )
+    again.add_argument(
+        "--check", action="store_true", help="write nothing; exit 1 if a file would change"
+    )
+    again.add_argument(
+        "--root", type=Path, default=None, help="repository root (default: found from here)"
+    )
     again.add_argument("--json", action="store_true", help="print the report as JSON")
     return parser
 

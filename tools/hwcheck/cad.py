@@ -363,7 +363,7 @@ def render_all(ctx: Context, wanted: list[Path], also: Path | None = None) -> fl
         except (CheckFailed, ToolMissing):
             pass  # remembered: the case of the model reports it
 
-    ctx.workdir  # created here, not by two threads at once
+    _ = ctx.workdir  # created here, not by two threads at once
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(4, ctx.jobs))) as pool:
         list(pool.map(one, todo))
     return time.monotonic() - start

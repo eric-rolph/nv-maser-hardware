@@ -102,8 +102,13 @@ class Dimension:
         """How this drawn dimension differs from the declared one."""
         found = []
         if abs(self.nominal_mm - other.nominal_mm) > _EQUAL:
-            found.append(f"nominal {number(self.nominal_mm)} mm, declared {number(other.nominal_mm)} mm")
-        if abs(self.lower_mm - other.lower_mm) > _EQUAL or abs(self.upper_mm - other.upper_mm) > _EQUAL:
+            found.append(
+                f"nominal {number(self.nominal_mm)} mm, declared {number(other.nominal_mm)} mm"
+            )
+        if (
+            abs(self.lower_mm - other.lower_mm) > _EQUAL
+            or abs(self.upper_mm - other.upper_mm) > _EQUAL
+        ):
             found.append(
                 f"tolerance {limits_text(self.lower_mm, self.upper_mm)} mm, declared "
                 f"{limits_text(other.lower_mm, other.upper_mm)} mm"
@@ -137,7 +142,9 @@ def _float(element, name: str, where: str) -> float:
     try:
         return float(raw)
     except (TypeError, ValueError):
-        raise DrawingError(f"{where}: the attribute {name} must be a number, found {raw!r}") from None
+        raise DrawingError(
+            f"{where}: the attribute {name} must be a number, found {raw!r}"
+        ) from None
 
 
 def _dimension(element, kind: str) -> Dimension:
@@ -178,7 +185,11 @@ def parse(text: str) -> Drawing:
         if name.startswith("data-")
     }
     dimensions = [_dimension(e, "dimension") for e in root.iter() if DIMENSION_CLASS in _classes(e)]
-    rows = [_dimension(e, "row of the inspection table") for e in root.iter() if ROW_CLASS in _classes(e)]
+    rows = [
+        _dimension(e, "row of the inspection table")
+        for e in root.iter()
+        if ROW_CLASS in _classes(e)
+    ]
     for kind, items in (("dimension", dimensions), ("row of the inspection table", rows)):
         seen: set[str] = set()
         for item in items:
@@ -250,7 +261,9 @@ def _shown(text: str, *wanted: str) -> list[str]:
     return [item for item in wanted if item not in text]
 
 
-def problems(drawing: Drawing, declared: expectations.Expectation, part: str, basis_id: str) -> list[str]:
+def problems(
+    drawing: Drawing, declared: expectations.Expectation, part: str, basis_id: str
+) -> list[str]:
     """What is wrong with a drawing as the drawing of this part."""
     found = []
     wanted = {
@@ -315,7 +328,11 @@ def dxf_entities(data: bytes) -> int:
             inside = True
         elif code == "0" and value == "ENDSEC":
             inside = False
-        elif inside and code == "0" and value in ("LINE", "CIRCLE", "ARC", "POLYLINE", "LWPOLYLINE", "SPLINE", "ELLIPSE"):
+        elif (
+            inside
+            and code == "0"
+            and value in ("LINE", "CIRCLE", "ARC", "POLYLINE", "LWPOLYLINE", "SPLINE", "ELLIPSE")
+        ):
             count += 1
     return count
 
@@ -358,4 +375,3 @@ def check(ctx: Context, model: Path) -> CaseResult:
     if found:
         raise CheckFailed("\n".join(found))
     return CaseResult(detail)
-

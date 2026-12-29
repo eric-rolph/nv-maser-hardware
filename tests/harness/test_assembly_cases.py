@@ -93,7 +93,9 @@ def test_two_parts_that_stand_apart_pass_both_cases(make_repo, context, openscad
     assert found["interference"].status == runner.PASS, found["interference"].detail
     assert "2 parts, 1 pairs, 0 mm3 shared" in found["interference"].detail
     assert found["clearance:gap"].status == runner.PASS
-    assert "lower and upper: 0.500 mm apart, at least 0.4 mm required" in found["clearance:gap"].detail
+    assert (
+        "lower and upper: 0.500 mm apart, at least 0.4 mm required" in found["clearance:gap"].detail
+    )
 
 
 def test_interference_above_zero_fails_with_the_shared_volume(make_repo, context, openscad):
@@ -111,7 +113,9 @@ def test_two_parts_that_touch_do_not_interfere_and_have_no_clearance(make_repo, 
     found = run(root, context(root, openscad=openscad))
     assert found["interference"].status == runner.PASS, found["interference"].detail
     assert found["clearance:gap"].status == runner.FAIL
-    assert "0.000 mm apart at their nearest, at least 0.4 mm required" in found["clearance:gap"].detail
+    assert (
+        "0.000 mm apart at their nearest, at least 0.4 mm required" in found["clearance:gap"].detail
+    )
 
 
 def test_a_clearance_below_its_value_fails(make_repo, context, openscad):
@@ -119,7 +123,10 @@ def test_a_clearance_below_its_value_fails(make_repo, context, openscad):
     found = run(root, context(root, openscad=openscad))
     assert found["interference"].status == runner.PASS
     assert found["clearance:gap"].status == runner.FAIL
-    assert "lower and upper are 0.500 mm apart at their nearest, at least 0.6 mm required" in found["clearance:gap"].detail
+    assert (
+        "lower and upper are 0.500 mm apart at their nearest, at least 0.6 mm required"
+        in found["clearance:gap"].detail
+    )
 
 
 def test_a_part_is_turned_before_it_is_moved(make_repo, context, openscad):
@@ -147,14 +154,28 @@ def test_a_pair_that_is_not_declared_is_not_judged(make_repo, context, openscad)
     [
         ("what: two test blocks", "", "'what' must say what the assembly is"),
         ("id: upper,", "id: lower,", "the id 'lower' is used twice"),
-        ("model: cad/parts/upper.scad", "model: ../upper.scad", "'model' must be the path of a model under cad/"),
-        ("between: [lower, upper]", "between: [lower, lid]", "'between' must name two different placed parts"),
+        (
+            "model: cad/parts/upper.scad",
+            "model: ../upper.scad",
+            "'model' must be the path of a model under cad/",
+        ),
+        (
+            "between: [lower, upper]",
+            "between: [lower, lid]",
+            "'between' must name two different placed parts",
+        ),
         ("min_mm: 0.4", "min_mm: 0", "'min_mm' must be a positive number"),
-        ("interference: all", "interference: none", "'interference' must be 'all' or a list of pairs"),
+        (
+            "interference: all",
+            "interference: none",
+            "'interference' must be 'all' or a list of pairs",
+        ),
         ("at: [0.0, 0.0, 0.0]", "at: [0.0, 0.0]", "'at' is [x, y, z] in mm"),
     ],
 )
-def test_a_malformed_assembly_file_fails_its_interference_case(make_repo, context, openscad, old, new, problem):
+def test_a_malformed_assembly_file_fails_its_interference_case(
+    make_repo, context, openscad, old, new, problem
+):
     text = pair()
     assert old in text
     root = repo(make_repo, BLOCKS, text.replace(old, new))
@@ -166,7 +187,9 @@ def test_a_malformed_assembly_file_fails_its_interference_case(make_repo, contex
 def test_a_part_that_names_no_model_of_the_repository_fails(make_repo, context, openscad):
     root = repo(make_repo, {"lower": BLOCKS["lower"]}, pair())
     outcome = run(root, context(root, openscad=openscad))["interference"]
-    assert outcome.status == runner.FAIL and "upper: no model cad/parts/upper.scad" in outcome.detail
+    assert (
+        outcome.status == runner.FAIL and "upper: no model cad/parts/upper.scad" in outcome.detail
+    )
 
 
 def test_without_the_renderer_an_assembly_is_blocked(make_repo, context):
@@ -199,7 +222,9 @@ def sphere(radius, at=(0.0, 0.0, 0.0)):
 
 
 def test_the_shared_volume_of_two_boxes_is_exact():
-    assert assembly.shared_volume(box((10, 10, 10)), box((10, 10, 10), (9, 8, 7))) == pytest.approx(1 * 2 * 3, rel=1e-12)
+    assert assembly.shared_volume(box((10, 10, 10)), box((10, 10, 10), (9, 8, 7))) == pytest.approx(
+        1 * 2 * 3, rel=1e-12
+    )
     assert assembly.shared_volume(box((10, 10, 10)), box((10, 10, 10), (10, 0, 0))) == 0.0
     assert assembly.shared_volume(box((10, 10, 10)), box((10, 10, 10), (20, 0, 0))) == 0.0
 
@@ -213,11 +238,15 @@ def test_the_shared_volume_of_two_spheres_is_the_lens_of_the_closed_form():
 
 
 def test_the_smallest_distance_is_that_of_the_closed_forms():
-    assert assembly.smallest_distance(box((10, 10, 10)), box((10, 10, 10), (12.5, 0, 0)), 10.0) == pytest.approx(2.5, abs=1e-12)
+    assert assembly.smallest_distance(
+        box((10, 10, 10)), box((10, 10, 10), (12.5, 0, 0)), 10.0
+    ) == pytest.approx(2.5, abs=1e-12)
     # Corner to corner: the distance is the diagonal of the gap.
     diagonal = assembly.smallest_distance(box((10, 10, 10)), box((10, 10, 10), (11, 12, 13)), 10.0)
     assert diagonal == pytest.approx(math.sqrt(1 + 4 + 9), abs=1e-12)
-    assert assembly.smallest_distance(sphere(5.0), sphere(5.0, (13.0, 0.0, 0.0)), 10.0) == pytest.approx(3.0, abs=2e-3)
+    assert assembly.smallest_distance(
+        sphere(5.0), sphere(5.0, (13.0, 0.0, 0.0)), 10.0
+    ) == pytest.approx(3.0, abs=2e-3)
     # Beyond the reach the answer is the reach: "at least that far".
     assert assembly.smallest_distance(box((1, 1, 1)), box((1, 1, 1), (50, 0, 0)), 4.0) == 4.0
 
@@ -225,7 +254,9 @@ def test_the_smallest_distance_is_that_of_the_closed_forms():
 def test_the_turn_is_about_x_then_y_then_z():
     quarter_z = assembly.rotation((0.0, 0.0, 90.0))
     assert quarter_z @ np.array([1.0, 0.0, 0.0]) == pytest.approx([0.0, 1.0, 0.0], abs=1e-12)
-    both = assembly.rotation((90.0, 0.0, 90.0))  # y -> z about x, and z stays under the turn about z
+    both = assembly.rotation(
+        (90.0, 0.0, 90.0)
+    )  # y -> z about x, and z stays under the turn about z
     assert both @ np.array([0.0, 1.0, 0.0]) == pytest.approx([0.0, 0.0, 1.0], abs=1e-12)
 
 
@@ -240,8 +271,12 @@ def test_a_mesh_that_is_not_a_closed_solid_cannot_be_placed():
 # stacks
 # --------------------------------------------------------------------------- #
 
-BASIS = {"head_cover_thickness_m": 0.0007, "coil_wire_diameter_m": 0.001, "coil_wire_centre_to_skin_m": 0.0012,
-         "coil_turns_count": 5}
+BASIS = {
+    "head_cover_thickness_m": 0.0007,
+    "coil_wire_diameter_m": 0.001,
+    "coil_wire_centre_to_skin_m": 0.0012,
+    "coil_turns_count": 5,
+}
 STACK = """
     stacks:
       - id: skin-to-wire-centre
@@ -255,7 +290,9 @@ STACK = """
 
 
 def stack_outcomes(make_repo, with_basis, context, text=STACK, basis=None):
-    root = with_basis(make_repo({"cad/head/head.stack.yaml": text}), BASIS if basis is None else basis)
+    root = with_basis(
+        make_repo({"cad/head/head.stack.yaml": text}), BASIS if basis is None else basis
+    )
     return {
         case.id.split("::", 1)[1]: runner.evaluate(case, context(root), {})
         for case in cad.collect(root)
@@ -268,7 +305,10 @@ def test_a_stack_read_from_the_design_basis_by_key_closes(make_repo, with_basis,
     assert set(found) == {"stack:skin-to-wire-centre"}
     outcome = found["stack:skin-to-wire-centre"]
     assert outcome.status == runner.PASS, outcome.detail
-    assert "2 layers add up to 1.200 mm, total 1.200 mm (basis coil_wire_centre_to_skin_m)" in outcome.detail
+    assert (
+        "2 layers add up to 1.200 mm, total 1.200 mm (basis coil_wire_centre_to_skin_m)"
+        in outcome.detail
+    )
 
 
 def test_the_fixture_stack_is_the_one_tested_here():
@@ -299,27 +339,53 @@ def test_a_sum_that_is_off_by_less_than_its_tolerance_passes(make_repo, with_bas
 
 
 def test_a_layer_of_zero_thickness_fails_even_if_the_sum_closes(make_repo, with_basis, context):
-    text = STACK + "          - {id: glue, mm: 0.0, source: the bond line of the parameter library}\n"
+    text = (
+        STACK + "          - {id: glue, mm: 0.0, source: the bond line of the parameter library}\n"
+    )
     outcome = stack_outcomes(make_repo, with_basis, context, text=text)["stack:skin-to-wire-centre"]
     assert outcome.status == runner.FAIL
-    assert "layer glue is 0 mm thick (the bond line of the parameter library): every layer must be thicker than 0" in outcome.detail
+    assert (
+        "layer glue is 0 mm thick (the bond line of the parameter library): every layer must be thicker than 0"
+        in outcome.detail
+    )
     assert "add up to" not in outcome.detail
 
 
 @pytest.mark.parametrize(
     ("old", "new", "problem"),
     [
-        ("{id: cover, basis: head_cover_thickness_m}", "{id: cover, mm: 0.7}", "a typed thickness needs 'source'"),
-        ("{id: cover, basis: head_cover_thickness_m}", "{id: cover, basis: head_cover_m}", "no number under the key 'head_cover_m'"),
-        ("{id: cover, basis: head_cover_thickness_m}", "{id: cover, basis: coil_turns_count}", "is not a length"),
-        ("{id: cover, basis: head_cover_thickness_m}", "{id: cover, basis: head_cover_thickness_m, mm: 0.8}",
-         "0.8 mm is written, the design basis has 0.7 mm under head_cover_thickness_m"),
-        ("tolerance_mm: 0.05", "tolerance_mm: -1", "'tolerance_mm' must be a number of millimetres, zero or more"),
+        (
+            "{id: cover, basis: head_cover_thickness_m}",
+            "{id: cover, mm: 0.7}",
+            "a typed thickness needs 'source'",
+        ),
+        (
+            "{id: cover, basis: head_cover_thickness_m}",
+            "{id: cover, basis: head_cover_m}",
+            "no number under the key 'head_cover_m'",
+        ),
+        (
+            "{id: cover, basis: head_cover_thickness_m}",
+            "{id: cover, basis: coil_turns_count}",
+            "is not a length",
+        ),
+        (
+            "{id: cover, basis: head_cover_thickness_m}",
+            "{id: cover, basis: head_cover_thickness_m, mm: 0.8}",
+            "0.8 mm is written, the design basis has 0.7 mm under head_cover_thickness_m",
+        ),
+        (
+            "tolerance_mm: 0.05",
+            "tolerance_mm: -1",
+            "'tolerance_mm' must be a number of millimetres, zero or more",
+        ),
         ("factor: 0.5", "factor: 0", "'factor' must be a positive number"),
         ("id: wire-to-its-centre", "id: cover", "the id 'cover' is used twice"),
     ],
 )
-def test_a_malformed_stack_file_has_one_case_that_says_why(make_repo, with_basis, context, old, new, problem):
+def test_a_malformed_stack_file_has_one_case_that_says_why(
+    make_repo, with_basis, context, old, new, problem
+):
     assert old in STACK
     found = stack_outcomes(make_repo, with_basis, context, text=STACK.replace(old, new))
     assert set(found) == {"stack"}

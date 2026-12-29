@@ -13,7 +13,10 @@ The case ``<board>::fab`` fails when
   masks and the outline are required;
 * there is no drill file, no position file or no parts list;
 * the outline of the board is not closed;
-* a footprint of the board has no line in the parts list;
+* a footprint of the board has no line in the parts list; and, where the
+  ``hwcheck.yaml`` of the board names the parts list of its unit (``bom:
+  file:``), a part number of the board is not on that list, or not often
+  enough, or a part of the board has no part number;
 * the set is older than the board: the board file or the schematic is no
   longer the one the set was exported from.
 
@@ -35,7 +38,7 @@ import re
 import shutil
 from pathlib import Path
 
-from . import netlist
+from . import folderconfig, netlist
 from .core import CaseResult, CheckFailed, Context, child_env, run_process
 
 FOLDER = "fab"
@@ -108,7 +111,9 @@ def outline_problems(board: list) -> list[str]:
     closed = 0
     for footprint in _children(board, "footprint"):
         if any(on_edge(item) for item in footprint if isinstance(item, list)):
-            return ["a footprint draws on Edge.Cuts: the outline is read from the board alone, draw it there"]
+            return [
+                "a footprint draws on Edge.Cuts: the outline is read from the board alone, draw it there"
+            ]
     for item in board:
         if not isinstance(item, list) or not on_edge(item):
             continue
@@ -124,7 +129,9 @@ def outline_problems(board: list) -> list[str]:
     loose = sorted(place for place, count in ends.items() if count % 2)
     if loose:
         shown = ", ".join(f"({x / 1e4:g}, {y / 1e4:g})" for x, y in loose[:6])
-        return [f"the outline is open: {len(loose)} end(s) of a line on Edge.Cuts meet no other line, at {shown}"]
+        return [
+            f"the outline is open: {len(loose)} end(s) of a line on Edge.Cuts meet no other line, at {shown}"
+        ]
     return []
 
 
@@ -134,7 +141,10 @@ def required_layers(board: list) -> list[str]:
 
 def exported_layers(board: list) -> list[str]:
     declared = declared_layers(board)
-    return [*copper_layers(board), *(layer for layer in (*_OPTIONAL, *_REQUIRED) if layer in declared)]
+    return [
+        *copper_layers(board),
+        *(layer for layer in (*_OPTIONAL, *_REQUIRED) if layer in declared),
+    ]
 
 
 def gerber_name(board: Path, layer: str, present: list[str]) -> str | None:
@@ -167,20 +177,59 @@ def export(ctx: Context, board: Path) -> dict[str, bytes]:
     out.mkdir()
     layers = exported_layers(tree)
     runs = [
-        ["pcb", "export", "gerbers", "--check-zones", "--layers", ",".join(layers), "-o", str(out) + "/", board.name],
+        [
+            "pcb",
+            "export",
+            "gerbers",
+            "--check-zones",
+            "--layers",
+            ",".join(layers),
+            "-o",
+            str(out) + "/",
+            board.name,
+        ],
         ["pcb", "export", "drill", "--excellon-separate-th", "-o", str(out) + "/", board.name],
-        ["pcb", "export", "pos", "--format", "csv", "--units", "mm", "-o", str(out / f"{board.stem}-pos.csv"), board.name],
-        ["sch", "export", "bom", "--fields", "Reference,Value,Footprint,MPN,${QUANTITY}", "--labels",
-         "Refs,Value,Footprint,MPN,Qty", "--group-by", "Value,Footprint,MPN", "--ref-range-delimiter", "",
-         "-o", str(out / f"{board.stem}-bom.csv"), schematic.name],
+        [
+            "pcb",
+            "export",
+            "pos",
+            "--format",
+            "csv",
+            "--units",
+            "mm",
+            "-o",
+            str(out / f"{board.stem}-pos.csv"),
+            board.name,
+        ],
+        [
+            "sch",
+            "export",
+            "bom",
+            "--fields",
+            "Reference,Value,Footprint,MPN,${QUANTITY}",
+            "--labels",
+            "Refs,Value,Footprint,MPN,Qty",
+            "--group-by",
+            "Value,Footprint,MPN",
+            "--ref-range-delimiter",
+            "",
+            "-o",
+            str(out / f"{board.stem}-bom.csv"),
+            schematic.name,
+        ],
     ]
     for arguments in runs:
-        proc = run_process([*command, *arguments], cwd=work, env=child_env(), timeout=EXPORT_TIMEOUT_S)
+        proc = run_process(
+            [*command, *arguments], cwd=work, env=child_env(), timeout=EXPORT_TIMEOUT_S
+        )
         if proc.timed_out or proc.returncode != 0:
             raise CheckFailed(
-                f"kicad-cli {' '.join(arguments[:3])} failed (exit code {proc.returncode}):\n" + ctx.clean(proc.tail())
+                f"kicad-cli {' '.join(arguments[:3])} failed (exit code {proc.returncode}):\n"
+                + ctx.clean(proc.tail())
             )
-    present = sorted(path.name for path in out.iterdir() if path.is_file() and path.suffix != ".gbrjob")
+    present = sorted(
+        path.name for path in out.iterdir() if path.is_file() and path.suffix != ".gbrjob"
+    )
     files = {name: normalised((out / name).read_bytes()) for name in present}
     by_layer = {layer: gerber_name(board, layer, present) for layer in layers}
     manifest = {
@@ -217,10 +266,44 @@ def write(ctx: Context, board: Path) -> list[str]:
 
 def parts_list_refs(data: bytes) -> set[str]:
     rows = csv.DictReader(io.StringIO(data.decode("utf-8", errors="replace")))
-    return {ref.strip() for row in rows for ref in (row.get("Refs") or "").split(",") if ref.strip()}
+    return {
+        ref.strip() for row in rows for ref in (row.get("Refs") or "").split(",") if ref.strip()
+    }
 
 
-def problems(board: Path) -> tuple[list[str], dict]:
+def unit_list_problems(root: Path, board: Path, exported: bytes) -> list[str]:
+    """Part numbers of the exported parts list that the parts list of the unit does not buy."""
+    from . import bom  # local import: bom imports pcb, which imports this module
+
+    section = folderconfig.load(board.parent).get("bom")
+    if not isinstance(section, dict) or not isinstance(section.get("file"), str):
+        return []
+    path = root / section["file"]
+    if not path.is_file():
+        return [f"{section['file']}: no such parts list ({folderconfig.FILENAME}: bom.file)"]
+    unit_list = bom.read(path)
+    needed: dict[str, int] = {}
+    found = []
+    for row in csv.DictReader(io.StringIO(exported.decode("utf-8", errors="replace"))):
+        refs = [ref.strip() for ref in (row.get("Refs") or "").split(",") if ref.strip()]
+        number = (row.get("MPN") or "").strip()
+        if not number:
+            found.append(
+                f"no part number (field MPN) for {', '.join(refs)}: the part cannot be tied to {section['file']}"
+            )
+            continue
+        needed[number] = needed.get(number, 0) + len(refs)
+    for number, count in sorted(needed.items()):
+        lines = unit_list.with_mpn(number)
+        bought = sum(float(line.cells.get("Qty", "0").strip() or 0) for line in lines)
+        if not lines:
+            found.append(f"the board places {count} x {number}, which is not on {section['file']}")
+        elif bought < count:
+            found.append(f"the board places {count} x {number}, {section['file']} buys {bought:g}")
+    return found
+
+
+def problems(board: Path, root: Path | None = None) -> tuple[list[str], dict]:
     """What is wrong with the committed fabrication set of ``board``, and its manifest."""
     folder = board.parent / FOLDER
     path = folder / MANIFEST
@@ -235,7 +318,9 @@ def problems(board: Path) -> tuple[list[str], dict]:
         position, parts_list = manifest["position"], manifest["parts_list"]
         board_hash, schematic_hash = manifest["board_sha256"], manifest["schematic_sha256"]
     except (UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError) as exc:
-        return [f"{FOLDER}/{MANIFEST} cannot be read ({type(exc).__name__}: {exc}): export the set again"], {}
+        return [
+            f"{FOLDER}/{MANIFEST} cannot be read ({type(exc).__name__}: {exc}): export the set again"
+        ], {}
     tree = read_board(board)
     found = []
     for layer in required_layers(tree):
@@ -252,9 +337,16 @@ def problems(board: Path) -> tuple[list[str], dict]:
             found.append(f"{FOLDER}/{name} is missing")
         elif name not in recorded:
             found.append(f"{FOLDER}/{name} is not recorded in the manifest")
-        elif hashlib.sha256((folder / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest() != recorded[name]:
+        elif (
+            hashlib.sha256((folder / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+            != recorded[name]
+        ):
             found.append(f"{FOLDER}/{name} was changed after the export")
-    stray = sorted(p.name for p in folder.iterdir() if p.is_file() and p.name != MANIFEST and p.name not in recorded)
+    stray = sorted(
+        p.name
+        for p in folder.iterdir()
+        if p.is_file() and p.name != MANIFEST and p.name not in recorded
+    )
     if stray:
         found.append(f"not part of the exported set: {', '.join(stray)}")
     found += outline_problems(tree)
@@ -267,17 +359,23 @@ def problems(board: Path) -> tuple[list[str], dict]:
     if not schematic.is_file():
         found.append(f"no schematic {schematic.name} beside the board")
     elif sha256_text(schematic.read_bytes()) != schematic_hash:
-        found.append(f"the set is older than the schematic: {schematic.name} has changed since the export")
+        found.append(
+            f"the set is older than the schematic: {schematic.name} has changed since the export"
+        )
     if parts_list and (folder / parts_list).is_file():
         bought = parts_list_refs((folder / parts_list).read_bytes())
         without = [ref for ref in footprint_refs(tree) if ref not in bought]
         if without:
-            found.append(f"footprints without a line in the parts list {parts_list}: {', '.join(without)}")
+            found.append(
+                f"footprints without a line in the parts list {parts_list}: {', '.join(without)}"
+            )
+        if root is not None:
+            found += unit_list_problems(root, board, (folder / parts_list).read_bytes())
     return found, manifest
 
 
 def check(ctx: Context, board: Path) -> CaseResult:
-    found, manifest = problems(board)
+    found, manifest = problems(board, ctx.root)
     if found:
         raise CheckFailed("\n".join(found), data=found)
     return CaseResult(

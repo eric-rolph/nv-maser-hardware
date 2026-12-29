@@ -45,7 +45,9 @@ class Symbol:
     def pin(self, number: str) -> Pin:
         found = [pin for pin in self.pins if pin.number == str(number)]
         if not found:
-            raise KeyError(f"symbol {self.name} has no pin {number!r} (it has {[p.number for p in self.pins]})")
+            raise KeyError(
+                f"symbol {self.name} has no pin {number!r} (it has {[p.number for p in self.pins]})"
+            )
         return found[0]
 
 
@@ -54,7 +56,12 @@ def _stroke(width: float = 0.254) -> list:
 
 
 def _line(*points, fill: str = "none") -> list:
-    return ["polyline", ["pts", *(["xy", x, y] for x, y in points)], _stroke(), ["fill", ["type", fill]]]
+    return [
+        "polyline",
+        ["pts", *(["xy", x, y] for x, y in points)],
+        _stroke(),
+        ["fill", ["type", fill]],
+    ]
 
 
 def _rect(x0, y0, x1, y1, fill: str = "none") -> list:
@@ -75,16 +82,27 @@ def resistor() -> Symbol:
 
 
 def thermistor() -> Symbol:
-    return _two_pin("TH", "TH", "thermistor", [_rect(-1.016, -2.54, 1.016, 2.54), _line((-1.778, -1.905), (1.778, 1.905))])
+    return _two_pin(
+        "TH",
+        "TH",
+        "thermistor",
+        [_rect(-1.016, -2.54, 1.016, 2.54), _line((-1.778, -1.905), (1.778, 1.905))],
+    )
 
 
 def fuse() -> Symbol:
-    return _two_pin("F", "F", "fuse", [_rect(-0.762, -2.54, 0.762, 2.54), _line((0.0, -2.54), (0.0, 2.54))])
+    return _two_pin(
+        "F", "F", "fuse", [_rect(-0.762, -2.54, 0.762, 2.54), _line((0.0, -2.54), (0.0, 2.54))]
+    )
 
 
 def capacitor() -> Symbol:
-    plates = [_line((-2.032, 0.762), (2.032, 0.762)), _line((-2.032, -0.762), (2.032, -0.762)),
-              _line((0.0, 2.54), (0.0, 0.762)), _line((0.0, -2.54), (0.0, -0.762))]
+    plates = [
+        _line((-2.032, 0.762), (2.032, 0.762)),
+        _line((-2.032, -0.762), (2.032, -0.762)),
+        _line((0.0, 2.54), (0.0, 0.762)),
+        _line((0.0, -2.54), (0.0, -0.762)),
+    ]
     return _two_pin("C", "C", "capacitor", plates)
 
 
@@ -94,8 +112,12 @@ def inductor() -> Symbol:
 
 def diode(name: str = "D", description: str = "diode") -> Symbol:
     """A diode: pin 1 is the cathode (top), pin 2 the anode."""
-    shape = [_line((-1.27, -1.27), (1.27, -1.27), (0.0, 1.27), (-1.27, -1.27)), _line((-1.27, 1.27), (1.27, 1.27)),
-             _line((0.0, 2.54), (0.0, 1.27)), _line((0.0, -2.54), (0.0, -1.27))]
+    shape = [
+        _line((-1.27, -1.27), (1.27, -1.27), (0.0, 1.27), (-1.27, -1.27)),
+        _line((-1.27, 1.27), (1.27, 1.27)),
+        _line((0.0, 2.54), (0.0, 1.27)),
+        _line((0.0, -2.54), (0.0, -1.27)),
+    ]
     return _two_pin(name, "D", description + ", pin 1 cathode", shape, names=("K", "A"))
 
 
@@ -105,12 +127,22 @@ def pin_diode() -> Symbol:
 
 def source(name: str = "VSRC", description: str = "voltage source of a testbench") -> Symbol:
     """A source for a simulation: pin 1 is the positive terminal. Set its ``sim`` fields per part."""
-    shape = [_circle(0.0, 0.0, 2.54), _line((-0.635, 1.27), (0.635, 1.27)), _line((0.0, 0.635), (0.0, 1.905))]
+    shape = [
+        _circle(0.0, 0.0, 2.54),
+        _line((-0.635, 1.27), (0.635, 1.27)),
+        _line((0.0, 0.635), (0.0, 1.905)),
+    ]
     return _two_pin(name, "V", description, shape, names=("+", "-"))
 
 
-def device(name: str, left: list[tuple], right: list[tuple] | None = None, *, prefix: str = "U",
-           description: str = "") -> Symbol:
+def device(
+    name: str,
+    left: list[tuple],
+    right: list[tuple] | None = None,
+    *,
+    prefix: str = "U",
+    description: str = "",
+) -> Symbol:
     """A box with pins on its left and right side, top to bottom.
 
     A pin is ``(number, name)`` or ``(number, name, kind)``; ``kind`` is
@@ -126,8 +158,17 @@ def device(name: str, left: list[tuple], right: list[tuple] | None = None, *, pr
     for side, entries in ((-1, left), (1, right)):
         for row, entry in enumerate(entries):
             number, pin_name, *kind = entry
-            pins.append(Pin(str(number), str(pin_name), side * (half_width + 2.54), half_height - 2 * GRID * (row + 1) + GRID,
-                            0 if side < 0 else 180, 2.54, kind[0] if kind else "passive"))
+            pins.append(
+                Pin(
+                    str(number),
+                    str(pin_name),
+                    side * (half_width + 2.54),
+                    half_height - 2 * GRID * (row + 1) + GRID,
+                    0 if side < 0 else 180,
+                    2.54,
+                    kind[0] if kind else "passive",
+                )
+            )
     body = _rect(-half_width, -half_height, half_width, half_height, fill="background")
     return Symbol(name, prefix, description or name, tuple(pins), (body,), half_height)
 
@@ -139,14 +180,23 @@ def transistor(name: str, pins: dict[str, str], *, description: str) -> Symbol:
     The first terminal stands on the left, the others on the right.
     """
     names = list(pins)
-    return device(name, [(pins[names[0]], names[0])], [(pins[n], n) for n in names[1:]], prefix="Q",
-                  description=description)
+    return device(
+        name,
+        [(pins[names[0]], names[0])],
+        [(pins[n], n) for n in names[1:]],
+        prefix="Q",
+        description=description,
+    )
 
 
 def connector(pins: int, name: str | None = None) -> Symbol:
     """A connector with ``pins`` pins on its left side, named by their numbers."""
-    return device(name or f"CONN_{pins}", [(str(i + 1), str(i + 1)) for i in range(pins)], prefix="J",
-                  description=f"connector, {pins} pins")
+    return device(
+        name or f"CONN_{pins}",
+        [(str(i + 1), str(i + 1)) for i in range(pins)],
+        prefix="J",
+        description=f"connector, {pins} pins",
+    )
 
 
 def coax() -> Symbol:
@@ -157,7 +207,9 @@ def coax() -> Symbol:
 def power_flag() -> Symbol:
     """Tells the rule check that a net is driven from outside the sheet (a supply that arrives on a connector)."""
     pin = Pin("1", "pwr", 0.0, 0.0, 90, 0.0, "power_out")
-    shape = _line((0.0, 0.0), (0.0, 1.27), (-1.016, 1.905), (0.0, 2.54), (1.016, 1.905), (0.0, 1.27))
+    shape = _line(
+        (0.0, 0.0), (0.0, 1.27), (-1.016, 1.905), (0.0, 2.54), (1.016, 1.905), (0.0, 1.27)
+    )
     return Symbol("PWR_FLAG", "#FLG", "marks a net as driven", (pin,), (shape,), 2.54, power=True)
 
 
@@ -169,9 +221,15 @@ def expression(symbol: Symbol, library: str | None) -> list:
         return ["property", Q(key), Q(value), ["at", 0, y, 0], effects]
 
     pins = [
-        ["pin", pin.kind, "line", ["at", pin.x, pin.y, pin.angle], ["length", pin.length],
-         ["name", Q(pin.name), ["effects", ["font", ["size", 1.27, 1.27]]]],
-         ["number", Q(pin.number), ["effects", ["font", ["size", 1.27, 1.27]]]]]
+        [
+            "pin",
+            pin.kind,
+            "line",
+            ["at", pin.x, pin.y, pin.angle],
+            ["length", pin.length],
+            ["name", Q(pin.name), ["effects", ["font", ["size", 1.27, 1.27]]]],
+            ["number", Q(pin.number), ["effects", ["font", ["size", 1.27, 1.27]]]],
+        ]
         for pin in symbol.pins
     ]
     return [

@@ -130,27 +130,41 @@ class View:
 
     # -- geometry --------------------------------------------------------- #
 
-    def polyline(self, points: list[Point], *, closed: bool = False, style: str = "visible") -> None:
+    def polyline(
+        self, points: list[Point], *, closed: bool = False, style: str = "visible"
+    ) -> None:
         if len(points) >= 2:
-            self._items.append(f'<path d="{self._path(list(points), closed)}" {self._stroke(style)}/>')
+            self._items.append(
+                f'<path d="{self._path(list(points), closed)}" {self._stroke(style)}/>'
+            )
 
     def line(self, start: Point, end: Point, *, style: str = "visible") -> None:
         self.polyline([start, end], style=style)
 
-    def rect(self, x: float, y: float, width: float, height: float, *, style: str = "visible") -> None:
+    def rect(
+        self, x: float, y: float, width: float, height: float, *, style: str = "visible"
+    ) -> None:
         self.polyline(
-            [(x, y), (x + width, y), (x + width, y + height), (x, y + height)], closed=True, style=style
+            [(x, y), (x + width, y), (x + width, y + height), (x, y + height)],
+            closed=True,
+            style=style,
         )
 
-    def circle(self, centre: Point, radius: float, *, style: str = "visible", mark: bool = True) -> None:
+    def circle(
+        self, centre: Point, radius: float, *, style: str = "visible", mark: bool = True
+    ) -> None:
         x, y = self.to_sheet(centre)
         self._items.append(
             f'<circle cx="{_c(x)}" cy="{_c(y)}" r="{_c(radius * self.scale)}" {self._stroke(style)}/>'
         )
         if mark:
             reach = radius + 2.0 / self.scale
-            self.line((centre[0] - reach, centre[1]), (centre[0] + reach, centre[1]), style="centre")
-            self.line((centre[0], centre[1] - reach), (centre[0], centre[1] + reach), style="centre")
+            self.line(
+                (centre[0] - reach, centre[1]), (centre[0] + reach, centre[1]), style="centre"
+            )
+            self.line(
+                (centre[0], centre[1] - reach), (centre[0], centre[1] + reach), style="centre"
+            )
 
     def edges(self, visible: list[list[Point]], hidden: list[list[Point]] | None = None) -> None:
         """Projected edges, as ``cadlib.brep.view_edges`` returns them."""
@@ -163,7 +177,10 @@ class View:
         """Hatch the cut faces of a section: closed loops, holes included (even-odd)."""
         step = spacing_mm / self.scale
         segments = [
-            (loop[i], loop[(i + 1) % len(loop)]) for loop in loops if len(loop) >= 3 for i in range(len(loop))
+            (loop[i], loop[(i + 1) % len(loop)])
+            for loop in loops
+            if len(loop) >= 3
+            for i in range(len(loop))
         ]
         if not segments:
             return
@@ -228,7 +245,10 @@ class View:
             raise ValueError(f"dimension {ident}: the two points are the same")
         ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
         nx, ny = uy, -ux  # to the left of a -> b on a sheet whose y runs down
-        p, q = (a[0] + nx * offset_mm, a[1] + ny * offset_mm), (b[0] + nx * offset_mm, b[1] + ny * offset_mm)
+        p, q = (
+            (a[0] + nx * offset_mm, a[1] + ny * offset_mm),
+            (b[0] + nx * offset_mm, b[1] + ny * offset_mm),
+        )
         over = math.copysign(1.5, offset_mm)
         parts = [
             f'<path d="M {_c(a[0])} {_c(a[1])} L {_c(p[0] + nx * over)} {_c(p[1] + ny * over)}" {self._stroke("thin")}/>',
@@ -241,7 +261,9 @@ class View:
         angle = math.degrees(math.atan2(uy, ux))
         if angle > 90 or angle <= -90:
             angle += 180
-        parts.append(self.sheet.text(item.label(), middle[0], middle[1], anchor="middle", rotate=angle))
+        parts.append(
+            self.sheet.text(item.label(), middle[0], middle[1], anchor="middle", rotate=angle)
+        )
         self._add(item, parts)
         return item
 
@@ -261,7 +283,9 @@ class View:
     ) -> Dimension:
         """The diameter of a circle of the view, on a leader."""
         lower, upper = _limits(tolerance_mm)
-        item = Dimension(ident, what, float(nominal_mm), lower, upper, datum, method, prefix="\u2300")
+        item = Dimension(
+            ident, what, float(nominal_mm), lower, upper, datum, method, prefix="\u2300"
+        )
         c = self.to_sheet(centre)
         ux, uy = math.cos(math.radians(angle_deg)), -math.sin(math.radians(angle_deg))
         on = (c[0] + ux * radius * self.scale, c[1] + uy * radius * self.scale)
@@ -270,7 +294,7 @@ class View:
         shelf = (out[0] + side * 3.0, out[1])
         parts = [
             f'<path d="M {_c(on[0])} {_c(on[1])} L {_c(out[0])} {_c(out[1])} L {_c(shelf[0])} {_c(shelf[1])}" '
-            f'{self._stroke("thin")}/>',
+            f"{self._stroke('thin')}/>",
             self._arrow(on, (ux, uy)),
             self.sheet.text(
                 item.label(), shelf[0] + side, shelf[1] + 1.0, anchor="start" if side > 0 else "end"
@@ -283,7 +307,9 @@ class View:
         if any(item.id == other.id for other in self.sheet.dimensions):
             raise ValueError(f"the dimension {item.id!r} is drawn twice")
         self.sheet.dimensions.append(item)
-        self._items.append(f'<g class="{DIMENSION_CLASS}" {item.attributes()}>' + "".join(parts) + "</g>")
+        self._items.append(
+            f'<g class="{DIMENSION_CLASS}" {item.attributes()}>' + "".join(parts) + "</g>"
+        )
 
     @staticmethod
     def _arrow(tip: Point, direction: Point) -> str:
@@ -299,8 +325,15 @@ class View:
 
     def svg(self) -> str:
         x, y = self.at
-        caption = self.sheet.text(f"{self.name} ({self.sheet.scale_text(self.scale)})", x, y + 8.0, size=2.5)
-        return f'<g class="hw-view" data-view={quoteattr(self.name)}>' + "".join(self._items) + caption + "</g>"
+        caption = self.sheet.text(
+            f"{self.name} ({self.sheet.scale_text(self.scale)})", x, y + 8.0, size=2.5
+        )
+        return (
+            f'<g class="hw-view" data-view={quoteattr(self.name)}>'
+            + "".join(self._items)
+            + caption
+            + "</g>"
+        )
 
 
 class Sheet:
@@ -319,7 +352,11 @@ class Sheet:
         size: str = "A3",
     ) -> None:
         self.part, self.title, self.material, self.process = part, title, material, process
-        self.tolerance_mm, self.basis_id, self.scale = float(tolerance_mm), str(basis_id), float(scale)
+        self.tolerance_mm, self.basis_id, self.scale = (
+            float(tolerance_mm),
+            str(basis_id),
+            float(scale),
+        )
         self.width, self.height = SHEETS[size]
         self.views: list[View] = []
         self.dimensions: list[Dimension] = []
@@ -340,7 +377,13 @@ class Sheet:
 
     @staticmethod
     def text(
-        content: str, x: float, y: float, *, size: float = _TEXT, anchor: str = "start", rotate: float = 0.0
+        content: str,
+        x: float,
+        y: float,
+        *,
+        size: float = _TEXT,
+        anchor: str = "start",
+        rotate: float = 0.0,
     ) -> str:
         turn = f' transform="rotate({_c(rotate)} {_c(x)} {_c(y)})"' if rotate else ""
         return (
@@ -348,7 +391,9 @@ class Sheet:
             f'text-anchor="{anchor}"{turn}>{escape(content)}</text>'
         )
 
-    def _table(self, x: float, y: float, widths: list[float], rows: list[list[str]], groups: list[str]) -> str:
+    def _table(
+        self, x: float, y: float, widths: list[float], rows: list[list[str]], groups: list[str]
+    ) -> str:
         """Rows of text cells in a ruled table; ``groups`` opens the <g> of each row."""
         out = []
         for index, (cells, group) in enumerate(zip(rows, groups, strict=True)):
@@ -384,13 +429,23 @@ class Sheet:
             "data-general-tolerance-mm": number(self.tolerance_mm),
             "data-basis-id": self.basis_id,
         }
-        opened = f'<g class="{TITLE_CLASS}" ' + " ".join(
-            f"{name}={quoteattr(value)}" for name, value in attributes.items()
-        ) + ">"
+        opened = (
+            f'<g class="{TITLE_CLASS}" '
+            + " ".join(f"{name}={quoteattr(value)}" for name, value in attributes.items())
+            + ">"
+        )
         return opened + self._table(x, y, widths, rows, ["<g>"] * len(rows)) + "</g>"
 
     def _inspection_table(self) -> str:
-        head = ["Dimension", "What is measured", "Nominal", "Smallest", "Largest", "Datum", "Inspection"]
+        head = [
+            "Dimension",
+            "What is measured",
+            "Nominal",
+            "Smallest",
+            "Largest",
+            "Datum",
+            "Inspection",
+        ]
         widths = [28.0, 70.0, 18.0, 18.0, 18.0, 14.0, 44.0]
         rows, groups = [head], ['<g class="hw-inspection-head">']
         for item in self.dimensions:

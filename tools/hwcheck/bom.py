@@ -133,11 +133,17 @@ def request_problems(root: Path, name: str) -> list[str]:
         if title not in sections:
             found.append(f"{name} has no section '## {title}'")
             continue
-        body = " ".join(line.strip() for line in sections[title] if not line.lstrip().startswith("<!--"))
+        body = " ".join(
+            line.strip() for line in sections[title] if not line.lstrip().startswith("<!--")
+        )
         if not _PLACEHOLDER.sub("", body).strip():
-            found.append(f"{name}: the section '## {title}' is empty or still holds the words of the template")
+            found.append(
+                f"{name}: the section '## {title}' is empty or still holds the words of the template"
+            )
         elif _PLACEHOLDER.search(body):
-            found.append(f"{name}: the section '## {title}' still holds a placeholder of the template")
+            found.append(
+                f"{name}: the section '## {title}' still holds a placeholder of the template"
+            )
     return found
 
 

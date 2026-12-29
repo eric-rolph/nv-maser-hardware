@@ -76,7 +76,17 @@ CHANGE_REQUEST_KINDS = ("basis", "design", "plan")
 CHANGE_REQUEST_STATUSES = ("open", "accepted", "declined", "applied")
 _CHANGE_REQUEST_NAME = re.compile(r"^CR-(hw-[a-z-]+)-(\d{2})\.yaml$")
 _CHANGE_REQUEST_KEYS = (
-    "id", "package", "date", "kind", "target", "title", "finding", "evidence", "proposal", "touches", "status",
+    "id",
+    "package",
+    "date",
+    "kind",
+    "target",
+    "title",
+    "finding",
+    "evidence",
+    "proposal",
+    "touches",
+    "status",
 )
 # How many key names the report of spec::loads spells out.
 _KEYS_SHOWN = 8
@@ -734,7 +744,9 @@ def change_request_problems(name: str, text: str, basis: Mapping) -> list[str]:
     if sorted(doc) != sorted(_CHANGE_REQUEST_KEYS):
         missing = sorted(set(_CHANGE_REQUEST_KEYS) - set(doc))
         extra = sorted(map(str, set(doc) - set(_CHANGE_REQUEST_KEYS)))
-        found.append(f"{name}: must hold exactly the keys of the format (missing {missing}, unknown {extra})")
+        found.append(
+            f"{name}: must hold exactly the keys of the format (missing {missing}, unknown {extra})"
+        )
         return found
     if doc["id"] != name[: -len(".yaml")]:
         found.append(f"{name}: 'id' must be the name of the file without its suffix")
@@ -750,27 +762,41 @@ def change_request_problems(name: str, text: str, basis: Mapping) -> list[str]:
         if not isinstance(doc[key], str) or not doc[key].strip():
             found.append(f"{name}: '{key}' must be text")
     evidence = doc["evidence"]
-    if not isinstance(evidence, list) or not evidence or not all(
-        isinstance(item, dict)
-        and set(item) == {"where", "shows"}
-        and all(isinstance(value, str) and value.strip() for value in item.values())
-        for item in evidence
+    if (
+        not isinstance(evidence, list)
+        or not evidence
+        or not all(
+            isinstance(item, dict)
+            and set(item) == {"where", "shows"}
+            and all(isinstance(value, str) and value.strip() for value in item.values())
+            for item in evidence
+        )
     ):
-        found.append(f"{name}: 'evidence' must list at least one {{where, shows}}: the case, record or file, and what it shows")
+        found.append(
+            f"{name}: 'evidence' must list at least one {{where, shows}}: the case, record or file, and what it shows"
+        )
     requirements = basis.get("requirements") or {}
     touches = doc["touches"]
     if not isinstance(touches, list) or not all(isinstance(item, str) for item in touches):
-        found.append(f"{name}: 'touches' must list the requirements the change touches (may be empty)")
+        found.append(
+            f"{name}: 'touches' must list the requirements the change touches (may be empty)"
+        )
     else:
         unknown = sorted(item for item in touches if item not in requirements)
         if unknown:
-            found.append(f"{name}: 'touches' names what is no requirement of the design basis: {', '.join(unknown)}")
+            found.append(
+                f"{name}: 'touches' names what is no requirement of the design basis: {', '.join(unknown)}"
+            )
     return found
 
 
 def change_requests(root: Path) -> list[Path]:
     folder = root / CHANGE_REQUESTS_DIR
-    return sorted(p for p in folder.iterdir() if p.is_file() and p.name != "README.md") if folder.is_dir() else []
+    return (
+        sorted(p for p in folder.iterdir() if p.is_file() and p.name != "README.md")
+        if folder.is_dir()
+        else []
+    )
 
 
 def check_change_requests(ctx: Context) -> CaseResult:

@@ -19,7 +19,12 @@ R_OHM, C_FARAD = "1k", "100n"  # the values of generate_board.py
 
 def circuit() -> writer.Circuit:
     c = writer.Circuit("lowpass_tb", title="Testbench of the RC low-pass (fixture of the harness)")
-    c.part("V1", symbols.source(), "AC 1", sim={"Device": "V", "Type": "DC", "Params": "dc=0 ac=1", "Pins": "1=+ 2=-"})
+    c.part(
+        "V1",
+        symbols.source(),
+        "AC 1",
+        sim={"Device": "V", "Type": "DC", "Params": "dc=0 ac=1", "Pins": "1=+ 2=-"},
+    )
     c.part("R1", symbols.resistor(), R_OHM)
     c.part("C1", symbols.capacitor(), C_FARAD)
     c.net("IN", ("V1", "1"), ("R1", "1"))

@@ -33,7 +33,11 @@ from pathlib import Path
 from . import bom, brep, fab, gen, pcb
 from .core import CheckFailed, Context, ToolMissing, iter_files
 
-GENERATOR_GLOBS = ("cad/**/generate_*.py", "pcb/**/generate_*.py", "tests/fixtures/**/generate_*.py")
+GENERATOR_GLOBS = (
+    "cad/**/generate_*.py",
+    "pcb/**/generate_*.py",
+    "tests/fixtures/**/generate_*.py",
+)
 FIXTURE_BOARDS = "tests/fixtures/boards/**/*.kicad_pcb"
 # Written for a check of the gate, and kept only where a copy is committed already.
 NOT_KEPT = (".stl", ".net")
@@ -66,7 +70,8 @@ def boards(root: Path) -> list[Path]:
     fixtures = [
         path
         for path in iter_files(root, FIXTURE_BOARDS)
-        if {p.stem for p in path.parent.glob("*.kicad_pro")} in (set(), {path.stem}) or path.with_suffix(".kicad_pro").is_file()
+        if {p.stem for p in path.parent.glob("*.kicad_pro")} in (set(), {path.stem})
+        or path.with_suffix(".kicad_pro").is_file()
     ]
     return sorted({*pcb.boards(root), *fixtures}, key=lambda p: p.relative_to(root).as_posix())
 
@@ -74,7 +79,11 @@ def boards(root: Path) -> list[Path]:
 def _selected(root: Path, paths: list[Path], only: list[str] | None) -> list[Path]:
     if not only:
         return paths
-    return [p for p in paths if any(p.relative_to(root).as_posix().startswith(prefix.rstrip("/")) for prefix in only)]
+    return [
+        p
+        for p in paths
+        if any(p.relative_to(root).as_posix().startswith(prefix.rstrip("/")) for prefix in only)
+    ]
 
 
 def _same(ctx: Context, committed: Path, written: gen.WrittenFile, scratch: Path) -> bool:
@@ -124,7 +133,7 @@ def run(ctx: Context, *, check: bool = False, only: list[str] | None = None) -> 
         except CheckFailed as exc:
             return exc
 
-    ctx.workdir  # created here, not by two threads at once
+    _ = ctx.workdir  # created here, not by two threads at once
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(4, ctx.jobs))) as pool:
         results = list(pool.map(one, scripts))
     for script, result in zip(scripts, results, strict=True):
@@ -140,10 +149,15 @@ def run(ctx: Context, *, check: bool = False, only: list[str] | None = None) -> 
             if check:
                 files = fab.export(ctx, board)
                 folder = board.parent / fab.FOLDER
-                names = {*files, *((p.name for p in folder.iterdir() if p.is_file()) if folder.is_dir() else ())}
+                names = {
+                    *files,
+                    *((p.name for p in folder.iterdir() if p.is_file()) if folder.is_dir() else ()),
+                }
                 differing = [
-                    name for name in sorted(names)
-                    if name not in files or not (folder / name).is_file()
+                    name
+                    for name in sorted(names)
+                    if name not in files
+                    or not (folder / name).is_file()
                     or (folder / name).read_bytes().replace(b"\r\n", b"\n") != files[name]
                 ]
             else:
@@ -173,7 +187,9 @@ def run(ctx: Context, *, check: bool = False, only: list[str] | None = None) -> 
 
 
 def format_report(report: Report, *, check: bool) -> str:
-    lines = [f"BLOCKED  {line}" for line in report.blocked] + [f"FAILED   {line}" for line in report.failed]
+    lines = [f"BLOCKED  {line}" for line in report.blocked] + [
+        f"FAILED   {line}" for line in report.failed
+    ]
     verb = "would change" if check else "changed"
     lines += [f"{verb}: {name}" for name in report.changed]
     lines.append(

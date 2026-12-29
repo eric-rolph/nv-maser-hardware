@@ -3,8 +3,8 @@
 import json
 
 import pytest
-from conftest import REPO
 
+from conftest import REPO
 from hwcheck import cli, regen
 from hwcheck.core import Context
 from hwcheck.pytest_plugin import require_tools
@@ -52,14 +52,18 @@ def test_a_tree_that_is_up_to_date_changes_nothing(repo, capsys):
     assert not (repo / "cad/part/part.stl").exists() and not (repo / "cad/part/part.net").exists()
 
 
-def test_a_generator_output_that_differs_from_the_committed_file_is_reported_and_written(repo, capsys):
+def test_a_generator_output_that_differs_from_the_committed_file_is_reported_and_written(
+    repo, capsys
+):
     (repo / "cad/part/part.scad").write_text("cube([1, 2, 4]);\n", encoding="utf-8", newline="\n")
     (repo / "cad/other/table.csv").unlink()
     assert run(repo, "--all", "--check") == 1
     out = capsys.readouterr().out
     assert "would change: cad/other/table.csv" in out and "would change: cad/part/part.scad" in out
     assert out.strip().endswith("2 generators, 0 fabrication sets: 2 changed files")
-    assert (repo / "cad/part/part.scad").read_text(encoding="utf-8") == "cube([1, 2, 4]);\n"  # nothing written
+    assert (repo / "cad/part/part.scad").read_text(
+        encoding="utf-8"
+    ) == "cube([1, 2, 4]);\n"  # nothing written
     assert run(repo, "--all") == 0
     assert "changed: cad/part/part.scad" in capsys.readouterr().out
     assert (repo / "cad/part/part.scad").read_bytes() == b"cube([1, 2, 3]);\n"
@@ -92,15 +96,24 @@ def test_all_or_a_folder_must_be_given(repo, capsys):
     assert "give --all, or one or more folders" in capsys.readouterr().err
 
 
-def test_a_generator_that_fails_or_needs_a_missing_program_makes_the_exit_code_two(repo, capsys, context):
-    (repo / "cad/part/generate_part.py").write_text("raise RuntimeError('bore radius is negative')\n", encoding="utf-8")
+def test_a_generator_that_fails_or_needs_a_missing_program_makes_the_exit_code_two(
+    repo, capsys, context
+):
+    (repo / "cad/part/generate_part.py").write_text(
+        "raise RuntimeError('bore radius is negative')\n", encoding="utf-8"
+    )
     (repo / "cad/other/generate_other.py").write_text("import build123d\n", encoding="utf-8")
     report = regen.run(context(repo))  # the context of the self-tests has no kernel
     assert report.exit_code(check=False) == 2 and report.changed == []
     assert len(report.failed) == 1 and "bore radius is negative" in report.failed[0]
-    assert len(report.blocked) == 1 and "cad/other/generate_other.py: build123d not found" in report.blocked[0]
+    assert (
+        len(report.blocked) == 1
+        and "cad/other/generate_other.py: build123d not found" in report.blocked[0]
+    )
     text = regen.format_report(report, check=False)
-    assert "BLOCKED  cad/other/generate_other.py" in text and text.endswith("0 changed files, 1 blocked, 1 failed")
+    assert "BLOCKED  cad/other/generate_other.py" in text and text.endswith(
+        "0 changed files, 1 blocked, 1 failed"
+    )
 
 
 def test_the_summaries_of_the_parts_lists_are_regenerated(make_repo, with_basis, capsys):
@@ -109,7 +122,9 @@ def test_the_summaries_of_the_parts_lists_are_regenerated(make_repo, with_basis,
     root = with_basis(make_repo(), {"requirements": {}})
     (root / "bom").mkdir()
     rules = (REPO / "bom/RULES.yaml").read_text(encoding="utf-8")
-    (root / "bom/RULES.yaml").write_text(rules[: rules.index("forbidden:")] + "forbidden: []\n", encoding="utf-8", newline="\n")
+    (root / "bom/RULES.yaml").write_text(
+        rules[: rules.index("forbidden:")] + "forbidden: []\n", encoding="utf-8", newline="\n"
+    )
     shutil.copyfile(REPO / "pyproject.toml", root / "pyproject.toml")
     (root / "bom/head").mkdir()
     (root / "bom/head/parts.csv").write_text(

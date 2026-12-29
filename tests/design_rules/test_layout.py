@@ -74,7 +74,13 @@ SHARED = {
         "hw-head-mech",
         "hw-maser-magnet",
     },
-    "cad/assemblies": {"hw-gate", "hw-head-mech", "hw-maser-module", "hw-maser-magnet", "hw-base-unit"},
+    "cad/assemblies": {
+        "hw-gate",
+        "hw-head-mech",
+        "hw-maser-module",
+        "hw-maser-magnet",
+        "hw-base-unit",
+    },
     "docs/sourcing": {
         "hw-gate",
         "hw-head-mech",

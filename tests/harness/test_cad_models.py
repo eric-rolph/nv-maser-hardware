@@ -229,7 +229,9 @@ def test_a_part_that_meets_its_expectations_passes_every_case(make_repo, context
         ]
     } | {"drawing": runner.FAIL}
     # A printed part is a made part: without a drawing it is not finished (test_drawing_cases.py).
-    assert found["drawing"].detail.startswith("not finished: no dimensioned drawing part.drawing.svg")
+    assert found["drawing"].detail.startswith(
+        "not finished: no dimensioned drawing part.drawing.svg"
+    )
     assert found["mass_g"].detail == "10.0 g (8.000 cm3 of PLA at 1.25 g/cm3)"
     # Eleven cases, one render.
     assert (root / "cad/part/part.renders").read_text() == "1"

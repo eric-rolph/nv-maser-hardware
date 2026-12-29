@@ -96,7 +96,9 @@ def _number(value: object) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
-def _triple(value: object, default: tuple[float, float, float]) -> tuple[float, float, float] | None:
+def _triple(
+    value: object, default: tuple[float, float, float]
+) -> tuple[float, float, float] | None:
     if value is None:
         return default
     if isinstance(value, list) and len(value) == 3 and all(_number(v) for v in value):
@@ -148,7 +150,9 @@ def parse_assembly(path: Path) -> Assembly:
         at = _triple(entry.get("at"), (0.0, 0.0, 0.0))
         turn = _triple(entry.get("turn"), (0.0, 0.0, 0.0))
         if at is None or turn is None:
-            problems.append(f"{where} ({ident}): 'at' is [x, y, z] in mm, 'turn' is [x, y, z] in degrees")
+            problems.append(
+                f"{where} ({ident}): 'at' is [x, y, z] in mm, 'turn' is [x, y, z] in degrees"
+            )
             continue
         parts.append(Placed(ident, model, at, turn))
     ids = [part.id for part in parts]
@@ -275,7 +279,11 @@ def _placed_solids(ctx: Context, path: Path) -> tuple[Assembly, dict[str, object
         except AssemblyError as exc:
             raise CheckFailed("\n".join(exc.problems)) from exc
         known = {ctx.rel(model): model for model in cad.models(ctx.root)}
-        missing = [f"{part.id}: no model {part.model}" for part in declared.parts if part.model not in known]
+        missing = [
+            f"{part.id}: no model {part.model}"
+            for part in declared.parts
+            if part.model not in known
+        ]
         if missing:
             raise CheckFailed("\n".join(missing))
         solids = {}
@@ -283,7 +291,9 @@ def _placed_solids(ctx: Context, path: Path) -> tuple[Assembly, dict[str, object
             mesh, _ = cad.analysis(ctx, known[part.model])
             vertices = np.asarray(mesh.vertices, dtype=np.float64) @ rotation(part.turn).T
             vertices = vertices + np.asarray(part.at, dtype=np.float64)
-            solids[part.id] = manifold_of(vertices, np.asarray(mesh.faces), f"{part.id} ({part.model})")
+            solids[part.id] = manifold_of(
+                vertices, np.asarray(mesh.faces), f"{part.id} ({part.model})"
+            )
         return declared, solids
 
     return ctx.memo(("assembly", path), build)
@@ -321,7 +331,9 @@ def check_clearance(ctx: Context, path: Path, ident: str) -> CaseResult:
             f"{wanted.min_mm:g} mm required ({wanted.why})"
         )
     shown = f"{gap:.3f} mm" if gap < reach else f"more than {reach:g} mm"
-    return CaseResult(f"{first} and {second}: {shown} apart, at least {wanted.min_mm:g} mm required ({wanted.why})")
+    return CaseResult(
+        f"{first} and {second}: {shown} apart, at least {wanted.min_mm:g} mm required ({wanted.why})"
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -353,7 +365,9 @@ class Stack:
 def _length(node: object, basis, where: str, problems: list[str]) -> tuple[float, str] | None:
     """A length in mm from ``{basis: <key>}``, ``{mm, source}`` or both."""
     if not isinstance(node, dict):
-        problems.append(f"{where} must be a mapping with 'basis' (a key of the design basis) or 'mm' and 'source'")
+        problems.append(
+            f"{where} must be a mapping with 'basis' (a key of the design basis) or 'mm' and 'source'"
+        )
         return None
     key, typed, source = node.get("basis"), node.get("mm"), node.get("source")
     factor = node.get("factor", 1.0)
@@ -418,7 +432,9 @@ def parse_stacks(path: Path, basis) -> list[Stack]:
         if not isinstance(entry.get("what"), str) or not entry["what"].strip():
             problems.append(f"{where}: 'what' must say from where to where the stack runs")
         if not _number(entry.get("tolerance_mm")) or entry["tolerance_mm"] < 0:
-            problems.append(f"{where}: 'tolerance_mm' must be a number of millimetres, zero or more")
+            problems.append(
+                f"{where}: 'tolerance_mm' must be a number of millimetres, zero or more"
+            )
         total = _length(entry.get("total"), basis, f"{where}.total", problems)
         layers: list[Layer] = []
         raw = entry.get("layers")
@@ -496,8 +512,12 @@ def check_stack(ctx: Context, path: Path, ident: str | None) -> CaseResult:
     stack = next(s for s in stacks if s.id == ident)
     found = stack_problems(stack)
     if found:
-        rows = "\n".join(f"    {layer.id}: {layer.mm:.3f} mm ({layer.source})" for layer in stack.layers)
-        raise CheckFailed(f"{stack.what}:\n" + "\n".join("    " + line for line in found) + "\n" + rows)
+        rows = "\n".join(
+            f"    {layer.id}: {layer.mm:.3f} mm ({layer.source})" for layer in stack.layers
+        )
+        raise CheckFailed(
+            f"{stack.what}:\n" + "\n".join("    " + line for line in found) + "\n" + rows
+        )
     return CaseResult(
         f"{stack.what}: {len(stack.layers)} layers add up to {stack.sum_mm:.3f} mm, total "
         f"{stack.total_mm:.3f} mm ({stack.total_source}), allowed +-{stack.tolerance_mm:g} mm"

@@ -18,7 +18,9 @@ from pcblib import footprints, symbols, writer
 def circuit() -> writer.Circuit:
     c = writer.Circuit("regulator", title="Regulator stage (fixture of the harness)")
     header = footprints.pin_header(1, 2)
-    regulator = symbols.device("REG", [("1", "IN")], [("3", "OUT"), ("2", "GND")], description="three-pin regulator")
+    regulator = symbols.device(
+        "REG", [("1", "IN")], [("3", "OUT"), ("2", "GND")], description="three-pin regulator"
+    )
     c.part("J1", symbols.connector(2), "IN", header, MPN="FIXTURE-HEADER-2")
     c.part("J2", symbols.connector(2), "OUT", header, MPN="FIXTURE-HEADER-2")
     c.part("D1", symbols.diode(), "D", footprints.sod("123"), MPN="FIXTURE-DIODE")
@@ -42,7 +44,9 @@ def board(c: writer.Circuit) -> writer.Board:
     b.place("J2", 36.0, 9.0)
     b.track("VIN", [b.pad("J1", "1"), b.pad("D1", "2")])
     c1, c2 = b.pad("C1", "1"), b.pad("C2", "1")
-    b.track("VPROT", [b.pad("D1", "1"), (15.0, 9.0), (15.0, c1[1]), c1, (22.0, c1[1]), b.pad("U1", "1")])
+    b.track(
+        "VPROT", [b.pad("D1", "1"), (15.0, 9.0), (15.0, c1[1]), c1, (22.0, c1[1]), b.pad("U1", "1")]
+    )
     out = b.pad("U1", "3")
     b.track("OUT", [out, (out[0], c2[1]), c2, (36.0, c2[1]), b.pad("J2", "1")])
     # Ground is a plane on the back; the two chip capacitors reach it through vias.

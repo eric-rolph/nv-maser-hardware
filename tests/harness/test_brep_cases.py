@@ -48,9 +48,13 @@ def outcomes(root, ctx, only=None):
 def write_step(kernel, path, *, bore_radius=4.0, bore_at=(20.0, 12.0), second=False):
     """A plate like the fixture's, with a changed bore, written as STEP."""
     centre = kernel.Pos(20.0, 12.0, 3.0)
-    solid = centre * kernel.Box(40.0, 24.0, 6.0) - kernel.Pos(*bore_at, 3.0) * kernel.Cylinder(bore_radius, 6.0)
+    solid = centre * kernel.Box(40.0, 24.0, 6.0) - kernel.Pos(*bore_at, 3.0) * kernel.Cylinder(
+        bore_radius, 6.0
+    )
     if second:
-        solid = kernel.Compound(children=[solid, kernel.Pos(100.0, 0.0, 0.0) * kernel.Box(1.0, 1.0, 1.0)])
+        solid = kernel.Compound(
+            children=[solid, kernel.Pos(100.0, 0.0, 0.0) * kernel.Box(1.0, 1.0, 1.0)]
+        )
     kernel.export_step(solid, str(path))
 
 
@@ -59,16 +63,30 @@ def test_the_fixture_plate_passes_every_case(plate, context):
     assert {name: o.status for name, o in found.items() if o.status != runner.PASS} == {}, [
         o.detail for o in found.values() if o.status != runner.PASS
     ]
-    assert {"expectations", "render", "bodies", "volume_cm3", "clear_path:bore", "outputs", "drawing", "step"} <= set(found)
+    assert {
+        "expectations",
+        "render",
+        "bodies",
+        "volume_cm3",
+        "clear_path:bore",
+        "outputs",
+        "drawing",
+        "step",
+    } <= set(found)
     assert "1 solid, 7 faces" in found["step"].detail
     # The mesh that the generator writes is fine enough for the comparison of volumes.
     assert found["step"].data["volume_cm3"] == pytest.approx(VOLUME_MM3 / 1000.0, rel=1e-6)
     assert "written by its generator" in found["render"].detail
     # The STEP file and the mesh are compared as solids, not byte for byte.
-    assert "plate.drawing.svg" in found["content"].detail and "plate.step" not in found["content"].detail
+    assert (
+        "plate.drawing.svg" in found["content"].detail
+        and "plate.step" not in found["content"].detail
+    )
 
 
-def test_a_step_file_whose_volume_is_one_per_cent_off_is_not_the_current_model(plate, context, kernel):
+def test_a_step_file_whose_volume_is_one_per_cent_off_is_not_the_current_model(
+    plate, context, kernel
+):
     """The bore is 0.35 mm wider in radius: size and centre of mass stay, the volume drops by 1 %."""
     radius = math.sqrt(16.0 + 0.01 * VOLUME_MM3 / (math.pi * 6.0))
     write_step(kernel, plate / "cad/plate/plate.step", bore_radius=radius)
@@ -129,7 +147,9 @@ def test_without_the_kernel_the_cases_are_blocked_and_never_passed(plate, contex
     assert generated.status == wanted
 
 
-def test_a_machined_process_needs_a_step_file_whatever_draws_the_model(make_repo, with_basis, context):
+def test_a_machined_process_needs_a_step_file_whatever_draws_the_model(
+    make_repo, with_basis, context
+):
     """A .scad model that declares a machined process has a ::step case, and no STEP file."""
     root = with_basis(
         make_repo(
@@ -156,12 +176,19 @@ def test_a_machined_process_needs_a_step_file_whatever_draws_the_model(make_repo
     )
     case = next(c for c in cad.collect(root) if c.id == "cad/part/part.scad::step")
     outcome = runner.evaluate(case, context(root), {})
-    assert outcome.status == runner.FAIL and "not finished: no STEP file part.step" in outcome.detail
+    assert (
+        outcome.status == runner.FAIL and "not finished: no STEP file part.step" in outcome.detail
+    )
 
 
 def test_a_model_of_the_kernel_route_is_found_by_its_expectation_file(make_repo):
-    root = make_repo({"cad/part/bracket.expect.yaml": "x: 1\n", "cad/part/old.scad": "cube(1);\n",
-                      "cad/part/old.expect.yaml": "x: 1\n"})
+    root = make_repo(
+        {
+            "cad/part/bracket.expect.yaml": "x: 1\n",
+            "cad/part/old.scad": "cube(1);\n",
+            "cad/part/old.expect.yaml": "x: 1\n",
+        }
+    )
     assert [p.name for p in cad.models(root)] == ["bracket.step", "old.scad"]
     assert [p.name for p in cad.scad_models(root)] == ["old.scad"]
 
@@ -201,7 +228,9 @@ def test_a_view_is_a_projection_in_the_coordinates_of_the_part(kernel):
     """An L-shaped part: the tower stands at low x, so a mirrored view would show."""
     from cadlib import brep as route
 
-    part = kernel.Pos(20, 10, 2.5) * kernel.Box(40, 20, 5) + kernel.Pos(5, 10, 12.5) * kernel.Box(10, 20, 15)
+    part = kernel.Pos(20, 10, 2.5) * kernel.Box(40, 20, 5) + kernel.Pos(5, 10, 12.5) * kernel.Box(
+        10, 20, 15
+    )
     visible, hidden = route.view_edges(part, "front")
     assert hidden == []
     assert [(0.0, 20.0), (10.0, 20.0)] in visible and [(10.0, 5.0), (40.0, 5.0)] in visible

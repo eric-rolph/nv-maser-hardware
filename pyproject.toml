@@ -73,3 +73,7 @@ src = ["tools", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
 ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+# The two design libraries live outside "src" and are this repository's own.
+known-first-party = ["hwcheck", "cadlib", "pcblib"]

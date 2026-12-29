@@ -1,7 +1,6 @@
 """Parts-list rules: bom/RULES.yaml, orderable lines, per-unit summaries, forbidden parts."""
 
 import datetime
-
 from pathlib import Path
 
 import pytest
@@ -563,7 +562,9 @@ def test_a_key_that_stands_twice_in_the_rules_is_refused(repo, context):
 # --------------------------------------------------------------------------- #
 
 
-@pytest.mark.parametrize("notes", ["https://shop.example/c", "https://shop.example/c lead time unknown"])
+@pytest.mark.parametrize(
+    "notes", ["https://shop.example/c", "https://shop.example/c lead time unknown"]
+)
 def test_a_verified_line_without_the_lead_time_of_the_page_fails(repo, context, notes):
     line = f"Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-29,verified-page,{notes}\n"
     root = repo({"bom/head/mechanics.csv": HEADER + line})
@@ -573,7 +574,15 @@ def test_a_verified_line_without_the_lead_time_of_the_page_fails(repo, context, 
     ]
 
 
-@pytest.mark.parametrize("lead", ["lead time in stock", "Lead time: 3 weeks", "lead time 10 working days", "lead time = 1.5 months"])
+@pytest.mark.parametrize(
+    "lead",
+    [
+        "lead time in stock",
+        "Lead time: 3 weeks",
+        "lead time 10 working days",
+        "lead time = 1.5 months",
+    ],
+)
 def test_the_lead_time_is_read_in_its_usual_spellings(repo, context, lead):
     line = f"Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-29,verified-page,https://shop.example/c {lead}\n"
     assert findings(repo({"bom/head/mechanics.csv": HEADER + line}), context) == []
@@ -584,7 +593,12 @@ BOUGHT_QUOTED = "Ceramic ring,Example Ceramics,RING-9800,2,Example Ceramics,410.
 
 def test_a_bought_line_with_a_quotation_but_no_request_file_fails(repo, context):
     """The notes name a quotation, and no request for quotation: nobody can tell what was asked for."""
-    root = repo({"bom/head/mechanics.csv": HEADER + BOUGHT_QUOTED.format(notes="quotation 2026-118 of the maker")})
+    root = repo(
+        {
+            "bom/head/mechanics.csv": HEADER
+            + BOUGHT_QUOTED.format(notes="quotation 2026-118 of the maker")
+        }
+    )
     assert findings(root, context) == [
         "2:Notes:status quotation: the notes must name the request for quotation, a file "
         "docs/sourcing/<name>.md made from TEMPLATE_request_for_quotation.md"
@@ -594,24 +608,50 @@ def test_a_bought_line_with_a_quotation_but_no_request_file_fails(repo, context)
     assert findings(root, context) == [
         "2:Notes:status quotation: the request for quotation docs/sourcing/request_ring.md does not exist"
     ]
-    root = repo({"bom/head/mechanics.csv": HEADER + named, "docs/sourcing/request_ring.md": REQUEST})
+    root = repo(
+        {"bom/head/mechanics.csv": HEADER + named, "docs/sourcing/request_ring.md": REQUEST}
+    )
     assert findings(root, context) == []
 
 
 @pytest.mark.parametrize(
     ("old", "new", "problem"),
     [
-        ("## Acceptance test\n", "## Tests\n", "docs/sourcing/request_ring.md has no section '## Acceptance test'"),
-        ("1 piece.", "", "the section '## Quantity' is empty or still holds the words of the template"),
-        ("1 piece.", "<how many, and in how many lots>", "the section '## Quantity' is empty or still holds the words of the template"),
-        ("Within 3 weeks of the order.", "Within <n> weeks.", "the section '## Delivery' still holds a placeholder of the template"),
+        (
+            "## Acceptance test\n",
+            "## Tests\n",
+            "docs/sourcing/request_ring.md has no section '## Acceptance test'",
+        ),
+        (
+            "1 piece.",
+            "",
+            "the section '## Quantity' is empty or still holds the words of the template",
+        ),
+        (
+            "1 piece.",
+            "<how many, and in how many lots>",
+            "the section '## Quantity' is empty or still holds the words of the template",
+        ),
+        (
+            "Within 3 weeks of the order.",
+            "Within <n> weeks.",
+            "the section '## Delivery' still holds a placeholder of the template",
+        ),
     ],
 )
 def test_a_request_that_is_not_filled_in_fails(repo, context, old, new, problem):
     named = BOUGHT_QUOTED.format(notes="quotation 2026-118 to docs/sourcing/request_ring.md")
-    root = repo({"bom/head/mechanics.csv": HEADER + named, "docs/sourcing/request_ring.md": REQUEST.replace(old, new)})
-    assert findings(root, context) == [f"2:Notes:status quotation: {problem}" if "has no section" in problem
-                                       else f"2:Notes:status quotation: docs/sourcing/request_ring.md: {problem}"]
+    root = repo(
+        {
+            "bom/head/mechanics.csv": HEADER + named,
+            "docs/sourcing/request_ring.md": REQUEST.replace(old, new),
+        }
+    )
+    assert findings(root, context) == [
+        f"2:Notes:status quotation: {problem}"
+        if "has no section" in problem
+        else f"2:Notes:status quotation: docs/sourcing/request_ring.md: {problem}"
+    ]
 
 
 def test_the_template_itself_is_not_a_request(repo, context):
@@ -627,7 +667,9 @@ def test_the_template_of_this_repository_has_the_sections_and_is_refused_until_f
     from conftest import REPO
 
     text = (REPO / bom.SOURCING_DIR / bom.REQUEST_TEMPLATE).read_text(encoding="utf-8")
-    assert [line[3:] for line in text.splitlines() if line.startswith("## ")][:4] == list(bom.REQUEST_SECTIONS)
+    assert [line[3:] for line in text.splitlines() if line.startswith("## ")][:4] == list(
+        bom.REQUEST_SECTIONS
+    )
     copied = REPO / bom.SOURCING_DIR / "request_copy_for_the_test.md"
     assert not copied.exists()
     import shutil
@@ -645,5 +687,9 @@ def test_the_unverified_lines_stand_at_the_head_of_the_summary_with_their_count(
     root = repo({"bom/head/mechanics.csv": GOOD})
     text = bom.unit_summary(root, "head", bom.load_rules(root)).text
     assert "**1 of the 3 lines of this unit are unverified.**" in text
-    assert text.index("## Unverified lines (1)") < text.index("## Totals") < text.index("## Lines by status")
+    assert (
+        text.index("## Unverified lines (1)")
+        < text.index("## Totals")
+        < text.index("## Lines by status")
+    )
     assert text.index("| `mechanics.csv` | 4 | Copper wire 1.0 mm |") < text.index("## Totals")

@@ -67,7 +67,9 @@ def part(make_repo, with_basis, context):
         root = make_repo(
             {
                 "cad/part/generate_part.py": GENERATOR.replace("PROCESS", process),
-                "cad/part/part.expect.yaml": expect.replace("PROCESS", process).replace("OUTPUTS", outputs),
+                "cad/part/part.expect.yaml": expect.replace("PROCESS", process).replace(
+                    "OUTPUTS", outputs
+                ),
             }
         )
         with_basis(root)
@@ -75,7 +77,9 @@ def part(make_repo, with_basis, context):
             from hwcheck import gen
 
             ctx = context(root)
-            for name, written in gen.run_generator(ctx, root / "cad/part/generate_part.py").files.items():
+            for name, written in gen.run_generator(
+                ctx, root / "cad/part/generate_part.py"
+            ).files.items():
                 (root / "cad/part" / name).write_bytes(written.data)
 
         def run():
@@ -102,7 +106,9 @@ def test_a_made_part_without_a_drawing_is_not_finished(part):
     (root / "cad/part/part.drawing.svg").unlink()
     outcome = run()
     assert outcome.status == runner.FAIL
-    assert "not finished: no dimensioned drawing part.drawing.svg beside the model" in outcome.detail
+    assert (
+        "not finished: no dimensioned drawing part.drawing.svg beside the model" in outcome.detail
+    )
 
 
 def test_a_drawing_without_one_critical_dimension_fails(part):
@@ -115,23 +121,42 @@ def test_a_drawing_without_one_critical_dimension_fails(part):
     outcome = run()
     assert outcome.status == runner.FAIL
     assert "critical dimension 'height' has no dimension in the drawing" in outcome.detail
-    assert "critical dimension 'height' has no row of the inspection table in the drawing" in outcome.detail
+    assert (
+        "critical dimension 'height' has no row of the inspection table in the drawing"
+        in outcome.detail
+    )
     assert "'width'" not in outcome.detail and "'bore'" not in outcome.detail
 
 
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [
-        ("nominal_mm: 20.0, tolerance_mm: 0.5, datum: A", "nominal_mm: 21.0, tolerance_mm: 0.5, datum: A",
-         "dimension 'width': nominal 20.00 mm, declared 21.00 mm"),
-        ("tolerance_mm: [0.0, 1.0]", "tolerance_mm: [0.0, 1.2]",
-         "dimension 'bore': tolerance +1.00 / +0.00 mm, declared +1.20 / +0.00 mm"),
-        ("datum: A, method: pin gauge", "datum: C, method: pin gauge", "dimension 'bore': datum 'A', declared 'C'"),
-        ("method: caliper", "method: micrometer",
-         "dimension 'width': inspection method 'caliper', declared 'micrometer'"),
+        (
+            "nominal_mm: 20.0, tolerance_mm: 0.5, datum: A",
+            "nominal_mm: 21.0, tolerance_mm: 0.5, datum: A",
+            "dimension 'width': nominal 20.00 mm, declared 21.00 mm",
+        ),
+        (
+            "tolerance_mm: [0.0, 1.0]",
+            "tolerance_mm: [0.0, 1.2]",
+            "dimension 'bore': tolerance +1.00 / +0.00 mm, declared +1.20 / +0.00 mm",
+        ),
+        (
+            "datum: A, method: pin gauge",
+            "datum: C, method: pin gauge",
+            "dimension 'bore': datum 'A', declared 'C'",
+        ),
+        (
+            "method: caliper",
+            "method: micrometer",
+            "dimension 'width': inspection method 'caliper', declared 'micrometer'",
+        ),
         ("material: PLA", "material: PETG", "title block: material is 'PLA', expected 'PETG'"),
-        ("tolerance_mm: 0.5\n    min_wall", "tolerance_mm: 0.6\n    min_wall",
-         "title block: general-tolerance-mm is '0.50', expected '0.60'"),
+        (
+            "tolerance_mm: 0.5\n    min_wall",
+            "tolerance_mm: 0.6\n    min_wall",
+            "title block: general-tolerance-mm is '0.50', expected '0.60'",
+        ),
     ],
 )
 def test_a_drawing_that_disagrees_with_the_expectation_file_fails(part, old, new, message):
@@ -147,7 +172,9 @@ def test_a_drawing_that_no_generator_writes_fails(part, make_repo):
     drawn = (root / "cad/part/part.drawing.svg").read_bytes()
     generator = root / "cad/part/generate_part.py"
     generator.write_text(
-        generator.read_text(encoding="utf-8").replace('sheet.write(out / "part.drawing.svg")', "pass"),
+        generator.read_text(encoding="utf-8").replace(
+            'sheet.write(out / "part.drawing.svg")', "pass"
+        ),
         encoding="utf-8",
         newline="\n",
     )
@@ -160,7 +187,11 @@ def test_a_drawing_that_no_generator_writes_fails(part, make_repo):
 def test_a_drawing_that_was_edited_or_not_regenerated_fails(part):
     root, run = part()
     path = root / "cad/part/part.drawing.svg"
-    path.write_text(path.read_text(encoding="utf-8").replace(">20.00 ", ">20.50 "), encoding="utf-8", newline="\n")
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(">20.00 ", ">20.50 "),
+        encoding="utf-8",
+        newline="\n",
+    )
     outcome = run()
     assert outcome.status == runner.FAIL
     assert "differs from what generate_part.py writes now" in outcome.detail
@@ -199,7 +230,10 @@ def test_a_made_part_must_list_a_critical_dimension(part):
     outcome = run()
     assert outcome.status == runner.FAIL
     assert "the expectation file lists no critical dimension" in outcome.detail
-    assert "the drawing dimensions bore, width with a tolerance that the expectation file does not list" in outcome.detail
+    assert (
+        "the drawing dimensions bore, width with a tolerance that the expectation file does not list"
+        in outcome.detail
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -208,21 +242,35 @@ def test_a_made_part_must_list_a_critical_dimension(part):
 
 
 def sheet():
-    page = sheets.Sheet(part="p", title="T", material="PLA", process="fdm", tolerance_mm=0.5, basis_id="DB-X")
+    page = sheets.Sheet(
+        part="p", title="T", material="PLA", process="fdm", tolerance_mm=0.5, basis_id="DB-X"
+    )
     view = page.view("front", at=(50.0, 100.0))
-    view.dimension("w", (0.0, 0.0), (10.0, 0.0), nominal_mm=10.0, tolerance_mm=0.5, datum="A",
-                   method="caliper", what="width")
+    view.dimension(
+        "w",
+        (0.0, 0.0),
+        (10.0, 0.0),
+        nominal_mm=10.0,
+        tolerance_mm=0.5,
+        datum="A",
+        method="caliper",
+        what="width",
+    )
     return page
 
 
 def test_what_the_library_writes_is_what_the_gate_reads():
     read = drawing.parse(sheet().svg())
     assert read.title == {
-        "part": "p", "material": "PLA", "process": "fdm", "general-tolerance-mm": "0.50", "basis-id": "DB-X",
+        "part": "p",
+        "material": "PLA",
+        "process": "fdm",
+        "general-tolerance-mm": "0.50",
+        "basis-id": "DB-X",
     }
-    assert [(d.id, d.nominal_mm, d.lower_mm, d.upper_mm, d.datum, d.method) for d in read.dimensions] == [
-        ("w", 10.0, -0.5, 0.5, "A", "caliper")
-    ]
+    assert [
+        (d.id, d.nominal_mm, d.lower_mm, d.upper_mm, d.datum, d.method) for d in read.dimensions
+    ] == [("w", 10.0, -0.5, 0.5, "A", "caliper")]
     assert [row.id for row in read.rows] == ["w"]
     assert "10.00 \u00b10.50" in read.dimensions[0].text
     assert all(word in read.rows[0].text for word in ("9.50", "10.50", "caliper", "width"))
@@ -236,10 +284,20 @@ def test_a_drawing_is_the_same_text_on_every_run_and_ends_lines_with_lf():
 def test_an_attribute_that_the_drawing_does_not_show_does_not_count():
     """The reader of a drawing sees the text, not the attributes."""
     declared = expectations.parse(
-        EXPECT.replace("PROCESS", "fdm").replace("OUTPUTS", "").replace("    ", "", 1).replace("\n    ", "\n")
+        EXPECT.replace("PROCESS", "fdm")
+        .replace("OUTPUTS", "")
+        .replace("    ", "", 1)
+        .replace("\n    ", "\n")
     )
-    text = sheet().svg().replace('data-nominal-mm="10.0"', 'data-nominal-mm="20.0"').replace('data-id="w"', 'data-id="width"')
-    text = text.replace('data-part="p"', 'data-part="part"').replace('data-basis-id="DB-X"', 'data-basis-id="DB-FIXTURE"')
+    text = (
+        sheet()
+        .svg()
+        .replace('data-nominal-mm="10.0"', 'data-nominal-mm="20.0"')
+        .replace('data-id="w"', 'data-id="width"')
+    )
+    text = text.replace('data-part="p"', 'data-part="part"').replace(
+        'data-basis-id="DB-X"', 'data-basis-id="DB-FIXTURE"'
+    )
     found = drawing.problems(drawing.parse(text), declared, "part", "DB-FIXTURE")
     assert "dimension 'width': its text does not show 20.00" in found
     assert "title block: part 'part' is not shown as text" in found
@@ -252,7 +310,10 @@ def test_an_attribute_that_the_drawing_does_not_show_does_not_count():
         ("<svg><g class='hw-title-block'/>", "not well-formed XML"),
         ("<html/>", "the root element is not <svg>"),
         ("<svg/>", "expected exactly one title block (class hw-title-block), found 0"),
-        ("<svg><g class='hw-title-block'/><g class='hw-dimension'/></svg>", "a dimension has no data-id"),
+        (
+            "<svg><g class='hw-title-block'/><g class='hw-dimension'/></svg>",
+            "a dimension has no data-id",
+        ),
         (
             "<svg><g class='hw-title-block'/><g class='hw-dimension' data-id='a' data-datum='A' "
             "data-method='m' data-nominal-mm='x' data-lower-mm='0' data-upper-mm='1'/></svg>",
@@ -267,7 +328,8 @@ def test_what_is_not_a_drawing_is_refused(text, problem):
 
 
 @pytest.mark.parametrize(
-    ("value", "text"), [(20.0, "20.00"), (0.012, "0.012"), (-0.05, "-0.05"), (6.35, "6.35"), (-0.0001, "0.00")]
+    ("value", "text"),
+    [(20.0, "20.00"), (0.012, "0.012"), (-0.05, "-0.05"), (6.35, "6.35"), (-0.0001, "0.00")],
 )
 def test_a_length_is_written_one_way(value, text):
     assert drawing.number(value) == text
@@ -276,11 +338,23 @@ def test_a_length_is_written_one_way(value, text):
 @pytest.mark.parametrize(
     ("entry", "problem"),
     [
-        ("{id: Width, what: w, nominal_mm: 1, tolerance_mm: 0.5, datum: A, method: m}", "critical[0].id must be"),
+        (
+            "{id: Width, what: w, nominal_mm: 1, tolerance_mm: 0.5, datum: A, method: m}",
+            "critical[0].id must be",
+        ),
         ("{id: w, nominal_mm: 1, tolerance_mm: 0.5, datum: A, method: m}", "needs 'what'"),
-        ("{id: w, what: w, nominal_mm: 0, tolerance_mm: 0.5, datum: A, method: m}", "nominal_mm must be a positive"),
-        ("{id: w, what: w, nominal_mm: 1, tolerance_mm: [0.5, 0.1], datum: A, method: m}", "lower < upper"),
-        ("{id: w, what: w, nominal_mm: 1, tolerance_mm: 0.5, datum: A, method: m, fit: H7}", "unknown keys ['fit']"),
+        (
+            "{id: w, what: w, nominal_mm: 0, tolerance_mm: 0.5, datum: A, method: m}",
+            "nominal_mm must be a positive",
+        ),
+        (
+            "{id: w, what: w, nominal_mm: 1, tolerance_mm: [0.5, 0.1], datum: A, method: m}",
+            "lower < upper",
+        ),
+        (
+            "{id: w, what: w, nominal_mm: 1, tolerance_mm: 0.5, datum: A, method: m, fit: H7}",
+            "unknown keys ['fit']",
+        ),
         (
             "{id: w, what: w, nominal_mm: 1, tolerance_mm: 0.2, datum: A, method: m}",
             "a tolerance band of 0.4 mm is narrower than fdm holds (+-0.5 mm)",
@@ -288,7 +362,9 @@ def test_a_length_is_written_one_way(value, text):
     ],
 )
 def test_a_malformed_critical_dimension_is_refused(entry, problem):
-    text = "\n".join(line[4:] for line in EXPECT.replace("PROCESS", "fdm").replace("OUTPUTS", "").splitlines())
+    text = "\n".join(
+        line[4:] for line in EXPECT.replace("PROCESS", "fdm").replace("OUTPUTS", "").splitlines()
+    )
     start, end = text.index("critical:"), text.index("expect:")
     with pytest.raises(expectations.ExpectationError) as failure:
         expectations.parse(text[:start] + f"critical:\n  - {entry}\n" + text[end:])
