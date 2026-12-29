@@ -390,7 +390,7 @@ After any change, write the summaries and commit them:
 python -m hwcheck bom --write-summary
 ```
 
-This writes `bom/<unit>/SUMMARY.md` for every unit that has a parts list. There is no total over the units until the release package writes one: two packages must not write one file.
+This writes `bom/<unit>/SUMMARY.md` for every unit that has a parts list. A summary is generated and never merged by hand: after a merge of two packages that changed lists of one unit, run the command again. There is no total over the units until the release package writes one: two packages must not write one file.
 
 ### The design basis
 

@@ -64,6 +64,8 @@ python -m hwcheck bom --write-summary
 
 This writes `bom/<unit>/SUMMARY.md` for every unit that has a parts list: lines, bought and made, totals per currency (currencies are not converted), lines per status, and every unverified line by name. The gate fails when a summary no longer matches its lists.
 
+A summary is generated, so it is never merged by hand. When two packages have changed lists of one unit, run the command once more after the merge and commit what it writes.
+
 There is no total over the units yet. Different packages write the lists of different units, and two packages must not write one file; `hw-release` writes the roll-up once, at the end.
 
 How the gate finds and checks the files is described in [docs/VERIFICATION.md](../docs/VERIFICATION.md).
