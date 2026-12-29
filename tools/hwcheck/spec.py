@@ -274,7 +274,8 @@ def numbers_in(text: str) -> list[Decimal]:
 
     Digits that belong to a name (RG400, mm3, Sm2Co17) are not numbers. A
     thousands separator is read (23,000), a sign is not (+-5 V gives 5), and
-    the words zero to twelve count as numbers.
+    the words zero to twelve count as numbers. A number written with an
+    exponent (1e-4) is not read as one: tie such a number to its key.
     """
     found = []
     for match in _TOKEN.finditer(text):
