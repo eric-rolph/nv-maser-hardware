@@ -9,8 +9,9 @@
 | Document | Purpose | When to Consult |
 |----------|---------|-----------------|
 | **`README.md`** | Full spec table & subsystem breakdown | Start here |
+| **`docs/VERIFICATION.md`** | The checks, what they prove, how to add a part | Before changing or adding any design file |
 | **nv-maser-twin `README.md`** | Digital twin, physics models, ML controller | Understanding simulation-derived specs |
-| **nv-maser-twin `config/default.yaml`** | Canonical parameter values | Matching hardware to sim |
+| **`spec/design_basis.yaml`** | Design numbers, vendored from the twin's design basis (a placeholder until the twin exports it) | Matching hardware to sim |
 | **`docs/research/`** | Literature notes, supplier comparisons | Component selection |
 | **`docs/plans/`** | Build phase plans | Before starting any fabrication |
 
@@ -33,13 +34,16 @@ This repo covers the **physical construction** of a room-temperature NV diamond 
 | Directory | Contents | Toolchain |
 |-----------|----------|-----------|
 | `pcb/` | KiCad schematics & layouts | KiCad 8 |
-| `cad/` | Mechanical designs (Halbach jigs, cavity, mounts) | FreeCAD / Fusion 360 |
+| `cad/` | Mechanical designs (Halbach jigs, cavity, mounts) | Python generators → OpenSCAD; FreeCAD / Fusion 360 |
 | `firmware/` | MCU source code (shimming controller) | PlatformIO (C/C++) |
 | `bom/` | Bills of materials per subsystem | CSV / spreadsheet |
 | `assembly/` | Build instructions, wiring diagrams, photos | Markdown / images |
 | `calibration/` | Measured field maps, Q measurements | `.npz`, `.csv` |
 | `docs/research/` | Literature summaries, vendor comparisons | Markdown |
 | `docs/plans/` | Build phase plans, decision logs | Markdown |
+| `spec/` | Design basis vendored from the twin, with its hash | YAML, `python -m hwcheck spec` |
+| `tools/hwcheck/` | Verification tooling | Python |
+| `tests/` | The gate and the list of known defects | pytest |
 
 ---
 
@@ -68,6 +72,25 @@ This repo covers the **physical construction** of a room-temperature NV diamond 
 
 ---
 
+## Verification
+
+Run the gate before every commit. Details: `docs/VERIFICATION.md`.
+
+| Command | What it does |
+|---------|--------------|
+| `python -m pytest` | Runs every check. A missing external tool is a skip |
+| `python -m pytest --require-tools` | The same, as CI runs it: a missing tool is a failure |
+| `python -m hwcheck <area>` | One area: `cad`, `pcb`, `firmware`, `bom`, `spec`, `hygiene` or `all` |
+
+Rules:
+- **Known defects** are listed in `tests/known_defects.yaml` and show as `xfailed`, each with its audit finding. Delete the entry in the commit that fixes or removes the design. Never add one to get a new design through.
+- **Numbers** come from `spec/design_basis.yaml` through `hwcheck.spec.load()`. Never edit that file; replace it with `python -m hwcheck spec vendor`.
+- **Generated files** (`.scad`, `.csv`, `bom/SUMMARY.md`) are committed together with the change that alters them.
+- **Text files** are UTF-8 with LF line endings. Generators write with `encoding="utf-8", newline="\n"`.
+- **No personal data**: no user-profile paths and no e-mail addresses in any file.
+
+---
+
 ## File Conventions
 
 ### PCB (KiCad)
@@ -75,20 +98,24 @@ This repo covers the **physical construction** of a room-temperature NV diamond 
 - Include schematic (`.kicad_sch`) and layout (`.kicad_pcb`)
 - Export Gerbers to `pcb/<board-name>/gerbers/` before ordering
 - Version schematic symbols and footprints in `pcb/libs/`
+- Netlist script: `pcb/<board-name>/generate_schematic.py`; parts-list mapping and ERC/DRC settings in `pcb/<board-name>/hwcheck.yaml`
 
 ### CAD
 - Prefer STEP (`.step`) for interchange, native format for working files
 - Export STL for 3D printing to `cad/<part>/stl/`
 - Include dimensioned drawings as PDF in `cad/<part>/drawings/`
+- Generators are named `cad/<part>/generate_*.py`; every `<model>.scad` has a `<model>.expect.yaml` beside it (material, bodies, voids, size, mass, parts-list line)
 
 ### Firmware
 - PlatformIO project structure: `firmware/<project>/platformio.ini`
 - Target: ESP32-S3 or STM32H7 (TBD in Phase 0)
 - ONNX Runtime Micro for ML inference
+- Flash and RAM limits per environment in `firmware/<project>/hwcheck.yaml`; host unit tests in `firmware/<project>/test/` with an `[env:native]`
 
 ### BOM
 - CSV format: `Part, Manufacturer, MPN, Qty, Source, Unit Price, Notes`
 - One BOM file per subsystem: `bom/optical/bom.csv`, `bom/electronics/bom.csv`, etc.
+- Made parts have `Custom` as manufacturer; totals are in the generated `bom/SUMMARY.md`
 
 ### Calibration Data
 - NumPy `.npz` for field maps (compatible with digital twin's data loaders)
