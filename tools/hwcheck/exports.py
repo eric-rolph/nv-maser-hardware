@@ -272,9 +272,8 @@ def check_case(ctx: Context) -> CaseResult:
     total = len(record["files"])
     if messages:
         wrong = len(found["changed"]) + len(found["missing"])
-        headline = (
-            f"{wrong} of {total} files of {EXPORTS_DIR} do not match {RECORD_PATH}"
-            + (f", and {len(found['extra'])} are not recorded" if found["extra"] else "")
+        headline = f"{wrong} of {total} files of {EXPORTS_DIR} do not match {RECORD_PATH}" + (
+            f", and {len(found['extra'])} are not recorded" if found["extra"] else ""
         )
         shown = [f"    {line}" for line in messages[:30]]
         if len(messages) > 30:

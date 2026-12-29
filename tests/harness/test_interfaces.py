@@ -145,11 +145,7 @@ def repo(make_repo, tmp_path):
         twin = tmp_path / "design_basis.yaml"
         twin.write_text(BASIS, encoding="utf-8", newline="\n")
         root = make_repo(
-            {
-                interfaces.PATH: yaml.safe_dump(
-                    document() if doc is None else doc, sort_keys=False
-                )
-            }
+            {interfaces.PATH: yaml.safe_dump(document() if doc is None else doc, sort_keys=False)}
         )
         spec.vendor(twin, commit="uncommitted", date="2026-12-29", root=root)
         return root
@@ -303,10 +299,13 @@ def test_a_file_whose_numbers_are_those_of_the_basis_passes(repo, context):
         (
             ["conductors", 1, "length_m"],
             2.0,
-            "IF-04.conductors[1].length_m: 2.0 is a bare number: write it as "
-            "{value, unit, basis}",
+            "IF-04.conductors[1].length_m: 2.0 is a bare number: write it as {value, unit, basis}",
         ),
-        (["requirements"], ["REQ-SYS-123"], "IF-04: the design basis has no requirement REQ-SYS-123"),
+        (
+            ["requirements"],
+            ["REQ-SYS-123"],
+            "IF-04: the design basis has no requirement REQ-SYS-123",
+        ),
         (["packages"], [], "IF-04: 'packages' must name at least one package"),
         (["between"], ["head"], "IF-04: 'between' must name the two sides"),
         (["title"], ..., "IF-04: 'title' is missing"),

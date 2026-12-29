@@ -301,7 +301,9 @@ def parse(text: str) -> Expectation:
     if process is not None:
         raw_walls = expect.get("walls") if isinstance(expect.get("walls"), list) else []
         index_of = {
-            entry.get("id"): index for index, entry in enumerate(raw_walls) if isinstance(entry, dict)
+            entry.get("id"): index
+            for index, entry in enumerate(raw_walls)
+            if isinstance(entry, dict)
         }
         problems.extend(
             rules.problems(

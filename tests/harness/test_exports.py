@@ -119,7 +119,9 @@ def test_vendoring_again_removes_what_the_twin_no_longer_exports(vendored, bundl
     (bundle / "predictions/S04.yaml").unlink()
     (bundle / "predictions/S01.yaml").write_text("item: S01\n", encoding="utf-8", newline="\n")
     record = exports.vendor(bundle, commit="89abcdef", date="2026-12-30", root=vendored)
-    assert "predictions/S04.yaml" not in record["files"] and "predictions/S01.yaml" in record["files"]
+    assert (
+        "predictions/S04.yaml" not in record["files"] and "predictions/S01.yaml" in record["files"]
+    )
     assert not (vendored / exports.EXPORTS_DIR / "predictions/S04.yaml").exists()
     assert exports.verify(vendored)["commit"] == "89abcdef"
 

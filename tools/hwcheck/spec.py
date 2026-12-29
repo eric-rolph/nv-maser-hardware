@@ -265,12 +265,8 @@ UNITS: dict[str, tuple[float, float]] = {
 # 3.2 m to 3 m does not.
 _RELATIVE = 5e-3
 _DIGITS = re.compile(r"(?<![A-Za-z0-9.,])\d+(?:,\d{3})*(?:\.\d+)?(?![A-Za-z0-9]|[.,]\d)")
-_WORDS = (
-    "zero one two three four five six seven eight nine ten eleven twelve".split()
-)
-_TOKEN = re.compile(
-    rf"(?i)\b(?:{'|'.join(_WORDS)})\b|" + _DIGITS.pattern
-)
+_WORDS = "zero one two three four five six seven eight nine ten eleven twelve".split()
+_TOKEN = re.compile(rf"(?i)\b(?:{'|'.join(_WORDS)})\b|" + _DIGITS.pattern)
 
 
 def numbers_in(text: str) -> list[Decimal]:
@@ -333,12 +329,18 @@ def quantity_problem(basis: Mapping, node: Mapping) -> str | None:
         return "'value' must be a number, or a list of numbers for a range"
     if unit not in UNITS:
         return f"unknown unit {unit!r} (known: {', '.join(UNITS)})"
-    if not isinstance(tie, Mapping) or not ({"key"} <= set(tie) or {"requirement", "text"} <= set(tie)):
+    if not isinstance(tie, Mapping) or not (
+        {"key"} <= set(tie) or {"requirement", "text"} <= set(tie)
+    ):
         return (
             "a number needs 'basis': the key of the design basis, or the requirement and "
             "the words that state it"
         )
-    shown = f"{value:g}" if not isinstance(value, list) else "[" + ", ".join(f"{v:g}" for v in values) + "]"
+    shown = (
+        f"{value:g}"
+        if not isinstance(value, list)
+        else "[" + ", ".join(f"{v:g}" for v in values) + "]"
+    )
     if "key" in tie:
         if set(tie) - {"key", "index"}:
             return f"'basis' of a key may hold 'key' and 'index', not {sorted(set(tie) - {'key', 'index'})}"
@@ -348,7 +350,11 @@ def quantity_problem(basis: Mapping, node: Mapping) -> str | None:
         actual, name = basis[key], key
         if "index" in tie:
             index = tie["index"]
-            if not isinstance(actual, list) or not isinstance(index, int) or not 0 <= index < len(actual):
+            if (
+                not isinstance(actual, list)
+                or not isinstance(index, int)
+                or not 0 <= index < len(actual)
+            ):
                 return f"{key} has no entry {index!r}"
             actual, name = actual[index], f"{key}[{index}]"
         actuals = actual if isinstance(actual, list) else [actual]

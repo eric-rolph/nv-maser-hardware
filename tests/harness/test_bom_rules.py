@@ -114,8 +114,14 @@ def test_a_valid_rules_file_passes_and_is_summarised(repo, context):
         ),
         (("currencies: [USD, EUR]", "currencies: [dollars]"), "'currencies' must list"),
         (("  head: the head\n  base-unit: the base unit\n", "  {}\n"), "'units' must map"),
-        (("units: [head]\n    what: a laser", "units: [wrist]\n    what: a laser"), "forbidden[0] (laser): unknown unit 'wrist'"),
-        (("pattern: 'RG[- ]?316'", "pattern: 'RG[316'"), "forbidden[1] (cable): 'pattern' is not a regular expression"),
+        (
+            ("units: [head]\n    what: a laser", "units: [wrist]\n    what: a laser"),
+            "forbidden[0] (laser): unknown unit 'wrist'",
+        ),
+        (
+            ("pattern: 'RG[- ]?316'", "pattern: 'RG[316'"),
+            "forbidden[1] (cable): 'pattern' is not a regular expression",
+        ),
         (
             ("{designation: RG316 cable, basis", "{designation: RG174 cable, basis"),
             "forbidden[1] (cable).states: 'RG174 cable' is not in the text of REQ-SYS-004",
@@ -140,7 +146,10 @@ def test_a_faulty_rules_file_fails_its_case(repo, context, change, problem):
 
 
 def test_a_parts_list_cannot_be_checked_against_faulty_rules(repo, context):
-    root = repo({"bom/head/mechanics.csv": GOOD}, rules=RULES.replace("schema_version: 1", "schema_version: 2"))
+    root = repo(
+        {"bom/head/mechanics.csv": GOOD},
+        rules=RULES.replace("schema_version: 1", "schema_version: 2"),
+    )
     with pytest.raises(CheckFailed, match="bom/RULES.yaml is not valid"):
         case(root, "bom/head/mechanics.csv::lint").execute(context(root))
 
@@ -335,8 +344,14 @@ def test_summaries_are_written_per_unit_and_must_follow_the_files(repo, context)
     assert "| verified-page | 1 |" in text and "| quotation | 1 |" in text
     # An unverified line is counted and listed, never hidden.
     assert "## Unverified lines (2)" in text
-    assert "| `electronics.csv` | 2 | Copper wire 1.0 mm | Example Wire | CU-050 | 1 | 12.50 EUR | 2026-12-29 |" in text
-    assert "| `mechanics.csv` | 4 | Copper wire 1.0 mm | Example Wire | CU-100 | 1 | 12.50 EUR | 2026-12-29 |" in text
+    assert (
+        "| `electronics.csv` | 2 | Copper wire 1.0 mm | Example Wire | CU-050 | 1 | 12.50 EUR | 2026-12-29 |"
+        in text
+    )
+    assert (
+        "| `mechanics.csv` | 4 | Copper wire 1.0 mm | Example Wire | CU-100 | 1 | 12.50 EUR | 2026-12-29 |"
+        in text
+    )
     assert case(root, "bom/head::summary").execute(ctx).detail == (
         "bom/head/SUMMARY.md matches: 4 lines, 2 unverified, 530.08 USD, 25.00 EUR"
     )

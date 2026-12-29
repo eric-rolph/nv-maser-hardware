@@ -229,8 +229,7 @@ def check(root: Path) -> Report:
     for ident in entries:
         if ident not in EXPECTED:
             report.problems.append(
-                f"{ident} is not an interface of the design basis "
-                f"({EXPECTED[0]} to {EXPECTED[-1]})"
+                f"{ident} is not an interface of the design basis ({EXPECTED[0]} to {EXPECTED[-1]})"
             )
     return report
 

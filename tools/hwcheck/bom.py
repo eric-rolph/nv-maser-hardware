@@ -590,9 +590,7 @@ def unit_summary(root: Path, unit: str, rules: Rules) -> UnitSummary:
         *rows,
         f"| **All files of this unit** | {count} | "
         f"{sum(b for _, b, _, _, _ in per_file)} | {sum(m for _, _, m, _, _ in per_file)} | "
-        f"{len(unverified)} | "
-        + " | ".join(f"**{grand[c]:.2f}**" for c in currencies)
-        + " |",
+        f"{len(unverified)} | " + " | ".join(f"**{grand[c]:.2f}**" for c in currencies) + " |",
         "",
         "## Lines by status",
         "",
@@ -660,7 +658,8 @@ def check_rules(ctx: Context) -> CaseResult:
         )
     if problems:
         raise CheckFailed(
-            f"{RULES_PATH}: {len(problems)} problem(s):\n" + "\n".join(f"    {p}" for p in problems),
+            f"{RULES_PATH}: {len(problems)} problem(s):\n"
+            + "\n".join(f"    {p}" for p in problems),
             data=problems,
         )
 

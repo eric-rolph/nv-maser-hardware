@@ -93,7 +93,9 @@ def build_parser() -> argparse.ArgumentParser:
                 "--date", default=None, help="date of the copy, YYYY-MM-DD (default: today)"
             )
             bundle.add_argument(
-                "--source", default=exports.DEFAULT_SOURCE, help="where the folder lives in the twin"
+                "--source",
+                default=exports.DEFAULT_SOURCE,
+                help="where the folder lives in the twin",
             )
             actions.add_parser(
                 "interfaces", help=f"check {interfaces.PATH} against the design basis and list it"
