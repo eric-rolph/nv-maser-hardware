@@ -36,6 +36,8 @@ Host unit tests of a firmware project need two more programs, `gcc` and `g++`, o
 
 The gate was developed with OpenSCAD 2021.01, KiCad 10.0.9 and PlatformIO Core 6.2.0 (platform `ststm32` 20.1.0). The mesh results were also compared with an OpenSCAD nightly (2026.12.27) on both of its backends, CGAL and Manifold: bodies, voids, volumes and sizes are the same on all three.
 
+The lower bounds in `pyproject.toml` are the oldest Python packages the gate passes with. **SKiDL is the sensitive one.** The known defect of the three schematic generators is recorded with the error that SKiDL 2.2 and later stop with (`Can't make a part without a library & part name or a part definition`). SKiDL 2.0 and 2.1 stop earlier, on a name the generators use, and the nine cases would then fail "for a different reason" than recorded. A future SKiDL that words the error differently will do the same, until the boards are replaced and their entries deleted.
+
 Other settings, all optional:
 
 | Variable | Effect |
