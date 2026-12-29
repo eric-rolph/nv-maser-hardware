@@ -232,7 +232,7 @@ def test_a_project_without_host_tests_fails_unless_waived_with_a_reason(project)
 
 
 def test_host_tests_run_through_pio_test(project, monkeypatch):
-    monkeypatch.setattr(firmware, "_host_compiler", lambda: "g++")
+    monkeypatch.setattr(firmware, "_missing_host_compilers", lambda: [])
     tests = {"firmware/ctrl/test/test_core/test_main.cpp": "int main() { return 0; }\n"}
     _, ctx, cases, calls = project(extra=tests)
     assert cases["native-tests"].execute(ctx).detail == "3 test cases: 3 succeeded"
@@ -244,16 +244,35 @@ def test_host_tests_run_through_pio_test(project, monkeypatch):
         cases["native-tests"].execute(ctx)
 
 
-def test_host_tests_need_a_native_environment_and_a_host_compiler(project, make_repo, monkeypatch):
+def test_host_tests_need_a_native_environment(project):
     tests = {"firmware/ctrl/test/test_core/test_main.cpp": "int main() { return 0; }\n"}
-    monkeypatch.setattr(firmware, "_host_compiler", lambda: None)
-    _, ctx, cases, _ = project(extra=tests)
-    with pytest.raises(ToolMissing, match="host C\\+\\+ compiler"):
-        cases["native-tests"].execute(ctx)
     no_native = {**tests, "firmware/ctrl/platformio.ini": "[env:dev]\nplatform = ststm32\n"}
     _, ctx, cases, _ = project(extra=no_native)
     with pytest.raises(CheckFailed, match="has no \\[env:native\\]"):
         cases["native-tests"].execute(ctx)
+
+
+def test_host_tests_need_the_compilers_that_platformio_starts(project, only_on_path):
+    """PlatformIO's native platform compiles with gcc and g++, and with nothing else."""
+    tests = {"firmware/ctrl/test/test_core/test_main.cpp": "int main() { return 0; }\n"}
+    _, ctx, cases, calls = project(extra=tests)
+
+    only_on_path("clang", "clang++")  # another compiler is of no use to it
+    with pytest.raises(ToolMissing, match="^host compilers gcc and g\\+\\+ not found: "):
+        cases["native-tests"].execute(ctx)
+    only_on_path("clang", "clang++", "gcc")
+    with pytest.raises(ToolMissing, match="^host compiler g\\+\\+ not found: "):
+        cases["native-tests"].execute(ctx)
+    only_on_path("g++")
+    with pytest.raises(ToolMissing, match="^host compiler gcc not found: "):
+        cases["native-tests"].execute(ctx)
+    assert calls() == [], "pio test must not start without its compilers"
+    # A missing compiler is a missing tool: a skip, or a failure when tools are required.
+    assert runner.evaluate(cases["native-tests"], ctx, {}).status == runner.SKIP
+
+    for present in (("gcc", "g++"), ("cc", "g++")):  # SCons takes cc where there is no gcc
+        only_on_path(*present)
+        assert cases["native-tests"].execute(ctx).detail == "3 test cases: 3 succeeded"
 
 
 def test_without_pio_the_build_cases_skip_or_fail_when_tools_are_required(project, context):

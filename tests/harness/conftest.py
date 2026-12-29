@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import textwrap
 from pathlib import Path
@@ -70,6 +71,23 @@ def stub_tool(tmp_path):
     def make(name: str, source: str) -> list[str]:
         script = write(tmp_path / "stubs" / f"{name}.py", source)
         return [sys.executable, str(script)]
+
+    return make
+
+
+@pytest.fixture
+def only_on_path(monkeypatch, tmp_path):
+    """``only_on_path("gcc", "g++")`` -> ``PATH`` holds these programs and nothing else."""
+
+    def make(*names: str) -> Path:
+        folder = tmp_path / f"path-{len(list(tmp_path.glob('path-*')))}"
+        folder.mkdir()
+        for name in names:
+            program = folder / (name + (".cmd" if os.name == "nt" else ""))
+            program.write_text("@exit /b 0\r\n" if os.name == "nt" else "#!/bin/sh\nexit 0\n")
+            program.chmod(0o755)
+        monkeypatch.setenv("PATH", str(folder))
+        return folder
 
     return make
 

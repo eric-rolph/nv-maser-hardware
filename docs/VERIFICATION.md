@@ -32,6 +32,8 @@ Three external programs do the work that Python cannot. Each is found through an
 
 **A missing program is a SKIP, with the reason, not a pass.** Add `--require-tools` (or set `HWCHECK_REQUIRE_TOOLS=1`) to turn every such skip into a failure. CI does.
 
+Host unit tests of a firmware project need two more programs, `gcc` and `g++`, on `PATH`: see [A firmware project](#a-firmware-project). Without them `::native-tests` is a SKIP in the same way.
+
 The gate was developed with OpenSCAD 2021.01, KiCad 10.0.9 and PlatformIO Core 6.2.0 (platform `ststm32` 20.1.0). The mesh results were also compared with an OpenSCAD nightly (2026.12.27) on both of its backends, CGAL and Manifold: bodies, voids, volumes and sizes are the same on all three.
 
 Other settings, all optional:
@@ -264,7 +266,9 @@ limits:
     ram_bytes: 262144
 ```
 
-Put host unit tests in `firmware/<project>/test/` and add an `[env:native]` section with `platform = native`. They run with `pio test -e native`, which needs a C++ compiler on the machine. A project with no logic worth testing can say so: `native_tests: {waived: "<reason>"}`.
+Put host unit tests in `firmware/<project>/test/` and add an `[env:native]` section with `platform = native`. They run with `pio test -e native`. A project with no logic worth testing can say so: `native_tests: {waived: "<reason>"}`.
+
+`pio test -e native` compiles for the machine it runs on, and PlatformIO starts `gcc` and `g++` for that and nothing else. Both must be on `PATH`. On Ubuntu they come with the `build-essential` package, and the GitHub runner has them. **On Windows, install MinGW-w64 and put its `bin` folder on `PATH`**: another compiler, such as clang or Visual C++, is not used. Where they are missing the case is a SKIP that says so, or a failure under `--require-tools`.
 
 ### A parts list
 

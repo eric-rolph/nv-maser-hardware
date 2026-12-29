@@ -11,7 +11,9 @@ For every ``firmware/*/platformio.ini``:
     The flash and RAM use that PlatformIO reports stays within the limits.
 ``native-tests``
     The project has host unit tests (a ``test`` folder and a ``native``
-    environment) and ``pio test -e native`` passes.
+    environment) and ``pio test -e native`` passes. PlatformIO compiles them
+    with ``gcc`` and ``g++``; where these are missing the case reports a
+    missing tool, as it does for a missing PlatformIO.
 
 Builds use a workspace in the scratch folder, so nothing is written into
 the repository. PlatformIO itself resolves and downloads platforms and
@@ -233,12 +235,19 @@ def check_size(ctx: Context, project: Path, env: str) -> CaseResult:
     return CaseResult("; ".join(report), data={"sizes": result.sizes})
 
 
-def _host_compiler() -> str | None:
-    for name in ("g++", "gcc", "clang++", "clang"):
-        found = shutil.which(name)
-        if found:
-            return found
-    return None
+def _missing_host_compilers() -> list[str]:
+    """The compilers that ``pio test -e native`` would start and not find.
+
+    PlatformIO's native platform builds with the GNU tools of SCons: C with
+    ``gcc`` (or with ``cc`` where there is no ``gcc``) and C++ with ``g++``.
+    It uses no other compiler, so a clang on ``PATH`` does not help.
+    """
+    missing = []
+    if not (shutil.which("gcc") or shutil.which("cc")):
+        missing.append("gcc")
+    if not shutil.which("g++"):
+        missing.append("g++")
+    return missing
 
 
 def check_native_tests(ctx: Context, project: Path) -> CaseResult:
@@ -260,10 +269,12 @@ def check_native_tests(ctx: Context, project: Path) -> CaseResult:
     if "native" not in native:
         raise CheckFailed("the project has a test folder, but platformio.ini has no [env:native]")
     command = ctx.tools.command("pio")
-    if _host_compiler() is None:
+    missing = _missing_host_compilers()
+    if missing:
         raise ToolMissing(
-            "host C++ compiler",
-            "put g++ or clang++ on PATH (pio test -e native compiles for this machine)",
+            f"host compiler{'s' if len(missing) > 1 else ''} {' and '.join(missing)}",
+            "pio test -e native compiles for this machine with gcc and g++ and with no "
+            "other compiler: put both on PATH (on Windows, install MinGW-w64)",
         )
     workspace = _workspace(ctx, project, "native-tests")
     proc = run_process(
