@@ -1,0 +1,151 @@
+{
+ "script": "cad/maser-detect/analysis/probe_precision.py",
+ "nature": "prediction; nothing here has been built or measured",
+ "basis_id": "DB-2026-12-29",
+ "seed": 20261229,
+ "quick": false,
+ "versions": {
+  "python": "3.13.17",
+  "numpy": "2.6.0"
+ },
+ "run_time_s": 0.289007,
+ "assumed": {
+  "proximity_factor": 1.6,
+  "solder_and_tank_ohm": 0.03,
+  "t1_s": 0.1,
+  "t2_s": 0.08,
+  "line_broadening_T": 1e-06,
+  "repetition_s": 0.3,
+  "echo_spacing_s": 0.001,
+  "echo_count": 64,
+  "read_half_s": 0.00035,
+  "pulse_power_W": 0.5,
+  "gradient_T_per_m": 0.075,
+  "gradient_worst_T_per_m": 0.183,
+  "time_per_point_s": 10.0,
+  "temperature_K": 298.0
+ },
+ "coil": {
+  "inductance_coil_H": 9.31095e-08,
+  "inductance_leads_H": 1.47365e-08,
+  "inductance_H": 1.07846e-07,
+  "resistance_ohm": 0.456045,
+  "skin_depth_m": 1.50446e-05,
+  "q": 28.6012,
+  "field_per_ampere_centre_T": 0.00490634
+ },
+ "tank": {
+  "exact_tune_F": 5.76817e-10,
+  "exact_match_F": 6.50101e-11,
+  "fitted_tune_F": 5.72e-10,
+  "fitted_match_F": 6.8e-11,
+  "tuned_Hz": 19292700.0,
+  "tuned_error": 0.00227,
+  "reflected_power_at_probe_frequency": 0.0056046,
+  "trim_step_relative": -0.00715,
+  "tuned_error_after_trim_max": 0.003575,
+  "coil_and_chips_5_percent_off": {
+   "-1": {
+    "tuned_error_before": 0.0531,
+    "third_chip_F": 1.42088e-10
+   },
+   "+1": {
+    "tuned_error_before": -0.043815,
+    "third_chip_F": 3.45315e-11
+   }
+  },
+  "receive_path_loss_dB": 0.161993,
+  "receive_path_ohm_during_pulse": 1481.03,
+  "bandwidth_Hz": 1346030.0
+ },
+ "precision": {
+  "0_mT_per_m": {
+   "emf_peak_V": 1.01572e-06,
+   "noise_V_per_rtHz": 1.23249e-10,
+   "snr_in_1_kHz": 260.61,
+   "pulse_length_s": 1.61635e-06,
+   "pulse_current_A": 1.4808,
+   "coil_voltage_peak_V": 19.3147,
+   "precision_one_shot_T": 1.56483e-08,
+   "echo_used_half_width_s": 0.000349125,
+   "active_volume_m3": 1.71699e-09,
+   "sensitive_length_rms_m": 0.000617262,
+   "precision_one_shot_simulated_T": 1.60056e-08,
+   "simulated_against_bound": 0.0228341,
+   "precision_per_point_T": 2.71036e-09,
+   "time_for_the_limit_s": 0.3
+  },
+  "20_mT_per_m": {
+   "emf_peak_V": 1.01572e-06,
+   "noise_V_per_rtHz": 1.23249e-10,
+   "snr_in_1_kHz": 260.609,
+   "pulse_length_s": 1.61635e-06,
+   "pulse_current_A": 1.4808,
+   "coil_voltage_peak_V": 19.3147,
+   "precision_one_shot_T": 2.42923e-08,
+   "echo_used_half_width_s": 0.000349125,
+   "active_volume_m3": 1.71699e-09,
+   "sensitive_length_rms_m": 0.000617262,
+   "precision_one_shot_simulated_T": 2.37342e-08,
+   "simulated_against_bound": -0.0229722,
+   "precision_per_point_T": 4.20755e-09,
+   "time_for_the_limit_s": 0.3
+  },
+  "75_mT_per_m": {
+   "emf_peak_V": 1.01572e-06,
+   "noise_V_per_rtHz": 1.23249e-10,
+   "snr_in_1_kHz": 260.61,
+   "pulse_length_s": 1.61635e-06,
+   "pulse_current_A": 1.4808,
+   "coil_voltage_peak_V": 19.3147,
+   "precision_one_shot_T": 1.60198e-07,
+   "echo_used_half_width_s": 0.000106413,
+   "active_volume_m3": 1.71699e-09,
+   "sensitive_length_rms_m": 0.000617262,
+   "precision_one_shot_simulated_T": 1.59739e-07,
+   "simulated_against_bound": -0.00286169,
+   "precision_per_point_T": 2.7747e-08,
+   "time_for_the_limit_s": 0.3
+  },
+  "183_mT_per_m": {
+   "emf_peak_V": 1.01566e-06,
+   "noise_V_per_rtHz": 1.23249e-10,
+   "snr_in_1_kHz": 260.595,
+   "pulse_length_s": 1.61635e-06,
+   "pulse_current_A": 1.4808,
+   "coil_voltage_peak_V": 19.3147,
+   "precision_one_shot_T": 6.11153e-07,
+   "echo_used_half_width_s": 4.39202e-05,
+   "active_volume_m3": 1.71699e-09,
+   "sensitive_length_rms_m": 0.000617262,
+   "precision_one_shot_simulated_T": 6.16061e-07,
+   "simulated_against_bound": 0.00802973,
+   "precision_per_point_T": 1.05855e-07,
+   "time_for_the_limit_s": 0.44821
+  }
+ },
+ "limit_T": 5e-07,
+ "precision_per_point_T": 2.7747e-08,
+ "drift": {
+  "map_time_s": 2265.0,
+  "drift_during_map_T": 4.56648e-05,
+  "return_to_centre_every_points": 5,
+  "left_after_correction_rms_T": 1.18666e-07
+ },
+ "noise_per_point_with_drift_T": 1.21866e-07,
+ "margin": 4.10286,
+ "position": {
+  "evidence": "engineering estimates",
+  "parts_m": {
+   "micrometer_reading_and_backlash": 1e-05,
+   "straightness_and_wobble_of_the_stage_at_the_tip": 1.5e-05,
+   "coil_centre_in_the_former": 1.5e-05,
+   "bending_and_warming_of_the_stem": 1e-05,
+   "finding_the_centre_of_the_bore": 2e-05
+  },
+  "total_rms_m": 3.24037e-05
+ },
+ "position_limit_m": 5e-05,
+ "shift_across_the_coil_from_the_ends_of_the_water_T": 1.92477e-07,
+ "same_for_a_plug_that_ends_in_the_coil_T": 1.02286e-06
+}

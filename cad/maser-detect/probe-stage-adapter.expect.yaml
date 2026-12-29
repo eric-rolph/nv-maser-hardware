@@ -1,0 +1,45 @@
+# Clamp of the stem on the top plate of the three-axis stage.
+# Own coordinates: x across, y up from the seat on the stage, z along the stem.
+material: aluminium 6061-T6
+density_g_cm3: 2.70
+process: cnc-metal
+tolerance_mm: 0.1
+min_wall_mm: 2.2
+min_feature_mm: 1.5
+outputs: [drawing, step]
+critical:
+  - {id: axis-height, what: axis of the bore over the seat, nominal_mm: 20.0, tolerance_mm: 0.05, datum: A, method: height gauge}
+  - {id: bore, what: "bore for the stem, before the slit is cut", nominal_mm: 13.05, tolerance_mm: [0.0, 0.05], datum: A, method: pin gauge}
+  - {id: base-width, what: width of the base, nominal_mm: 70.0, tolerance_mm: 0.1, datum: B, method: caliper}
+  - {id: depth, what: depth of the clamp along the stem, nominal_mm: 40.0, tolerance_mm: 0.1, datum: A, method: caliper}
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [70.0, 36.0, 40.0]
+  mass_g: [116.0, 119.0]
+  volume_cm3: [43.4, 43.8]
+  clear_paths:
+    - id: stem
+      from: [0.0, 20.0, -2.0]
+      to: [0.0, 20.0, 42.0]
+      radius_mm: 6.5
+      why: the stem of 13 mm slides through
+    - id: stage-screw
+      from: [25.0, -1.0, 20.0]
+      to: [25.0, 10.0, 20.0]
+      radius_mm: 3.2
+      why: M6 screws 50 mm apart, two pitches of a stage with holes every 25 mm
+  walls:
+    - id: over-the-bore
+      from: [1.5, 20.0, 10.0]
+      to: [1.5, 37.0, 10.0]
+      min_mm: 2.2
+      why: metal between the bore and the clamp screw, the thinnest wall
+    - id: under-the-bore
+      from: [0.0, -1.0, 20.0]
+      to: [0.0, 20.0, 20.0]
+      min_mm: 13.0
+      why: seat of the bore
+bom:
+  - {file: bom/test-equipment/micro-probe.csv, mpn: PROBE-ADAPTER-REV1, names: [aluminium]}
