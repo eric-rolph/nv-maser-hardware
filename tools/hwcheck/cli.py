@@ -55,7 +55,9 @@ def build_parser() -> argparse.ArgumentParser:
             area_parser.add_argument(
                 "--write-summary",
                 action="store_true",
-                help=f"write {bom.SUMMARY_PATH} from the parts lists and exit",
+                help="write the summaries of the parts lists and exit: one per unit "
+                f"(bom/<unit>/SUMMARY.md) where {bom.RULES_PATH} exists, "
+                f"{bom.SUMMARY_PATH} otherwise",
             )
         if area == "spec":
             actions = area_parser.add_subparsers(dest="action")
@@ -194,11 +196,18 @@ def main(argv: list[str] | None = None) -> int:
         return _run_interfaces(args, root)
     if args.command == "bom" and args.write_summary:
         try:
-            path = bom.write_summary(root)
+            # One summary per unit where the repository has parts-list rules,
+            # the single total of a repository without them otherwise.
+            written = (
+                bom.write_summaries(root) if bom.has_rules(root) else [bom.write_summary(root)]
+            )
         except CheckFailed as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
-        print(f"wrote {path.relative_to(root).as_posix()}")
+        for path in written:
+            print(f"wrote {path.relative_to(root).as_posix()}")
+        if not written:
+            print("no parts list in any unit folder: nothing to write")
         return 0
     return _run_checks(args, root)
 

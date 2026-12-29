@@ -1,0 +1,102 @@
+# Rules of the parts lists in this folder.
+#
+# The gate reads this file: the case 'bom::rules' checks that it is well
+# formed and that what it takes from the design basis is still there, and the
+# '::lint' case of every parts list applies it. See bom/README.md and
+# docs/VERIFICATION.md.
+#
+# Nothing on any parts list has been ordered or received. A price is as good
+# as the status of its line says, and no better.
+
+schema_version: 1
+
+# The header of every parts list, in this order.
+columns: [Part, Manufacturer, MPN, Qty, Source, Unit Price, Currency, Price Date, Status, Notes]
+
+# ISO 4217 codes a price may be given in. Totals are per currency and are not
+# converted.
+currencies: [USD, EUR, GBP, CHF]
+
+# What is known about the part number and the price of a line. Every line has
+# one of these in its 'Status' column.
+statuses:
+  verified-page: >-
+    The vendor's page for this manufacturer part number was opened on the
+    price date and showed this price for this quantity. A part made to a
+    drawing cannot have this status.
+  quotation: >-
+    The price comes from a written quotation of the price date. The notes of
+    the line name the quotation.
+  unverified: >-
+    Nobody has checked the part number or the price: the number is an
+    estimate, or the page could not be opened. The line is counted and listed
+    in the summary of its unit and has to be verified before it is ordered.
+
+# One folder per unit: bom/<unit>/. A parts list anywhere else fails.
+units:
+  head: the head
+  base-unit: the base unit
+  maser-module: the maser research module
+  test-equipment: the test equipment
+
+# Parts that the design basis keeps out of a unit. 'pattern' is looked for,
+# without regard to case, in the part name, the manufacturer, the part number
+# and the notes of every line of the units named. 'states' gives the words of
+# the requirement that forbid the part; if the design basis drops those words,
+# the case 'bom::rules' fails and the rule is reviewed.
+forbidden:
+  - id: laser
+    units: [head]
+    what: a laser
+    pattern: '\blasers?\b(?![- ]cut)'
+    states: {designation: "laser", basis: {requirement: REQ-SYS-004}}
+
+  - id: switching-converter
+    units: [head]
+    what: a switching converter
+    pattern: 'switching[ -](regulator|converter|supply)|switch(ed)?[ -]mode|\bSMPS\b|\bbuck\b|\bboost\b|DC[-/ ]DC|charge[ -]pump'
+    states: {designation: "switching converter", basis: {requirement: REQ-SYS-004}}
+
+  - id: fan
+    units: [head]
+    what: a fan
+    pattern: '\b(fan|blower)s?\b'
+    states: {designation: "fan", basis: {requirement: REQ-SYS-004}}
+
+  - id: steel-centre-cable
+    units: [head]
+    what: an RG316 cable, whose centre conductor is steel
+    pattern: 'RG[- ]?316'
+    states: {designation: "RG316 cable", basis: {requirement: REQ-SYS-004}}
+
+  # A line that names one of these materials states the volume of the body in
+  # its notes, as 'magnetic volume <x> mm3', and passes up to the limit.
+  - id: magnetic-body
+    units: [head]
+    what: a steel or ferrite body above the volume limit
+    pattern: '\b(steel|stainless|ferrite|iron|mu-?metal)\b'
+    states: {designation: "steel or ferrite body", basis: {requirement: REQ-SYS-004}}
+    max_volume:
+      value: 10
+      unit: mm3
+      basis: {requirement: REQ-SYS-004, text: "above 10 mm3"}
+
+  # A field probe for the assembly of the magnets is test equipment and is
+  # listed there; no unit carries a Hall sensor.
+  - id: hall-sensor
+    units: [head, base-unit, maser-module]
+    what: a Hall sensor
+    pattern: '\bhall\b|MLX903\d\d|DRV50\d\d'
+    states: {designation: "no Hall array", basis: {requirement: REQ-ELE-001}}
+
+  - id: frequency-converter
+    units: [head, base-unit]
+    what: a frequency converter in the imaging path
+    pattern: 'up-?conver|varactor|\bmixers?\b|parametric'
+    states: {designation: "varactor up-converter in the imaging path", basis: {requirement: REQ-ELE-004}}
+
+  - id: printed-rf-coil
+    units: [head]
+    what: a printed RF coil
+    pattern: '\b(pcb|printed)[ -](rf[ -])?coil\b'
+    states: {designation: "the PCB coil", basis: {requirement: REQ-ELE-004}}

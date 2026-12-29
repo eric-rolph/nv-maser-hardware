@@ -18,6 +18,23 @@ For every board folder whose ``hwcheck.yaml`` has a ``bom`` section:
 ``<generator>::bom``: every netlist component is bought, in sufficient
 number, and every parts-list line is placed or declared off the board.
 
+A repository whose ``bom/RULES.yaml`` exists is checked against those rules
+as well (this repository has one):
+
+``bom::rules``
+    The rules file is well formed, and what it takes from the design basis
+    (the words of a requirement, a limit) is still there.
+``lint``, in addition
+    The header is the one of the rules; the file lies in the folder of a
+    unit; every line has a currency, the date of its price and a status from
+    the closed list, so that a bought line is orderable: part number, vendor,
+    dated price, status. No line names a part that the design basis keeps
+    out of its unit.
+``bom/<unit>::summary``, in place of ``bom::totals``
+    ``bom/<unit>/SUMMARY.md`` holds the totals per currency and the list of
+    unverified lines that the files give today. There is no total over the
+    units until the release package writes one.
+
 Nothing here reaches the network: part numbers are compared as text and are
 not looked up.
 """
@@ -29,10 +46,13 @@ import csv
 import dataclasses
 import functools
 import io
+import re
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from . import cad, folderconfig, pcb
+import yaml
+
+from . import cad, folderconfig, pcb, spec
 from . import expect as expectations
 from .core import Case, CaseResult, CheckFailed, Context, iter_files, rel
 
@@ -42,6 +62,29 @@ SUMMARY_PATH = "bom/SUMMARY.md"
 REQUIRED_COLUMNS = ("Part", "Manufacturer", "MPN", "Qty", "Source", "Unit Price", "Notes")
 # A line whose manufacturer starts with this is made to a drawing, not bought.
 MADE_PREFIX = "custom"
+
+# Rules of a repository that has bom/RULES.yaml. The file states them for the
+# reader and holds what is data (units, currencies, forbidden parts); the
+# column names and the statuses are fixed here because the checks depend on
+# what they mean.
+RULES_PATH = "bom/RULES.yaml"
+RULE_COLUMNS = (
+    "Part",
+    "Manufacturer",
+    "MPN",
+    "Qty",
+    "Source",
+    "Unit Price",
+    "Currency",
+    "Price Date",
+    "Status",
+    "Notes",
+)
+VERIFIED, QUOTATION, UNVERIFIED = "verified-page", "quotation", "unverified"
+STATUSES = (VERIFIED, QUOTATION, UNVERIFIED)
+# The columns in which a part that must not be on a list is looked for.
+_NAMING_COLUMNS = ("Part", "Manufacturer", "MPN", "Notes")
+_VOLUME = re.compile(r"(?i)magnetic volume\s*[:=]?\s*(\d+(?:\.\d+)?)\s*mm3")
 
 
 @dataclasses.dataclass(frozen=True)
@@ -70,8 +113,194 @@ class Bom:
         return [line for line in self.lines if line.cells.get("MPN", "").strip() == mpn]
 
 
+@dataclasses.dataclass(frozen=True)
+class Forbidden:
+    """A kind of part that the design basis keeps out of some units."""
+
+    id: str
+    units: tuple[str, ...]
+    requirement: str
+    what: str
+    pattern: re.Pattern
+    max_volume_mm3: Decimal | None  # a body up to this volume is allowed, if declared
+
+
+@dataclasses.dataclass(frozen=True)
+class Rules:
+    units: dict[str, str]  # {folder under bom/: name of the unit}
+    currencies: tuple[str, ...]
+    forbidden: tuple[Forbidden, ...]
+    numbers: int  # numbers and designations that are tied to the design basis
+    designations: int
+
+
 def files(root: Path) -> list[Path]:
     return iter_files(root, BOM_GLOB)
+
+
+def has_rules(root: Path) -> bool:
+    return (root / RULES_PATH).is_file()
+
+
+def _strings(value: object) -> bool:
+    return (
+        isinstance(value, list)
+        and bool(value)
+        and all(isinstance(item, str) and item.strip() for item in value)
+    )
+
+
+def read_rules(root: Path) -> tuple[Rules | None, list[str]]:
+    """The rules of ``root`` and what is wrong with the file (``None`` if unusable)."""
+    try:
+        doc = yaml.safe_load((root / RULES_PATH).read_bytes().decode("utf-8"))
+    except UnicodeDecodeError as exc:
+        return None, [f"not UTF-8 text (byte {exc.start})"]
+    except yaml.YAMLError as exc:
+        return None, [f"not valid YAML: {exc}"]
+    if not isinstance(doc, dict):
+        return None, ["the file must be a mapping"]
+    problems: list[str] = []
+    known = {"schema_version", "columns", "currencies", "statuses", "units", "forbidden"}
+    if set(doc) - known:
+        problems.append(f"unknown keys {sorted(map(str, set(doc) - known))}")
+    if doc.get("schema_version") != 1:
+        problems.append("'schema_version' must be 1")
+    if doc.get("columns") != list(RULE_COLUMNS):
+        problems.append(f"'columns' must be exactly: {', '.join(RULE_COLUMNS)}")
+    statuses = doc.get("statuses")
+    if (
+        not isinstance(statuses, dict)
+        or list(statuses) != list(STATUSES)
+        or not all(isinstance(text, str) and text.strip() for text in statuses.values())
+    ):
+        problems.append(f"'statuses' must explain exactly: {', '.join(STATUSES)}")
+    currencies = doc.get("currencies")
+    if not _strings(currencies) or not all(re.fullmatch(r"[A-Z]{3}", c) for c in currencies):
+        problems.append("'currencies' must list three-letter currency codes, such as USD")
+        currencies = []
+    units = doc.get("units")
+    if (
+        not isinstance(units, dict)
+        or not units
+        or not all(
+            isinstance(key, str)
+            and re.fullmatch(r"[a-z][a-z0-9-]*", key)
+            and isinstance(name, str)
+            and name.strip()
+            for key, name in units.items()
+        )
+    ):
+        problems.append("'units' must map a folder name to the name of the unit")
+        units = {}
+    try:
+        basis = spec.load(root)
+    except spec.SpecError as exc:
+        problems.append(f"the design basis cannot be read: {exc}")
+        basis = None
+    forbidden, numbers, designations = [], 0, 0
+    entries = doc.get("forbidden", [])
+    if not isinstance(entries, list):
+        problems.append("'forbidden' must be a list")
+        entries = []
+    for index, entry in enumerate(entries):
+        ident = entry.get("id") if isinstance(entry, dict) else None
+        where = f"forbidden[{index}]" + (f" ({ident})" if isinstance(ident, str) else "")
+        if not isinstance(entry, dict) or not isinstance(ident, str) or not ident.strip():
+            problems.append(f"{where}: must be a mapping with an 'id'")
+            continue
+        before = len(problems)
+        unknown = set(entry) - {"id", "units", "what", "pattern", "states", "max_volume"}
+        if unknown:
+            problems.append(f"{where}: unknown keys {sorted(map(str, unknown))}")
+        if not _strings(entry.get("units")):
+            problems.append(f"{where}: 'units' must list the units the rule applies to")
+        else:
+            for unit in entry["units"]:
+                if unit not in units:
+                    problems.append(f"{where}: unknown unit {unit!r}")
+        if not isinstance(entry.get("what"), str) or not entry["what"].strip():
+            problems.append(f"{where}: 'what' must name the kind of part")
+        pattern = None
+        try:
+            pattern = re.compile(entry.get("pattern"), flags=re.IGNORECASE)
+        except (re.error, TypeError):
+            problems.append(f"{where}: 'pattern' is not a regular expression")
+        states = entry.get("states")
+        requirement = ""
+        if (
+            not isinstance(states, dict)
+            or not isinstance(states.get("basis"), dict)
+            or "requirement" not in states["basis"]
+        ):
+            problems.append(
+                f"{where}: 'states' must give the words of the requirement that forbid it: "
+                "{designation: <words>, basis: {requirement: REQ-...}}"
+            )
+        else:
+            designations += 1
+            requirement = str(states["basis"]["requirement"])
+            found = spec.designation_problem(basis, states) if basis is not None else None
+            if found:
+                problems.append(f"{where}.states: {found}")
+        limit = None
+        if "max_volume" in entry:
+            numbers += 1
+            node = entry["max_volume"]
+            if not isinstance(node, dict) or node.get("unit") != "mm3":
+                problems.append(f"{where}.max_volume: must be {{value, unit: mm3, basis}}")
+            else:
+                found = spec.quantity_problem(basis, node) if basis is not None else None
+                if found:
+                    problems.append(f"{where}.max_volume: {found}")
+                elif not isinstance(node.get("value"), list):
+                    limit = Decimal(str(node["value"]))
+        if len(problems) == before and pattern is not None:
+            forbidden.append(
+                Forbidden(
+                    id=ident,
+                    units=tuple(entry["units"]),
+                    requirement=requirement,
+                    what=entry["what"].strip(),
+                    pattern=pattern,
+                    max_volume_mm3=limit,
+                )
+            )
+    if problems:
+        return None, problems
+    return (
+        Rules(
+            units={key: name.strip() for key, name in units.items()},
+            currencies=tuple(currencies),
+            forbidden=tuple(forbidden),
+            numbers=numbers,
+            designations=designations,
+        ),
+        [],
+    )
+
+
+def load_rules(root: Path) -> Rules | None:
+    """The rules of ``root``; ``None`` if it has no rules file.
+
+    Raises :class:`CheckFailed` when the file is there and not valid, so that
+    no parts list is passed under rules that could not be read.
+    """
+    if not has_rules(root):
+        return None
+    rules, problems = read_rules(root)
+    if rules is None:
+        raise CheckFailed(
+            f"{RULES_PATH} is not valid (see the case bom::rules), so no parts list can be "
+            f"checked against it: {'; '.join(problems)}"
+        )
+    return rules
+
+
+def unit_of(root: Path, path: Path, rules: Rules) -> str | None:
+    """The unit whose folder holds the parts list, or ``None``."""
+    parts = path.relative_to(root / "bom").parts
+    return parts[0] if len(parts) >= 2 and parts[0] in rules.units else None
 
 
 def read(path: Path) -> Bom:
@@ -103,13 +332,30 @@ def _number(text: str) -> Decimal | None:
     return value if value.is_finite() else None
 
 
-def lint(path: Path) -> list[dict]:
-    """The lint findings of one parts list, as data (empty when clean)."""
+def lint(path: Path, rules: Rules | None = None, unit: str | None = None) -> list[dict]:
+    """The lint findings of one parts list, as data (empty when clean).
+
+    With ``rules`` the list is also held to the rules of its repository;
+    ``unit`` is then the unit whose folder holds it (``None``: none does).
+    """
     bom = read(path)
     found: list[dict] = []
 
     def add(line: int, column: str, message: str) -> None:
         found.append({"line": line, "column": column, "message": message})
+
+    if rules is not None:
+        if unit is None:
+            add(
+                1,
+                "",
+                "not in the folder of a unit: a parts list lies in bom/<unit>/, the unit "
+                f"being one of {', '.join(rules.units)}",
+            )
+            return found
+        if bom.header != RULE_COLUMNS:
+            add(1, "", f"the header must be exactly: {','.join(RULE_COLUMNS)}")
+            return found
 
     for column in REQUIRED_COLUMNS:
         if column not in bom.header:
@@ -143,7 +389,73 @@ def lint(path: Path) -> list[dict]:
                 add(line.number, "MPN", "bought line without a manufacturer part number")
             if not cells["Source"]:
                 add(line.number, "Source", "bought line without a vendor")
+        if rules is not None:
+            _lint_rules(line, cells, rules, unit, add)
     return found
+
+
+def _lint_rules(line: BomLine, cells: dict[str, str], rules: Rules, unit: str, add) -> None:
+    """The findings of one line under the rules of the repository."""
+    one_of = f"one of {', '.join(rules.currencies)}"
+    if not cells["Currency"]:
+        add(line.number, "Currency", f"no currency ({one_of})")
+    elif cells["Currency"] not in rules.currencies:
+        add(
+            line.number,
+            "Currency",
+            f"{cells['Currency']!r} is not a currency of {RULES_PATH} ({one_of})",
+        )
+    if not cells["Price Date"]:
+        add(line.number, "Price Date", "the price has no date (YYYY-MM-DD, the day it was read)")
+    elif not spec._is_date(cells["Price Date"]):
+        add(line.number, "Price Date", f"{cells['Price Date']!r} is not a date written YYYY-MM-DD")
+    one_of = f"one of {', '.join(STATUSES)}"
+    status = cells["Status"]
+    if not status:
+        add(line.number, "Status", f"no status ({one_of})")
+    elif status not in STATUSES:
+        add(line.number, "Status", f"{status!r} is not a status ({one_of})")
+    elif status == QUOTATION and not cells["Notes"]:
+        add(line.number, "Notes", "status quotation: the notes must name the quotation")
+    elif status == VERIFIED and not line.bought:
+        add(
+            line.number,
+            "Status",
+            "a part made to a drawing has no vendor page: use quotation or unverified",
+        )
+    for rule in rules.forbidden:
+        if unit not in rule.units:
+            continue
+        hit = next(
+            (
+                (column, match.group(0))
+                for column in _NAMING_COLUMNS
+                if (match := rule.pattern.search(cells[column]))
+            ),
+            None,
+        )
+        if hit is None:
+            continue
+        column, word = hit
+        said = f"{rule.requirement}: {rule.what} must not be on a parts list of {unit}"
+        if rule.max_volume_mm3 is None:
+            add(line.number, column, f"{said} ({word!r})")
+            continue
+        declared = _VOLUME.search(cells["Notes"])
+        if declared is None:
+            add(
+                line.number,
+                column,
+                f"{said} ({word!r}); a smaller body states 'magnetic volume <x> mm3' in its "
+                f"notes, at most {rule.max_volume_mm3} mm3",
+            )
+        elif Decimal(declared.group(1)) > rule.max_volume_mm3:
+            add(
+                line.number,
+                "Notes",
+                f"{said}: magnetic volume {declared.group(1)} mm3 is above "
+                f"{rule.max_volume_mm3} mm3",
+            )
 
 
 def total(path: Path) -> Decimal:
@@ -194,24 +506,240 @@ def write_summary(root: Path) -> Path:
 
 
 # --------------------------------------------------------------------------- #
+# summaries per unit, under the rules
+# --------------------------------------------------------------------------- #
+
+
+def unit_summary_path(unit: str) -> str:
+    return f"bom/{unit}/SUMMARY.md"
+
+
+def unit_files(root: Path, unit: str, rules: Rules) -> list[Path]:
+    return [path for path in files(root) if unit_of(root, path, rules) == unit]
+
+
+def _money(totals: dict[str, Decimal], currencies: list[str]) -> str:
+    return ", ".join(f"{totals.get(c, Decimal(0)):.2f} {c}" for c in currencies) or "no priced line"
+
+
+@dataclasses.dataclass
+class UnitSummary:
+    text: str
+    lines: int
+    unverified: int
+    totals: str
+
+
+def unit_summary(root: Path, unit: str, rules: Rules) -> UnitSummary:
+    """The summary of one unit for the parts lists as they are now."""
+    per_file, unverified = [], []
+    by_status: collections.Counter[str] = collections.Counter()
+    grand: dict[str, Decimal] = {}
+    for path in unit_files(root, unit, rules):
+        problems = lint(path, rules, unit)
+        if problems:
+            raise CheckFailed(
+                f"{rel(root, path)} does not pass lint, so it cannot be totalled "
+                f"({len(problems)} finding(s))"
+            )
+        name = path.relative_to(root / "bom" / unit).as_posix()
+        totals: dict[str, Decimal] = {}
+        bought = made = unchecked = 0
+        for line in read(path).lines:
+            cells = {key: value.strip() for key, value in line.cells.items()}
+            amount = line.quantity() * line.unit_price()
+            totals[cells["Currency"]] = totals.get(cells["Currency"], Decimal(0)) + amount
+            bought += line.bought
+            made += not line.bought
+            by_status[cells["Status"]] += 1
+            if cells["Status"] == UNVERIFIED:
+                unchecked += 1
+                unverified.append(
+                    f"| `{name}` | {line.number} | {cells['Part']} | {cells['Manufacturer']} | "
+                    f"{cells['MPN'] or '-'} | {cells['Qty']} | {line.unit_price():.2f} "
+                    f"{cells['Currency']} | {cells['Price Date']} |"
+                )
+        for currency, amount in totals.items():
+            grand[currency] = grand.get(currency, Decimal(0)) + amount
+        per_file.append((name, bought, made, unchecked, totals))
+    currencies = [c for c in rules.currencies if c in grand]
+    count = sum(bought + made for _, bought, made, _, _ in per_file)
+    rows = [
+        f"| `{name}` | {bought + made} | {bought} | {made} | {unchecked} | "
+        + " | ".join(f"{totals.get(c, Decimal(0)):.2f}" for c in currencies)
+        + " |"
+        for name, bought, made, unchecked, totals in per_file
+    ]
+    lines = [
+        f"# Parts lists of {rules.units[unit]}: summary",
+        "",
+        "Generated by `python -m hwcheck bom --write-summary` from the CSV files in",
+        f"this folder and `{RULES_PATH}`. Do not edit it by hand: the check",
+        f"`bom/{unit}::summary` fails when it no longer matches them.",
+        "",
+        "Nothing on these lists has been ordered or received. A total is the sum of",
+        "quantity times unit price per currency; currencies are not converted. A",
+        "price is as good as the status of its line: `verified-page` was read on the",
+        "vendor's page on the price date, `quotation` comes from a written quotation",
+        "that the notes name, and `unverified` was not checked by anybody.",
+        "",
+        "| File | Lines | Bought | Made | Unverified | "
+        + " | ".join(f"Total {c}" for c in currencies)
+        + " |",
+        "|---|---:|---:|---:|---:|" + "---:|" * len(currencies),
+        *rows,
+        f"| **All files of this unit** | {count} | "
+        f"{sum(b for _, b, _, _, _ in per_file)} | {sum(m for _, _, m, _, _ in per_file)} | "
+        f"{len(unverified)} | "
+        + " | ".join(f"**{grand[c]:.2f}**" for c in currencies)
+        + " |",
+        "",
+        "## Lines by status",
+        "",
+        "| Status | Lines |",
+        "|---|---:|",
+        *(f"| {status} | {by_status[status]} |" for status in STATUSES),
+        "",
+        f"## Unverified lines ({len(unverified)})",
+        "",
+    ]
+    if unverified:
+        lines += [
+            "Nobody has checked the part number or the price of these lines. Each one has to",
+            "be verified before it is ordered, and the totals above include it as it stands.",
+            "",
+            "| File | Line | Part | Manufacturer | MPN | Qty | Unit price | Price date |",
+            "|---|---:|---|---|---|---:|---:|---|",
+            *unverified,
+        ]
+    else:
+        lines.append("No line of this unit is unverified.")
+    lines.append("")
+    return UnitSummary(
+        text="\n".join(lines),
+        lines=count,
+        unverified=len(unverified),
+        totals=_money(grand, currencies),
+    )
+
+
+def write_summaries(root: Path) -> list[Path]:
+    """Write ``bom/<unit>/SUMMARY.md`` for every unit that has a parts list."""
+    rules = load_rules(root)
+    if rules is None:
+        raise CheckFailed(f"{RULES_PATH} does not exist: there are no units to summarise")
+    texts = {
+        unit: unit_summary(root, unit, rules).text
+        for unit in sorted(rules.units)
+        if unit_files(root, unit, rules)
+    }
+    written = []
+    for unit, text in texts.items():
+        path = root / unit_summary_path(unit)
+        path.write_text(text, encoding="utf-8", newline="\n")
+        written.append(path)
+    return written
+
+
+# --------------------------------------------------------------------------- #
 # cases
 # --------------------------------------------------------------------------- #
 
 
+def _rules(ctx: Context) -> Rules | None:
+    return ctx.memo("bom-rules", lambda: load_rules(ctx.root))
+
+
+def check_rules(ctx: Context) -> CaseResult:
+    rules, problems = read_rules(ctx.root)
+    if (ctx.root / SUMMARY_PATH).is_file():
+        problems.append(
+            f"{SUMMARY_PATH}: delete it. The parts lists are summarised per unit "
+            "(bom/<unit>/SUMMARY.md); a total over the units is written by the release "
+            "package and by nobody before"
+        )
+    if problems:
+        raise CheckFailed(
+            f"{RULES_PATH}: {len(problems)} problem(s):\n" + "\n".join(f"    {p}" for p in problems),
+            data=problems,
+        )
+
+    def count(number: int, one: str, many: str) -> str:
+        return f"{number} {one if number == 1 else many}"
+
+    return CaseResult(
+        f"{count(len(rules.units), 'unit', 'units')}, {len(STATUSES)} statuses, "
+        f"{count(len(rules.currencies), 'currency', 'currencies')}, "
+        f"{count(len(rules.forbidden), 'rule', 'rules')} for what must not be on a parts list; "
+        f"{count(rules.numbers, 'number', 'numbers')} and "
+        f"{count(rules.designations, 'designation', 'designations')} "
+        "tied to the design basis, 0 differ"
+    )
+
+
+def check_unit_summary(ctx: Context, unit: str) -> CaseResult:
+    rules = _rules(ctx)
+    name = unit_summary_path(unit)
+    path = ctx.root / name
+    if not unit_files(ctx.root, unit, rules):
+        raise CheckFailed(
+            f"{name}: the unit has no parts list, so there is nothing to summarise: delete it"
+        )
+    wanted = unit_summary(ctx.root, unit, rules)
+    if not path.is_file():
+        raise CheckFailed(
+            f"{name} does not exist: the totals and the unverified lines of the unit are "
+            "recorded nowhere (write it with: python -m hwcheck bom --write-summary)"
+        )
+    if path.read_bytes() != wanted.text.encode("utf-8"):
+        raise CheckFailed(
+            f"{name} does not match the parts lists as they are now "
+            "(regenerate it with: python -m hwcheck bom --write-summary)"
+        )
+    return CaseResult(
+        f"{name} matches: {wanted.lines} lines, {wanted.unverified} unverified, {wanted.totals}"
+    )
+
+
 def check_lint(ctx: Context, path: Path) -> CaseResult:
+    rules = _rules(ctx)
+    if rules is not None:
+        return _check_lint_rules(ctx, path, rules)
     found = lint(path)
     if found:
-        shown = [
-            f"    line {f['line']}"
-            + (f", {f['column']}" if f["column"] else "")
-            + f": {f['message']}"
-            for f in found[:25]
-        ]
-        if len(found) > 25:
-            shown.append(f"    ... and {len(found) - 25} more")
-        raise CheckFailed(f"{len(found)} lint finding(s):\n" + "\n".join(shown), data=found)
+        _raise_findings(found)
     bom = read(path)
     return CaseResult(f"{len(bom.lines)} lines, extended total {total(path):.2f}")
+
+
+def _raise_findings(found: list[dict]) -> None:
+    shown = [
+        f"    line {f['line']}" + (f", {f['column']}" if f["column"] else "") + f": {f['message']}"
+        for f in found[:25]
+    ]
+    if len(found) > 25:
+        shown.append(f"    ... and {len(found) - 25} more")
+    raise CheckFailed(f"{len(found)} lint finding(s):\n" + "\n".join(shown), data=found)
+
+
+def _check_lint_rules(ctx: Context, path: Path, rules: Rules) -> CaseResult:
+    found = lint(path, rules, unit_of(ctx.root, path, rules))
+    if found:
+        _raise_findings(found)
+    lines = read(path).lines
+    totals: dict[str, Decimal] = {}
+    statuses: collections.Counter[str] = collections.Counter()
+    for line in lines:
+        currency = line.cells["Currency"].strip()
+        totals[currency] = totals.get(currency, Decimal(0)) + line.quantity() * line.unit_price()
+        statuses[line.cells["Status"].strip()] += 1
+    bought = sum(line.bought for line in lines)
+    return CaseResult(
+        f"{len(lines)} lines ({bought} bought, {len(lines) - bought} made): "
+        + ", ".join(f"{statuses[s]} {s}" for s in STATUSES)
+        + "; extended total "
+        + _money(totals, [c for c in rules.currencies if c in totals])
+    )
 
 
 def check_totals(ctx: Context) -> CaseResult:
@@ -359,13 +887,38 @@ def check_inventory(ctx: Context) -> CaseResult:
     return CaseResult(f"{len(found)} parts lists", data={"files": found})
 
 
+def _summary_units(root: Path) -> list[str]:
+    """The folders under ``bom/`` that hold a parts list or a summary."""
+    folder = root / "bom"
+    found = {path.relative_to(folder).parts[0] for path in files(root) if path.parent != folder}
+    found |= {path.parent.name for path in iter_files(root, "bom/*/SUMMARY.md")}
+    return sorted(found)
+
+
 def collect(root: Path) -> list[Case]:
     cases = [Case(AREA, "bom::inventory", check_inventory)]
+    under_rules = has_rules(root)
+    if under_rules:
+        cases.append(Case(AREA, "bom::rules", check_rules))
     for path in files(root):
         cases.append(
             Case(AREA, f"{rel(root, path)}::lint", functools.partial(check_lint, path=path))
         )
-    cases.append(Case(AREA, "bom::totals", check_totals))
+    if under_rules:
+        # One summary per unit; no total over the units (see check_rules). With
+        # rules that cannot be read, every folder gets its case, which says so.
+        rules, _ = read_rules(root)
+        for unit in _summary_units(root):
+            if rules is None or unit in rules.units:
+                cases.append(
+                    Case(
+                        AREA,
+                        f"bom/{unit}::summary",
+                        functools.partial(check_unit_summary, unit=unit),
+                    )
+                )
+    else:
+        cases.append(Case(AREA, "bom::totals", check_totals))
     for model in cad.models(root):
         try:
             expectations.load(model)
