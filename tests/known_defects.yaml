@@ -35,6 +35,12 @@ defects:
         match: "does not import hwcheck.spec"
       - id: "cad/probe-housing/generate_probe_housing.py::spec-source"
         match: "does not import hwcheck.spec"
+      - id: "pcb/rf-coil/generate_schematic.py::spec-source"
+        match: "does not import hwcheck.spec"
+      - id: "pcb/shimming-controller/generate_schematic.py::spec-source"
+        match: "does not import hwcheck.spec"
+      - id: "pcb/signal-chain/generate_schematic.py::spec-source"
+        match: "does not import hwcheck.spec"
 
   - audit: "Halbach jig cannot be assembled and cannot hold standard bars in the Halbach orientation"
     source: hw-mech
@@ -71,3 +77,19 @@ defects:
         match: "expected 0 enclosed voids, found 2"
       - id: "cad/gradient-coils/planar_gradients.scad::fits_within_mm"
         match: '164\.00 x 116\.00 x 4\.00 mm does not fit within 86\.00 x 74\.00 x 47\.00 mm'
+
+  - audit: "All three SKiDL generators fail before emitting a netlist, and what they describe is a block diagram"
+    source: hw-electronics
+    cases:
+      - id: "pcb/rf-coil/generate_schematic.py::netlist"
+        match: "ValueError: Can't make a part without a library & part name or a part definition"
+      - id: "pcb/rf-coil/generate_schematic.py::footprints"
+        match: "ValueError: Can't make a part without a library & part name or a part definition"
+      - id: "pcb/shimming-controller/generate_schematic.py::netlist"
+        match: "ValueError: Can't make a part without a library & part name or a part definition"
+      - id: "pcb/shimming-controller/generate_schematic.py::footprints"
+        match: "ValueError: Can't make a part without a library & part name or a part definition"
+      - id: "pcb/signal-chain/generate_schematic.py::netlist"
+        match: "ValueError: Can't make a part without a library & part name or a part definition"
+      - id: "pcb/signal-chain/generate_schematic.py::footprints"
+        match: "ValueError: Can't make a part without a library & part name or a part definition"
