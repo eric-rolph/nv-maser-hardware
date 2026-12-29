@@ -180,7 +180,7 @@ Name it `cad/<part>/generate_<something>.py`. It is found by that name. The gate
 - Accept `--out-dir <folder>` and write there; default to the generator's own folder. A generator whose source mentions `--out-dir` is run in place and told to write into a scratch folder, which is also its current directory. Any other generator is copied to a scratch folder with its neighbours and run there.
 - Find files that the generator reads through `Path(__file__)`, not through the current directory.
 - Write text with `encoding="utf-8", newline="\n"`. For CSV, open the file with `newline=""` and pass `lineterminator="\n"` to `csv.writer`.
-- Take dimensions from the design basis: `from hwcheck import spec`, then `spec.load().value("some.dotted.key")`.
+- Take dimensions from the design basis: `from hwcheck import spec`, then `spec.load().value("plate_cube_edge_m")`. The design basis is in SI units, so a length is in metres; drawings and expectation files here are in millimetres.
 - Commit the outputs. After any change, regenerate and commit them together.
 
 A generator that needs no number from the design basis says so in a comment, with the reason: `# hwcheck: no-spec -- <reason>`.
@@ -288,10 +288,15 @@ python -m hwcheck bom --write-summary
 
 ### The design basis
 
-> [!IMPORTANT]
-> **Today `spec/design_basis.yaml` is a placeholder.** The twin had not written its design basis when the harness was built. The placeholder holds no design number, so a generator that asks it for one gets a `KeyError`, and `spec::design-basis` is an expected failure until the real file is vendored.
+`spec/design_basis.yaml` is a copy of the file the twin exports to `docs/design-basis/design_basis.yaml`. [spec/SOURCE.json](../spec/SOURCE.json) says which twin commit it was copied from, and when. The header of the file explains its conventions: the keys are flat, the last part of a key names the SI unit, and nothing in it has been built or measured.
 
-`spec/design_basis.yaml` is a copy of the file the twin exports to `docs/design-basis/design_basis.yaml`. Never edit the copy. Replace it:
+```python
+from hwcheck import spec
+
+cube_edge_mm = spec.load().value("plate_cube_edge_m") * 1000.0  # the basis is in metres
+```
+
+Never edit the copy. When the twin changes its file, replace the copy:
 
 ```bash
 python -m hwcheck spec vendor --from <twin>/docs/design-basis/design_basis.yaml \
@@ -333,9 +338,11 @@ Findings of the 2026-12-28 audit that are visible as expected failures:
 | BOM lines contradict the drawings and the electrical ranges, and the largest assemblies have no BOM (hw-mech) | `::bom` of `cavity_1470mhz_tio2.scad`, `planar_gradients.scad`, `marble_3block_jig.scad`, `probe_housing.scad` |
 | All three SKiDL generators fail before emitting a netlist, and what they describe is a block diagram (hw-electronics) | `::netlist`, `::footprints` and `::bom` of the three schematic generators |
 | Firmware does not build as committed and is configured for a different board than the BOM (hw-electronics) | `firmware/shimming-controller::build:stm32h743vit6`, `::size:stm32h743vit6` |
-| The twin's canonical config is the superseded placeholder device; the real design lives in script-only dataclasses and nothing exports it to the hardware repo (cross-repo) | `spec::design-basis`: the vendored file is still a placeholder |
 
-The same audit found that no total of the parts lists was recorded anywhere. That one is fixed: `bom::totals` and [bom/SUMMARY.md](../bom/SUMMARY.md).
+Two findings of that audit are answered here and need no entry:
+
+- **No total of the parts lists was recorded anywhere** (part of the BOM finding above). `bom::totals` and [bom/SUMMARY.md](../bom/SUMMARY.md) record it.
+- **Nothing exported the real design to this repository** (cross-repo: "The twin's canonical config is the superseded placeholder device; the real design lives in script-only dataclasses and nothing exports it to the hardware repo"). The twin now writes its design basis, and `spec/` holds a copy with its hash, checked by the three `spec` cases. That no generator reads it yet is the `::spec-source` failure in the first row.
 
 The gate **cannot** see the other findings of the three hardware-related audit areas. They concern whether the physics and the design are right, not whether the files are consistent, and they need a simulation, a datasheet or a judgement:
 

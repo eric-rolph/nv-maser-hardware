@@ -11,7 +11,7 @@
 | **`README.md`** | Full spec table & subsystem breakdown | Start here |
 | **`docs/VERIFICATION.md`** | The checks, what they prove, how to add a part | Before changing or adding any design file |
 | **nv-maser-twin `README.md`** | Digital twin, physics models, ML controller | Understanding simulation-derived specs |
-| **`spec/design_basis.yaml`** | Design numbers, vendored from the twin's design basis (a placeholder until the twin exports it) | Matching hardware to sim |
+| **`spec/design_basis.yaml`** | Design numbers in SI units, vendored from the twin's design basis (`spec/SOURCE.json` names the twin commit) | Matching hardware to sim |
 | **`docs/research/`** | Literature notes, supplier comparisons | Component selection |
 | **`docs/plans/`** | Build phase plans | Before starting any fabrication |
 

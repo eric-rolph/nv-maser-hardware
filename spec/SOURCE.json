@@ -1,6 +1,6 @@
 {
-  "commit": "uncommitted",
+  "commit": "8bfefb88beccc791332c408c37b36fdf3bd75fe0",
   "date": "2026-12-29",
-  "sha256": "2cf657c23e203714973f92c154bcef90773f137c63a6ee836e29b86ded333a35",
-  "source": "placeholder written with the verification harness; the twin had not yet exported docs/design-basis/design_basis.yaml"
+  "sha256": "537b3af19fe9f132fa8f5f7cf0e7946ca3c20aeb97ce30dce4d09e4a83a5482e",
+  "source": "nv-maser-twin: docs/design-basis/design_basis.yaml"
 }
