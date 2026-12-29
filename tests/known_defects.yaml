@@ -41,6 +41,8 @@ defects:
         match: "does not import hwcheck.spec"
       - id: "pcb/signal-chain/generate_schematic.py::spec-source"
         match: "does not import hwcheck.spec"
+      - id: "firmware/shimming-controller::native-tests"
+        match: "no host unit tests"
 
   - audit: "Halbach jig cannot be assembled and cannot hold standard bars in the Halbach orientation"
     source: hw-mech
@@ -93,3 +95,11 @@ defects:
         match: "ValueError: Can't make a part without a library & part name or a part definition"
       - id: "pcb/signal-chain/generate_schematic.py::footprints"
         match: "ValueError: Can't make a part without a library & part name or a part definition"
+
+  - audit: "Firmware does not build as committed and is configured for a different board than the BOM"
+    source: hw-electronics
+    cases:
+      - id: "firmware/shimming-controller::build:stm32h743vit6"
+        match: "UnknownPackageError: Could not find the package with 'sparkfun/SparkFun MLX90393 Magnetometer"
+      - id: "firmware/shimming-controller::size:stm32h743vit6"
+        match: "UnknownPackageError: Could not find the package with 'sparkfun/SparkFun MLX90393 Magnetometer"
