@@ -18,28 +18,39 @@ dependencies = [
     "PyYAML>=6.0.1",
     # STL loading, vertex welding and face adjacency
     "trimesh>=4.0",
+    # shared volume and smallest distance of two placed solids (the assembly
+    # cases); 3.0 is the first version with min_gap and 64-bit meshes
+    "manifold3d>=3.0",
 ]
 
 [project.optional-dependencies]
-# For a pcb/**/generate_schematic.py that writes its netlist with SKiDL
-# (schematic as code). No board generator exists at present: the generators
-# of the retired concept were removed, and the package that draws the first
-# board decides whether it keeps this dependency. 2.2 is the oldest SKiDL the
-# removed generators ran on.
-pcb = ["skidl>=2.2"]
-# Everything the pytest gate needs. OpenSCAD, KiCad and PlatformIO are
-# external programs and are not installed from here: see docs/VERIFICATION.md.
+# The solid-modelling kernel of the machined parts: their generators build
+# the solid with it and write the STEP file, and the case ::step reads that
+# file back. About 0.5 GB installed. Without it those generators and cases
+# are reported as blocked (a failure under --require-tools), never as passed.
+# 0.15 is the version the route was developed with; it is the first that
+# takes a fixed time stamp for the header of a STEP file.
+cad = ["build123d>=0.15"]
+# Everything the pytest gate needs. OpenSCAD, KiCad (with its ngspice library)
+# and PlatformIO are external programs and are not installed from here: see
+# docs/VERIFICATION.md.
 dev = [
     "pytest>=8.0",
-    "skidl>=2.2",
+    "build123d>=0.15",
 ]
 
 [project.scripts]
 hwcheck = "hwcheck.cli:main"
 
 [tool.setuptools]
-package-dir = { "" = "tools" }
-packages = ["hwcheck"]
+# hwcheck is the gate. cadlib and pcblib are the libraries that the design
+# generators share; they live with the designs, in cad/_lib and pcb/_lib.
+packages = ["hwcheck", "cadlib", "pcblib"]
+
+[tool.setuptools.package-dir]
+hwcheck = "tools/hwcheck"
+cadlib = "cad/_lib"
+pcblib = "pcb/_lib"
 
 [tool.hwcheck]
 # Rule files this repository cannot do without. The case of each exists

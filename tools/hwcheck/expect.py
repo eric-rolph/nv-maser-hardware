@@ -9,6 +9,11 @@ docs/VERIFICATION.md. Lengths are millimetres.
 tolerance the drawing asks of that process. Both are required, and the rules
 of the process (:mod:`hwcheck.rules`) are applied to them, to the declared
 smallest wall and feature and to every wall line.
+
+``critical`` lists the dimensions that the drawing of the part must show with
+a tolerance of their own, a datum and the way they are inspected
+(:mod:`hwcheck.drawing`). No tolerance band may be narrower than the process
+holds.
 """
 
 from __future__ import annotations
@@ -37,6 +42,7 @@ _TOP_KEYS = {
     "outputs",
     "render_tolerance_mm",
     "render_timeout_s",
+    "critical",
     "expect",
     "bom",
     "notes",
@@ -79,6 +85,24 @@ class FitsWithin:
 
 
 @dataclasses.dataclass(frozen=True)
+class Critical:
+    """A dimension that the drawing shows with its own tolerance.
+
+    The limits are deviations from the nominal size: ``lower_mm`` is zero or
+    negative for a symmetric or a minus tolerance, and both are positive for
+    a fit that lies wholly above the nominal size.
+    """
+
+    id: str
+    what: str
+    nominal_mm: float
+    lower_mm: float
+    upper_mm: float
+    datum: str
+    method: str
+
+
+@dataclasses.dataclass(frozen=True)
 class BomLink:
     file: str
     mpn: str
@@ -112,6 +136,8 @@ class Expectation:
     walls: tuple[Wall, ...]
     # None: no 'bom' key at all. A string: the reason the model is waived.
     bom: tuple[BomLink, ...] | str | None
+    # The dimensions the drawing must show with a tolerance of their own.
+    critical: tuple[Critical, ...] = ()
 
     def declared_checks(self) -> list[str]:
         """The names of the mesh checks this file asks for, in a fixed order."""
@@ -186,6 +212,81 @@ def _segments(kind: str, raw: Any, extra_key: str, problems: list[str]) -> list[
             continue
         items.append(
             {"id": ident, "start": start, "end": end, "why": why.strip(), extra_key: float(extra)}
+        )
+    return items
+
+
+def _critical(raw: Any, process: str | None, problems: list[str]) -> list[Critical]:
+    """Validate the list of critical dimensions."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        problems.append("'critical' must be a list of dimensions")
+        return []
+    rule = rules.PROCESSES[process] if process is not None else None
+    items: list[Critical] = []
+    seen: set[str] = set()
+    for index, entry in enumerate(raw):
+        where = f"critical[{index}]"
+        if not isinstance(entry, dict):
+            problems.append(f"{where} must be a mapping")
+            continue
+        ident = entry.get("id")
+        if not isinstance(ident, str) or not _ID_PATTERN.match(ident):
+            problems.append(f"{where}.id must be lower-case letters, digits and hyphens")
+            continue
+        where = f"{where} ({ident})"
+        if ident in seen:
+            problems.append(f"{where}: the id is used twice")
+            continue
+        seen.add(ident)
+        unknown = set(entry) - {"id", "what", "nominal_mm", "tolerance_mm", "datum", "method"}
+        if unknown:
+            problems.append(f"{where}: unknown keys {sorted(unknown)}")
+            continue
+        texts = {key: entry.get(key) for key in ("what", "datum", "method")}
+        if not all(isinstance(value, str) and value.strip() for value in texts.values()):
+            problems.append(
+                f"{where} needs 'what' (what is measured), 'datum' (the face or axis it is "
+                "measured from) and 'method' (how it is inspected)"
+            )
+            continue
+        nominal = entry.get("nominal_mm")
+        if not _number(nominal) or nominal <= 0:
+            problems.append(f"{where}.nominal_mm must be a positive number of millimetres")
+            continue
+        tolerance = entry.get("tolerance_mm")
+        if _number(tolerance) and tolerance > 0:
+            lower, upper = -float(tolerance), float(tolerance)
+        elif (
+            isinstance(tolerance, list)
+            and len(tolerance) == 2
+            and all(_number(value) for value in tolerance)
+            and tolerance[0] < tolerance[1]
+        ):
+            lower, upper = float(tolerance[0]), float(tolerance[1])
+        else:
+            problems.append(
+                f"{where}.tolerance_mm must be a positive number (plus and minus) or "
+                "[lower, upper] deviations with lower < upper"
+            )
+            continue
+        if rule is not None and rule.made and (upper - lower) / 2.0 < rule.tolerance.value_mm - 1e-12:
+            problems.append(
+                f"{where}: a tolerance band of {upper - lower:g} mm is narrower than {process} "
+                f"holds (+-{rule.tolerance.value_mm:g} mm): {rule.tolerance.source}"
+            )
+            continue
+        items.append(
+            Critical(
+                id=ident,
+                what=texts["what"].strip(),
+                nominal_mm=float(nominal),
+                lower_mm=lower,
+                upper_mm=upper,
+                datum=texts["datum"].strip(),
+                method=texts["method"].strip(),
+            )
         )
     return items
 
@@ -315,6 +416,8 @@ def parse(text: str) -> Expectation:
             )
         )
 
+    critical = _critical(doc.get("critical"), process, problems)
+
     bom: tuple[BomLink, ...] | str | None = None
     if "bom" in doc:
         raw = doc["bom"]
@@ -375,6 +478,7 @@ def parse(text: str) -> Expectation:
         ),
         walls=tuple(Wall(w["id"], w["start"], w["end"], w["min_mm"], w["why"]) for w in walls),
         bom=bom,
+        critical=tuple(critical),
     )
 
 

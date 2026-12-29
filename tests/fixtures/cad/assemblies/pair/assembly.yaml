@@ -1,0 +1,15 @@
+# Fixture of the harness, not an assembly of the device: the milled plate
+# lies half a millimetre above the printed block.
+what: the plate over the block (fixture of the harness)
+parts:
+  - id: block
+    model: cad/block/block.scad
+  - id: plate
+    model: cad/plate/plate.step
+    at: [-5.0, -2.0, 10.5]
+interference: all
+clearances:
+  - id: plate-over-block
+    between: [block, plate]
+    min_mm: 0.4
+    why: the plate must not rest on the block

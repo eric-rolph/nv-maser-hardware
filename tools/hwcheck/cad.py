@@ -37,8 +37,24 @@ one case per expectation
     Only for a model that declares outputs or whose process needs one to be
     finished (a drawing or an exchange file for a machined part): the files
     lie beside the model and are of their kind (a STEP file begins as one, a
-    PDF is a PDF). Whether a drawing shows the model as it is now is not
-    checked: nothing here can read a drawing.
+    PDF is a PDF). What the file shows is the business of the two cases below.
+``drawing``
+    Every made part: its dimensioned drawing is written by its generator and
+    shows the title block, the critical dimensions and the inspection table
+    of the expectation file (:mod:`hwcheck.drawing`).
+``step``
+    Every machined part: its STEP file is one solid, the one that the
+    generator makes now (:mod:`hwcheck.brep`).
+
+A machined part has no ``.scad`` file. It is modelled with the solid kernel
+and found by its expectation file; its cases are named after its STEP file,
+and its mesh is the one its generator writes.
+
+For every ``cad/assemblies/<name>/assembly.yaml``: ``interference`` and one
+``clearance:<id>`` per declared clearance; for every ``cad/**/*.stack.yaml``:
+one ``stack:<id>`` per declared stack (:mod:`hwcheck.assembly`).
+
+The models are rendered once per run, several at a time (at most four).
 
 Not measured: ``min_wall_mm`` and ``min_feature_mm`` are what the designer
 declares. They are held to the rule of the process, and the render is
@@ -48,6 +64,7 @@ not found.
 
 from __future__ import annotations
 
+import concurrent.futures
 import dataclasses
 import difflib
 import functools
@@ -57,22 +74,52 @@ from pathlib import Path
 
 import numpy as np
 
+from . import assembly, brep, drawing, folderconfig, gen, mesh, rules
 from . import expect as expectations
-from . import folderconfig, gen, mesh, rules
-from .core import Case, CaseResult, CheckFailed, Context, child_env, iter_files, rel, run_process
+from .core import (
+    Case,
+    CaseResult,
+    CheckFailed,
+    Context,
+    ToolMissing,
+    child_env,
+    iter_files,
+    rel,
+    run_process,
+)
 
 AREA = "cad"
 GENERATOR_GLOB = "cad/**/generate_*.py"
 MODEL_GLOB = "cad/**/*.scad"
+EXPECTATION_GLOB = "cad/**/*" + expectations.SUFFIX
 OUTPUT_SUFFIXES = (".scad", ".csv")
+# Outputs of the solid kernel. Their bytes carry a time stamp and may differ
+# in the last digit between two systems, so ::content does not compare them:
+# ::step compares the solid of the committed STEP file with the model as it
+# is generated now, and the mesh is not committed at all.
+SOLID_SUFFIXES = (*brep.STEP_SUFFIXES, brep.MESH_SUFFIX)
 
 
 def generators(root: Path) -> list[Path]:
     return iter_files(root, GENERATOR_GLOB)
 
 
-def models(root: Path) -> list[Path]:
+def scad_models(root: Path) -> list[Path]:
     return iter_files(root, MODEL_GLOB)
+
+
+def models(root: Path) -> list[Path]:
+    """Every model: the ``.scad`` files, and the parts of the kernel route.
+
+    A part of the kernel route has an expectation file and no ``.scad`` file
+    beside it; it is named after its STEP file, whether or not that exists.
+    """
+    found = scad_models(root)
+    for path in iter_files(root, EXPECTATION_GLOB):
+        stem = path.name[: -len(expectations.SUFFIX)]
+        if not (path.parent / (stem + ".scad")).is_file():
+            found.append(path.parent / (stem + brep.STEP_SUFFIXES[0]))
+    return sorted(found, key=lambda p: p.relative_to(root).as_posix())
 
 
 def drawings(root: Path) -> list[Path]:
@@ -101,12 +148,14 @@ def _short_diff(committed: bytes, regenerated: bytes, limit: int = 12) -> str:
 
 def _regenerated(ctx: Context, script: Path) -> tuple[gen.GeneratorRun, list[gen.WrittenFile]]:
     """Run the generator; return the files it wrote that have to be compared."""
+    brep.require_kernel(ctx, script)
     run = gen.run_generator(ctx, script)
     run.require_success(ctx)
     outputs = [
         written
         for name, written in sorted(run.files.items())
-        if (script.parent / name).is_file() or name.lower().endswith(OUTPUT_SUFFIXES)
+        if ((script.parent / name).is_file() or name.lower().endswith(OUTPUT_SUFFIXES))
+        and not name.lower().endswith(SOLID_SUFFIXES)
     ]
     if not outputs:
         raise CheckFailed("the generator wrote no .scad or .csv file and no file that is committed")
@@ -209,6 +258,7 @@ def check_generated_files(ctx: Context) -> CaseResult:
     written: dict[Path, Path] = {}
     problems = []
     for script in generators(ctx.root):
+        brep.require_kernel(ctx, script)
         run = gen.run_generator(ctx, script)
         if run.proc.timed_out or run.proc.returncode != 0:
             problems.append(
@@ -280,8 +330,49 @@ def _timeout_for(model: Path) -> float:
 
 
 def render(ctx: Context, model: Path) -> RenderResult:
-    """Render ``model`` to a binary STL (once per context)."""
+    """The mesh of ``model`` as a binary STL (once per context).
+
+    A ``.scad`` model is rendered by OpenSCAD. A model of the kernel route
+    has its mesh from its generator. The first call renders every ``.scad``
+    model of the repository, several at a time.
+    """
+    if brep.is_model(model):
+        return ctx.memo(("render", model), lambda: _generated(ctx, model))
+    if getattr(ctx, "render_ahead", True) and not getattr(ctx, "_rendered_ahead", False):
+        ctx._rendered_ahead = True
+        render_all(ctx, [m for m in scad_models(ctx.root) if m != model], also=model)
     return ctx.memo(("render", model), lambda: _render(ctx, model))
+
+
+def render_all(ctx: Context, wanted: list[Path], also: Path | None = None) -> float:
+    """Render the models with up to ``ctx.jobs`` OpenSCAD processes at a time.
+
+    The results are remembered in the context, failures included, so the
+    cases that follow find them there. Returns the seconds it took.
+    """
+    import time
+
+    todo = [*wanted, *([also] if also is not None else [])]
+    start = time.monotonic()
+    if not ctx.tools.available("openscad") or len(todo) < 2:
+        return 0.0
+
+    def one(model: Path) -> None:
+        try:
+            ctx.memo(("render", model), lambda: _render(ctx, model))
+        except (CheckFailed, ToolMissing):
+            pass  # remembered: the case of the model reports it
+
+    ctx.workdir  # created here, not by two threads at once
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(4, ctx.jobs))) as pool:
+        list(pool.map(one, todo))
+    return time.monotonic() - start
+
+
+def _generated(ctx: Context, model: Path) -> RenderResult:
+    """The mesh that the generator of a part of the kernel route writes."""
+    stl, seconds = brep.generated_mesh(ctx, model)
+    return RenderResult(stl=stl, seconds=seconds, messages=[])
 
 
 def _render(ctx: Context, model: Path) -> RenderResult:
@@ -420,11 +511,12 @@ def check_render(ctx: Context, model: Path) -> CaseResult:
     if result.messages:
         raise CheckFailed("OpenSCAD reported:\n" + "\n".join("    " + m for m in result.messages))
     _, report = analysis(ctx, model)
-    return CaseResult(
-        f"rendered in {result.seconds:.1f} s by {ctx.tools.version('openscad')}: "
-        f"{report.faces} faces",
-        data=report.summary(),
+    by = (
+        f"written by its generator in {result.seconds:.1f} s with {ctx.tools.version(brep.KERNEL)}"
+        if brep.is_model(model)
+        else f"rendered in {result.seconds:.1f} s by {ctx.tools.version('openscad')}"
     )
+    return CaseResult(f"{by}: {report.faces} faces", data=report.summary())
 
 
 def _mm(values) -> str:
@@ -570,11 +662,15 @@ def check_mesh(ctx: Context, model: Path, name: str) -> CaseResult:
 
 def check_inventory(ctx: Context) -> CaseResult:
     found_generators, found_models = generators(ctx.root), models(ctx.root)
+    found_assemblies, found_stacks = assembly.assemblies(ctx.root), assembly.stack_files(ctx.root)
     return CaseResult(
-        f"{len(found_generators)} generators, {len(found_models)} models",
+        f"{len(found_generators)} generators, {len(found_models)} models, "
+        f"{len(found_assemblies)} assemblies, {len(found_stacks)} stack files",
         data={
             "generators": [ctx.rel(p) for p in found_generators],
             "models": [ctx.rel(p) for p in found_models],
+            "assemblies": [ctx.rel(p) for p in found_assemblies],
+            "stacks": [ctx.rel(p) for p in found_stacks],
         },
     )
 
@@ -627,4 +723,11 @@ def collect(root: Path) -> list[Case]:
             cases.append(
                 Case(AREA, f"{ident}::outputs", functools.partial(check_outputs, model=model))
             )
+        if drawing.needed(declared):
+            cases.append(
+                Case(AREA, f"{ident}::drawing", functools.partial(drawing.check, model=model))
+            )
+        if brep.needed(model, declared):
+            cases.append(Case(AREA, f"{ident}::step", functools.partial(brep.check, model=model)))
+    cases.extend(assembly.collect(root))
     return cases

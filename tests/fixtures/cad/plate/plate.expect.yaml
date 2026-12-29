@@ -1,0 +1,42 @@
+# Fixture of the harness, not a part of the device. Sizes are made up.
+material: PEEK
+density_g_cm3: 1.30
+process: cnc-plastic
+tolerance_mm: 0.1
+min_wall_mm: 6.0
+min_feature_mm: 8.0
+outputs: [drawing, step]
+critical:
+  - id: length
+    what: length over the two end faces
+    nominal_mm: 40.0
+    tolerance_mm: 0.05
+    datum: A
+    method: caliper
+  - id: bore
+    what: bore for the dowel, never under size
+    nominal_mm: 8.0
+    tolerance_mm: [0.0, 0.04]
+    datum: A
+    method: pin gauge
+  - id: thickness
+    what: thickness over the two large faces
+    nominal_mm: 6.0
+    tolerance_mm: 0.05
+    datum: B
+    method: micrometer
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [40.0, 24.0, 6.0]
+  mass_g: [7.0, 7.2]
+  volume_cm3: [5.45, 5.47]
+  clear_paths:
+    - id: bore
+      from: [20.0, 12.0, -2.0]
+      to: [20.0, 12.0, 8.0]
+      radius_mm: 3.9
+      why: the dowel must pass through the bore
+bom:
+  waived: fixture of the harness

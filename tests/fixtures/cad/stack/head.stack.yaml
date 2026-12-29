@@ -1,0 +1,12 @@
+# Fixture of the harness. It has the form of a stack of the head: the
+# thicknesses are read from the design basis by key, so the file holds no
+# number of the device. Whether such a stack closes is for the package that
+# draws the head; here only the reading and the sum are tested.
+stacks:
+  - id: skin-to-wire-centre
+    what: from the skin side of the cover to the centre of the coil wire
+    total: {basis: coil_wire_centre_to_skin_m}
+    tolerance_mm: 0.05
+    layers:
+      - {id: cover, basis: head_cover_thickness_m}
+      - {id: wire-to-its-centre, basis: coil_wire_diameter_m, factor: 0.5}

@@ -48,7 +48,9 @@ def context():
     opened: list[Context] = []
 
     def make(root: Path, *, require_tools: bool = False, **commands) -> Context:
-        overrides: dict[str, list[str] | None] = {"openscad": None, "kicad-cli": None, "pio": None}
+        overrides: dict[str, list[str] | None] = dict.fromkeys(
+            ("openscad", "kicad-cli", "pio", "ngspice", "build123d")
+        )
         for key, command in commands.items():
             overrides[key.replace("_", "-")] = command
         ctx = Context(root, require_tools=require_tools, tools=ToolLocator(overrides), jobs=2)
@@ -110,3 +112,48 @@ def real_tool(request):
             pytest.skip(str(exc))
 
     return get
+
+
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+REPO = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture
+def with_basis(tmp_path):
+    """``with_basis(root, {"x_m": 0.001})`` vendors a small made-up design basis into ``root``."""
+    from hwcheck import spec
+
+    def make(root: Path, values: dict | None = None, basis_id: str = "DB-FIXTURE") -> Path:
+        source = tmp_path / "twin-basis" / "design_basis.yaml"
+        lines = [f'basis_id: "{basis_id}"'] + [f"{key}: {value!r}" for key, value in (values or {}).items()]
+        write(source, "\n".join(lines) + "\n")
+        spec.vendor(source, commit="uncommitted", date="2026-12-29", root=root)
+        return root
+
+    return make
+
+
+@pytest.fixture
+def copy_fixture():
+    """``copy_fixture(root, "cad/plate", "cad/plate")`` copies a fixture folder into a scratch repository."""
+    import shutil
+
+    def make(root: Path, fixture: str, target: str) -> Path:
+        shutil.copytree(FIXTURES / fixture, root / target, dirs_exist_ok=True)
+        return root / target
+
+    return make
+
+
+@pytest.fixture
+def real_basis():
+    """``real_basis(root)`` copies the vendored design basis of this repository into ``root``."""
+    import shutil
+
+    def make(root: Path) -> Path:
+        (root / "spec").mkdir(parents=True, exist_ok=True)
+        for name in ("design_basis.yaml", "SOURCE.json"):
+            shutil.copyfile(REPO / "spec" / name, root / "spec" / name)
+        return root
+
+    return make
