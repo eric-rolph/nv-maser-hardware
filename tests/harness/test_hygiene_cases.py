@@ -178,12 +178,32 @@ def test_an_e_mail_address_is_found_and_the_report_does_not_repeat_it(make_repo,
         "lib_deps = vendor/Some Sensor Library" + AT + "^1.0.3",
         AT + "pytest.mark.parametrize",
         "git" + AT + "github.com:owner/repository.git",
+        "git" + AT + "gitlab.com:owner/repository.git",
+        "ssh://git" + AT + "codeberg.org/owner/repository.git",
         "y = a " + AT + " b.T",
+        # A matrix product written without spaces, with a method call on its right.
+        "x = K" + AT + "b.flatten()",
+        "y = W" + AT + "x.reshape(-1) + c",
     ],
 )
 def test_version_pins_decorators_and_git_remotes_are_not_addresses(make_repo, context, text):
     root = make_repo({"file.txt": text + "\n"})
     case(root, "e-mail-addresses").execute(context(root))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        f"({ADDRESS})",
+        f"mailto:{ADDRESS}",
+        f'notify("{ADDRESS}")',
+        f"write to {ADDRESS}.",
+        "le" + "git" + AT + "example.org",  # a name that ends in git is not the git user
+    ],
+)
+def test_an_address_is_found_in_prose_in_markup_and_in_code(make_repo, context, text):
+    root = make_repo({"file.txt": text + "\n"})
+    assert failing(root, context, "e-mail-addresses") == ["file.txt:1"]
 
 
 def test_gitattributes_must_pin_lf_and_mark_the_binary_types(make_repo, context):

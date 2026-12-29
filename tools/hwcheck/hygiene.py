@@ -72,11 +72,17 @@ PROFILE_PATH = re.compile(
     + _NAME
     + r")"
 )
+# A name, an at sign and a host with a top-level domain, not followed by "(":
+# K@b.flatten() is a matrix product with a method call on its right, written
+# without spaces, and no address.
 EMAIL = re.compile(
-    r"(?<![\w.+-])[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![\w-])"
+    r"(?<![\w.+-])[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![\w(-])"
 )
-# Not a person's address: the user name of every git-over-SSH remote.
-EMAIL_ALLOWED = {"git@github.com"}
+
+
+def _git_remote(address: str) -> bool:
+    """``git@host``: the user name of a git-over-SSH remote on any host, not a person."""
+    return address.lower().startswith("git@")
 
 
 def listed_files(root: Path) -> list[Path]:
@@ -256,11 +262,12 @@ def _texts(ctx: Context) -> list[TextFile]:
     return ctx.memo("hygiene-text-files", lambda: text_files(ctx.root))
 
 
-def _matches(ctx: Context, pattern: re.Pattern, allowed: set[str] = frozenset()) -> list[str]:
+def _matches(ctx: Context, pattern: re.Pattern, harmless=lambda found: False) -> list[str]:
+    """``file:line`` of every line with a match that is not ``harmless``."""
     problems = []
     for file in _texts(ctx):
         for number, line in enumerate(file.text.splitlines(), start=1):
-            if any(m.group(0).lower() not in allowed for m in pattern.finditer(line)):
+            if any(not harmless(m.group(0)) for m in pattern.finditer(line)):
                 problems.append(f"{ctx.rel(file.path)}:{number}")
     return problems
 
@@ -274,7 +281,7 @@ def check_profile_paths(ctx: Context) -> CaseResult:
 
 
 def check_email(ctx: Context) -> CaseResult:
-    problems = _matches(ctx, EMAIL, EMAIL_ALLOWED)
+    problems = _matches(ctx, EMAIL, _git_remote)
     _report(ctx, problems, "lines that hold an e-mail address")
     return CaseResult("no e-mail address")
 
