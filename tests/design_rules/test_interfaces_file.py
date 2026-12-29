@@ -108,3 +108,65 @@ def test_the_file_states_no_number_that_only_the_interface_table_holds(document)
     """What has no key in the machine-readable basis is listed as open, without its value."""
     assert any("tolerance" in line for line in document["IF-02"]["open"])
     assert any("coupling cable" in line for line in document["IF-07"]["open"])
+
+
+def limit(document, interface, ident):
+    entry = document[interface]
+    pool = list(entry["limits"])
+    for conductor in entry["conductors"]:
+        pool += conductor.get("limits", [])
+    return by_id(pool)[ident]["value"]
+
+
+def test_the_interface_numbers_fit_the_geometry_of_the_basis(document, basis):
+    """Numbers that the basis states twice, once as a key and once as a consequence, agree.
+
+    These are sums and differences of keys of the design basis, compared with
+    what an interface states in words of a requirement. A re-issued basis in
+    which they no longer agree is inconsistent in itself.
+    """
+    mm = 1000.0
+    # IF-02: the cassette is the cubes on their pitch, less the one joint that is not there.
+    along = (
+        basis["plate_cubes_along_b0_count"] * basis["plate_pitch_m"]
+        - basis["plate_joint_nominal_m"]
+    )
+    assert limit(document, "IF-02", "cassette-outline")[0] == pytest.approx(along * mm, abs=0.005)
+    assert basis["plate_pitch_m"] == pytest.approx(
+        basis["plate_cube_edge_m"] + basis["plate_joint_nominal_m"], abs=1e-9
+    )
+    # IF-07: air between the resonator module and the inner face of the shim cubes.
+    air = (
+        basis["shim_tray_radius_m"]
+        - basis["shim_cube_edge_m"] / 2
+        - basis["res_module_envelope_m"][0] / 2
+    )
+    assert limit(document, "IF-07", "air-to-shim-cubes") == pytest.approx(air * mm, abs=0.05)
+    # ... and the module, its free cylinder and the bore nest in that order.
+    assert (
+        basis["res_module_envelope_m"][0]
+        < basis["res_free_cylinder_in_magnet_min_m"]
+        < 2 * basis["shim_tray_radius_m"] - basis["shim_cube_edge_m"]
+        < basis["mag_clear_bore_m"]
+    )
+    # IF-09: the beam passes the hole of the end plate.
+    assert limit(document, "IF-09", "beam-diameter") < limit(document, "IF-09", "hole-diameter")
+    # IF-10: the lock channel can drive the coil over its range, within its power.
+    needed = basis["lock_coil_range_T"] / basis["lock_coil_T_per_A"]
+    assert needed <= limit(document, "IF-10", "lock-current")
+    assert needed**2 * basis["lock_coil_resistance_ohm"] <= 1.0  # REQ-LCK-001: 1 W or less
+    # IF-04: the hardware limit lies above the operating current, the tank rating above the model.
+    assert limit(document, "IF-04", "operating-current") < limit(
+        document, "IF-04", "hardware-limit"
+    )
+    assert max(basis["rf_tank_voltage_model_V"]) < limit(document, "IF-03", "tank-rating")
+    assert max(basis["rf_coil_peak_current_model_A"]) <= limit(document, "IF-03", "coil-current")
+    assert max(basis["rf_peak_power_model_W"]) <= limit(document, "IF-04", "transmit-peak-power")
+    # IF-01: the stack behind the skin is in order: cover, wire, shield, gradient board, magnet.
+    wire_front = basis["coil_wire_centre_to_skin_m"] - basis["coil_wire_diameter_m"] / 2
+    shield = basis["coil_wire_centre_to_skin_m"] + basis["rf_shield_behind_coil_m"]
+    assert limit(document, "IF-01", "cover") / mm <= wire_front + 1e-9
+    assert shield < basis["grad_board_behind_skin_m"] < basis["plate_face_to_skin_m"]
+    assert limit(document, "IF-02", "face-to-skin") == pytest.approx(
+        basis["plate_face_to_skin_m"] * mm, abs=0.05
+    )
