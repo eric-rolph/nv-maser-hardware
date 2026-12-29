@@ -21,10 +21,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Needed to run pcb/**/generate_schematic.py (SKiDL schematic-as-code).
-# 2.2 is the oldest SKiDL the generators run on: they use Pin.types, and with
-# 2.0 or 2.1 they stop on that name, not on the defect recorded for them in
-# tests/known_defects.yaml.
+# For a pcb/**/generate_schematic.py that writes its netlist with SKiDL
+# (schematic as code). No board generator exists at present: the generators
+# of the retired concept were removed, and the package that draws the first
+# board decides whether it keeps this dependency. 2.2 is the oldest SKiDL the
+# removed generators ran on.
 pcb = ["skidl>=2.2"]
 # Everything the pytest gate needs. OpenSCAD, KiCad and PlatformIO are
 # external programs and are not installed from here: see docs/VERIFICATION.md.

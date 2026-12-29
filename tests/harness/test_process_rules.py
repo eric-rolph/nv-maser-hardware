@@ -126,7 +126,12 @@ def test_a_file_that_states_process_and_tolerance_parses():
     assert declared.outputs == ()
     # How closely the render must match the declared sizes is a key of its own.
     assert declared.render_tolerance_mm == expectations.DEFAULT_RENDER_TOLERANCE_MM == 0.01
-    assert parse(EXPECT, ("tolerance_mm: 0.3", "tolerance_mm: 0.3\nrender_tolerance_mm: 0.05")).render_tolerance_mm == 0.05
+    assert (
+        parse(
+            EXPECT, ("tolerance_mm: 0.3", "tolerance_mm: 0.3\nrender_tolerance_mm: 0.05")
+        ).render_tolerance_mm
+        == 0.05
+    )
 
 
 def test_a_file_without_process_fails():
@@ -226,7 +231,9 @@ def thin_plate(*changes: tuple[str, str]) -> str:
 
 def test_a_wall_below_the_rule_of_its_process_fails(make_repo, context, stub_tool):
     """The drawing has a 0.5 mm floor; SLS needs 0.8 mm."""
-    declared_too_thin = thin_plate(("min_wall_mm: 2.0", "min_wall_mm: 0.5"), ("min_mm: 2.0", "min_mm: 0.5"))
+    declared_too_thin = thin_plate(
+        ("min_wall_mm: 2.0", "min_wall_mm: 0.5"), ("min_mm: 2.0", "min_mm: 0.5")
+    )
     root = make_repo(
         {"cad/part/part.scad": "// plate\n", "cad/part/part.expect.yaml": declared_too_thin}
     )
@@ -235,7 +242,9 @@ def test_a_wall_below_the_rule_of_its_process_fails(make_repo, context, stub_too
     assert "is below the smallest wall of sls (0.8 mm)" in found["expectations"].detail
 
     # Declared at the rule, drawn thinner: the wall case measures the render.
-    at_the_rule = thin_plate(("min_wall_mm: 2.0", "min_wall_mm: 0.8"), ("min_mm: 2.0", "min_mm: 0.8"))
+    at_the_rule = thin_plate(
+        ("min_wall_mm: 2.0", "min_wall_mm: 0.8"), ("min_mm: 2.0", "min_mm: 0.8")
+    )
     root = make_repo({"cad/part/part.expect.yaml": at_the_rule})
     found = outcomes(root, context(root, openscad=stub_tool("openscad", STUB_THIN_PLATE)))
     assert found["expectations"].status == runner.PASS
@@ -256,8 +265,10 @@ def test_the_expectations_case_reports_process_and_tolerance(make_repo, context)
 
 
 def test_a_machined_part_without_drawing_or_exchange_file_is_not_finished(make_repo, context):
-    machined = dedent(EXPECT).replace("process: sls", "process: cnc-metal").replace(
-        "tolerance_mm: 0.3", "tolerance_mm: 0.05"
+    machined = (
+        dedent(EXPECT)
+        .replace("process: sls", "process: cnc-metal")
+        .replace("tolerance_mm: 0.3", "tolerance_mm: 0.05")
     )
     root = make_repo({"cad/part/part.scad": "// part\n", "cad/part/part.expect.yaml": machined})
     found = outcomes(root, context(root))
@@ -268,7 +279,9 @@ def test_a_machined_part_without_drawing_or_exchange_file_is_not_finished(make_r
         "declare it under 'outputs' and commit the file"
     )
 
-    declared = machined.replace("tolerance_mm: 0.05", "tolerance_mm: 0.05\noutputs: [step, drawing]")
+    declared = machined.replace(
+        "tolerance_mm: 0.05", "tolerance_mm: 0.05\noutputs: [step, drawing]"
+    )
     root = make_repo({"cad/part/part.expect.yaml": declared})
     found = outcomes(root, context(root))
     assert found["outputs"].status == runner.FAIL
@@ -277,7 +290,9 @@ def test_a_machined_part_without_drawing_or_exchange_file_is_not_finished(make_r
         "drawing: none of part.drawing.pdf, part.drawing.svg lies beside the model"
     )
 
-    root = make_repo({"cad/part/part.step": "ISO-10303-21;\n", "cad/part/part.drawing.svg": "<svg/>\n"})
+    root = make_repo(
+        {"cad/part/part.step": "ISO-10303-21;\n", "cad/part/part.drawing.svg": "<svg/>\n"}
+    )
     found = outcomes(root, context(root))
     assert found["outputs"].status == runner.PASS
     assert found["outputs"].detail == "step: part.step; drawing: part.drawing.svg"
@@ -293,3 +308,19 @@ def test_a_printed_part_may_declare_outputs_and_then_must_hold_them(make_repo, c
     found = outcomes(root, context(root))
     assert found["outputs"].status == runner.FAIL
     assert "stl: none of part.stl lies beside the model" == found["outputs"].detail
+
+
+def test_the_example_of_the_guide_is_a_valid_expectation_file(repo):
+    """docs/VERIFICATION.md shows a complete file: it must be one the gate accepts."""
+    guide = (repo / "docs/VERIFICATION.md").read_text(encoding="utf-8")
+    example = guide.split("### A model")[1].split("```yaml\n")[1].split("```")[0]
+    declared = expectations.parse(example)
+    assert (declared.process, declared.outputs) == ("sls", ("drawing",))
+    assert declared.render_tolerance_mm == 0.01 and len(declared.declared_checks()) == 9
+    # The guide names every process of the rule table and every output.
+    table = guide.split("#### Process rules")[1].split("#### Outputs")[0]
+    for process in rules.PROCESSES:
+        assert f"| `{process}` |" in table, process
+    for output, suffixes in rules.OUTPUTS.items():
+        assert f"| `{output}` |" in guide
+        assert all(f"<model>{suffix}" in guide for suffix in suffixes), output
