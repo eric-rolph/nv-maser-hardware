@@ -147,9 +147,51 @@ def test_a_crashing_generator_fails_with_its_last_output(make_repo, context):
             case(root, name).execute(ctx)
 
 
+ALSO_OTHER_FILES = """
+    from pathlib import Path
+
+    here = Path(__file__).resolve().parent
+    (here / "part.scad").write_text("cube(1);\\n", encoding="utf-8", newline="\\n")
+    (here / "limits.json").write_text('{"max_mm": 3}\\n', encoding="utf-8", newline="\\n")
+    (here / "table.bin").write_bytes(bytes([1, 13, 10, 2]))
+    (here / "run.log").write_text("rendered 1 part\\n", encoding="utf-8", newline="\\n")
+"""
+
+
+def test_every_committed_file_a_generator_writes_is_compared(make_repo, context):
+    files = {
+        "cad/part/generate_part.py": ALSO_OTHER_FILES,
+        "cad/part/part.scad": "cube(1);\n",
+        "cad/part/limits.json": '{"max_mm": 3}\n',
+        "cad/part/table.bin": bytes([1, 13, 10, 2]),
+    }
+    root = make_repo(files)
+    ctx = context(root)
+    # The log is not committed and is no drawing: it is left alone.
+    assert "3 file(s) reproduced (copy run): limits.json, part.scad, table.bin" in (
+        case(root, "content").execute(ctx).detail
+    )
+    case(root, "byte-identical").execute(ctx)
+
+    stale = make_repo(
+        {
+            **files,
+            "cad/part/limits.json": '{"max_mm": 4}\n',
+            "cad/part/table.bin": bytes([1, 10, 2]),
+        }
+    )
+    ctx = context(stale)
+    with pytest.raises(CheckFailed) as failure:
+        case(stale, "content").execute(ctx)
+    assert "limits.json: content differs from the committed file" in str(failure.value)
+    assert "table.bin: content differs from the committed file" in str(failure.value)
+
+
 def test_a_generator_that_writes_nothing_fails(make_repo, context):
     root = make_repo({"cad/part/generate_part.py": "print('nothing to do')\n"})
-    with pytest.raises(CheckFailed, match="wrote no .scad or .csv file"):
+    with pytest.raises(
+        CheckFailed, match="wrote no .scad or .csv file and no file that is committed"
+    ):
         case(root, "content").execute(context(root))
 
 

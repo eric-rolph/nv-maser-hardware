@@ -3,8 +3,10 @@
 For every ``cad/**/generate_*.py``:
 
 ``content``
-    Run into a scratch folder, the generator writes the same text as the
-    committed ``.scad`` and ``.csv`` files (line-ending style aside).
+    Run into a scratch folder, the generator writes the same content as the
+    committed files (line-ending style aside). Every file it writes that is
+    committed beside it is compared; a ``.scad`` or ``.csv`` file it writes
+    must be committed.
 ``byte-identical``
     The regenerated files are byte-identical to the committed ones on
     Windows and on POSIX alike: LF line endings, written with an explicit
@@ -71,12 +73,24 @@ def _short_diff(committed: bytes, regenerated: bytes, limit: int = 12) -> str:
 
 
 def _regenerated(ctx: Context, script: Path) -> tuple[gen.GeneratorRun, list[gen.WrittenFile]]:
+    """Run the generator; return the files it wrote that have to be compared."""
     run = gen.run_generator(ctx, script)
     run.require_success(ctx)
-    outputs = run.outputs(OUTPUT_SUFFIXES)
+    outputs = [
+        written
+        for name, written in sorted(run.files.items())
+        if (script.parent / name).is_file() or name.lower().endswith(OUTPUT_SUFFIXES)
+    ]
     if not outputs:
-        raise CheckFailed("the generator wrote no .scad or .csv file")
+        raise CheckFailed("the generator wrote no .scad or .csv file and no file that is committed")
     return run, outputs
+
+
+def _same_content(written: gen.WrittenFile, committed: bytes) -> bool:
+    """Equal content: exact for a binary file, line-ending style aside for text."""
+    if written.text_mode is False:
+        return written.data == committed
+    return _lf(written.posix_bytes()) == _lf(committed)
 
 
 def check_content(ctx: Context, script: Path) -> CaseResult:
@@ -87,12 +101,14 @@ def check_content(ctx: Context, script: Path) -> CaseResult:
         if not committed.is_file():
             problems.append(f"{written.relpath}: generated, but no such file is committed")
             continue
-        want, got = _lf(committed.read_bytes()), _lf(written.posix_bytes())
-        if want != got:
-            problems.append(
-                f"{written.relpath}: content differs from the committed file\n"
-                + _short_diff(want, got)
+        data = committed.read_bytes()
+        if not _same_content(written, data):
+            detail = (
+                ""
+                if written.text_mode is False
+                else "\n" + _short_diff(_lf(data), _lf(written.posix_bytes()))
             )
+            problems.append(f"{written.relpath}: content differs from the committed file{detail}")
     if problems:
         raise CheckFailed("\n".join(problems))
     names = ", ".join(w.relpath for w in outputs)
@@ -110,9 +126,11 @@ def check_byte_identical(ctx: Context, script: Path) -> CaseResult:
             continue
         data = committed.read_bytes()
         posix, windows = written.posix_bytes(), written.windows_bytes()
-        if _lf(posix) != _lf(data):
+        if not _same_content(written, data):
             problems.append(f"{written.relpath}: content differs from the committed file")
             continue
+        if written.text_mode is False:
+            continue  # a binary file with the same content is the same bytes
         if written.platform_encoding:
             problems.append(
                 f"{written.relpath}: opened in text mode without encoding=, "
