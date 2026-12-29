@@ -69,7 +69,7 @@ def vendored_spec() -> dict[str, str]:
 
 def test_every_case_is_one_test_and_a_failing_case_fails_the_gate(gate_repo):
     result = gate_repo("spec", {})
-    result.assert_outcomes(failed=2)
+    result.assert_outcomes(failed=3)
     result.stdout.fnmatch_lines(
         ["*test_gate[[]spec::vendored-copy[]]*", "spec/SOURCE.json is missing"]
     )
@@ -78,14 +78,14 @@ def test_every_case_is_one_test_and_a_failing_case_fails_the_gate(gate_repo):
 
 def test_cases_that_pass_make_the_gate_green(gate_repo):
     result = gate_repo("spec", vendored_spec())
-    result.assert_outcomes(passed=2)
+    result.assert_outcomes(passed=3)
     assert result.ret == 0
 
 
 def test_a_known_defect_is_a_strict_xfail_with_the_audit_finding_as_reason(gate_repo):
     files = {"tests/known_defects.yaml": registry("spec::vendored-copy", "SOURCE.json is missing")}
     result = gate_repo("spec", files)
-    result.assert_outcomes(xfailed=1, failed=1)  # spec::loads is not listed and still fails
+    result.assert_outcomes(xfailed=1, failed=2)  # the cases that are not listed still fail
     result.stdout.fnmatch_lines(
         [
             "XFAIL test_gate.py::test_gate[[]spec::vendored-copy[]] - AUDIT: The design basis was never exported; replaced by a later package"
@@ -99,14 +99,14 @@ def test_a_known_defect_that_now_passes_fails_the_gate_until_its_entry_is_delete
         "tests/known_defects.yaml": registry("spec::vendored-copy", "SOURCE.json is missing"),
     }
     result = gate_repo("spec", files)
-    result.assert_outcomes(passed=1, failed=1)
+    result.assert_outcomes(passed=2, failed=1)
     result.stdout.fnmatch_lines(["*XPASS(strict)*AUDIT: The design basis was never exported*"])
 
 
 def test_a_known_defect_that_fails_for_another_reason_fails_the_gate(gate_repo):
     files = {"tests/known_defects.yaml": registry("spec::vendored-copy", "does not match the hash")}
     result = gate_repo("spec", files)
-    result.assert_outcomes(failed=2)
+    result.assert_outcomes(failed=3)
     result.stdout.fnmatch_lines(
         ["*this case has a known defect, but it fails for a different reason*"]
     )

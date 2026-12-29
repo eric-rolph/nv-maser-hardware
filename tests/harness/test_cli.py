@@ -29,7 +29,7 @@ def test_a_passing_area_exits_zero_and_prints_a_table(repo_root, capsys):
     assert cli.main(["spec", "--root", str(repo_root)]) == 0
     out = capsys.readouterr().out
     assert "PASS   spec::vendored-copy" in out
-    assert "2 pass, 0 xfail, 0 skip, 0 fail, 0 xpass, 0 error" in out
+    assert "3 pass, 0 xfail, 0 skip, 0 fail, 0 xpass, 0 error" in out
     assert "tools: openscad:" in out
 
 

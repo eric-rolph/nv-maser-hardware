@@ -89,7 +89,23 @@ def test_a_crlf_checkout_of_the_copy_is_named_as_such(vendored):
         spec.verify(vendored)
 
 
-def test_the_intact_copy_passes_both_cases(vendored, context):
+def test_a_placeholder_is_not_a_design_basis(make_repo, context, tmp_path):
+    stand_in = tmp_path / "placeholder.yaml"
+    stand_in.write_text("placeholder: true\nstatus: no numbers yet\n", encoding="utf-8")
+    root = make_repo()
+    spec.vendor(stand_in, commit="uncommitted", date="2026-12-29", root=root, source="placeholder")
+    cases = {c.id: c for c in spec.collect(root)}
+    # The mechanism works on it ...
+    cases["spec::vendored-copy"].execute(context(root))
+    cases["spec::loads"].execute(context(root))
+    # ... but it is reported for what it is, and it gives no number.
+    with pytest.raises(CheckFailed, match="is a placeholder without design numbers"):
+        cases["spec::design-basis"].execute(context(root))
+    with pytest.raises(KeyError, match="no key 'imaging' at the top level"):
+        spec.load(root).value("imaging.frequency_mhz")
+
+
+def test_the_intact_copy_passes_every_case(vendored, context):
     cases = {c.id: c for c in spec.collect(vendored)}
     assert (
         "twin commit uncommitted, vendored 2026-12-29"
@@ -98,6 +114,9 @@ def test_the_intact_copy_passes_both_cases(vendored, context):
     assert (
         cases["spec::loads"].execute(context(vendored)).detail
         == "2 top-level keys: imaging, research_module"
+    )
+    assert cases["spec::design-basis"].execute(context(vendored)).detail == (
+        "design basis from nv-maser-twin: docs/design-basis/design_basis.yaml"
     )
 
 

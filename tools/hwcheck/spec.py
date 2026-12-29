@@ -38,6 +38,8 @@ BASIS_PATH = "spec/design_basis.yaml"
 SOURCE_PATH = "spec/SOURCE.json"
 DEFAULT_SOURCE = "nv-maser-twin: docs/design-basis/design_basis.yaml"
 UNCOMMITTED = "uncommitted"
+# A stand-in file marks itself with this top-level key set to true.
+PLACEHOLDER_KEY = "placeholder"
 _COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 _SOURCE_KEYS = ("commit", "date", "sha256", "source")
 
@@ -212,8 +214,22 @@ def check_loads(ctx: Context) -> CaseResult:
     return CaseResult(f"{len(basis)} top-level keys: {', '.join(sorted(map(str, basis)))}")
 
 
+def check_design_basis(ctx: Context) -> CaseResult:
+    try:
+        basis = load(ctx.root)
+    except SpecError as exc:
+        raise CheckFailed(str(exc)) from exc
+    if basis.get(PLACEHOLDER_KEY):
+        raise CheckFailed(
+            f"{BASIS_PATH} is a placeholder without design numbers: the twin's "
+            "design basis has not been vendored yet"
+        )
+    return CaseResult(f"design basis from {basis.source['source']}")
+
+
 def collect(root: Path) -> list[Case]:
     return [
         Case(AREA, "spec::vendored-copy", check_vendored_copy),
         Case(AREA, "spec::loads", check_loads),
+        Case(AREA, "spec::design-basis", check_design_basis),
     ]
