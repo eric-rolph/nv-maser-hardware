@@ -107,7 +107,7 @@ The work has to end in something a builder can order or make. So a folder is not
 | `<generator>::byte-identical` | The files come out byte for byte the same on Windows and on Linux or macOS: LF line endings, written with an explicit `newline` and `encoding`. The check notes how the generator opens its files, so it gives the same verdict on either system | – |
 | `<generator>::spec-source` | The generator imports `hwcheck.spec`, so it is wired to the design basis | That every number comes from there. A generator can import the loader and still type numbers in |
 | `cad::generated-files` | Every `.scad` and `.csv` file under `cad/` is written by one of the generators in this run, or is declared hand-written with a reason. A drawing that a changed or removed generator left behind is caught | That a hand-written file is right. Nothing regenerates it |
-| `<model>::expectations` | A valid expectation file lies beside the model. It names the process and the general tolerance; the tolerance, the declared smallest wall and feature and every wall line are within the [rules of that process](#process-rules) | That a shop will make the part. The rules are lower bounds for a first check, not a quotation |
+| `<model>::expectations` | A valid expectation file lies beside the model. It names the process and the general tolerance; the tolerance, the declared smallest wall and feature and every wall line are within the [rules of that process](#process-rules) | That a shop will make the part: the rules are lower bounds for a first check, not a quotation. And **that the declared smallest wall and feature are those of the drawing**: they are what the designer states, and nothing measures them |
 | `<model>::render` | OpenSCAD renders the model within the time limit, with no warning | – |
 | `<model>::watertight` | The surface is closed and consistently oriented | – |
 | `<model>::bodies` | The model is the declared number of separate solids. Two parts that are meant to be one but do not touch are caught | That one body is strong enough where it joins |
@@ -115,12 +115,14 @@ The work has to end in something a builder can order or make. So a folder is not
 | `<model>::bounding_box_mm`, `::volume_cm3`, `::mass_g` | Size, volume and mass (volume times the declared density) are as declared | The mass of anything that is not drawn: magnets, windings, fasteners |
 | `<model>::fits_within_mm` | The part is no larger than the space it is declared to go into | That it fits in the assembly. Only the three overall dimensions are compared |
 | `<model>::clear_path:<id>` | A straight line (or a bundle of nine lines around it, with `radius_mm`) from one point to another meets no material. Use it for an insertion path, a bore or a beam | Clearance for a shape other than a round bundle, or along a curved path |
-| `<model>::wall:<id>` | A straight probe line passes through at least the declared thickness of material, which is never below the smallest wall of the process | Wall thickness anywhere else |
-| `<model>::outputs` | Only for a model that declares outputs, or whose process needs one to be finished: the drawing or exchange file lies beside the model and is not empty | That the drawing shows the model as it is now. Nothing regenerates a drawing unless a generator writes it |
+| `<model>::wall:<id>` | Along a straight probe line, every wall that the line passes through has at least the declared thickness, which is never below the smallest wall of the process. Two thin walls on one line do not add up to a thick one | Wall thickness anywhere else. A thin wall that no line crosses is not found |
+| `<model>::outputs` | Only for a model that declares outputs, or whose process needs one to be finished: the drawing or exchange file lies beside the model, is not empty and begins as a file of its kind does (a STEP file with `ISO-10303-21;`, a PDF with `%PDF-`, an SVG with an `<svg` element, a DXF with a `SECTION`, an STL with `solid` or a triangle count that fits its size) | That the file shows the model, or shows it as it is now: only its first bytes are read. Nothing regenerates a drawing unless a generator writes it |
 
 The gate runs every generator, here and under pcb, in Python's UTF-8 mode (`PYTHONUTF8=1`), whatever the shell that started it has set. What a generator reads and writes as text is then the same on every system, so `::content` gives the same verdict everywhere. A generator that names no `encoding` still fails `::byte-identical`: run by hand on a Windows machine it would write that machine's code page.
 
 The mesh checks look at the rendered solid alone. They cannot see whether a part fits its neighbours or carries its loads.
+
+**The smallest wall is declared, not measured.** `min_wall_mm` and `min_feature_mm` are held to the rule of the process, and the render is measured only along the wall lines that the file draws. A part whose file declares 2 mm and draws no line through a wall of 0.5 mm passes every case. So draw a wall line through the thinnest wall of every part, with `min_mm` equal to `min_wall_mm`; the review of a part looks for that line. A measurement of the thickness of the whole solid is not part of the gate yet.
 
 ### pcb
 
@@ -155,15 +157,15 @@ This repository has parts-list rules, in [bom/RULES.yaml](../bom/RULES.yaml); [b
 
 | Case | Proves | Does not prove |
 |---|---|---|
-| `bom::rules` | The rules file is well formed. Every prohibition in it still stands in the words of its requirement in the design basis, and the volume limit is the number that requirement states. No total over the units lies in `bom/` | That the word patterns of the rules catch every forbidden part: see below |
-| `<parts list>::lint` | The header is the one of the rules and the file lies in the folder of a unit. Every line has a part name, a positive quantity, a price that is a number, a currency, the date of the price and a status from the closed list. Every bought line also has a manufacturer part number and a vendor, so it is **orderable**. No line names a part that the design basis keeps out of its unit | That a part number exists, is in stock or is the right part. Nothing is looked up |
-| `bom/<unit>::summary` | `bom/<unit>/SUMMARY.md` holds what the files give today: lines, totals per currency, lines per status, and every `unverified` line by name | That the prices are current. A total is as good as the statuses of its lines |
+| `bom::rules` | The rules file is there and well formed, with no key twice. Every prohibition in it still stands, as whole words, in its requirement in the design basis, and the volume limit is the number that requirement states, in its unit. No total over the units lies in `bom/` | That the word patterns of the rules catch every forbidden part: see below |
+| `<parts list>::lint` | The header is the one of the rules and the file lies in the folder of a unit. Every line has a part name, a positive quantity, a price that is a number, a currency, the date of the price (not later than today) and a status from the closed list. Every bought line also has a manufacturer part number and a vendor, so it is **orderable**; its price is above zero unless the line is `unverified`; and a line with the status `verified-page` gives the address of that page in its notes. No line names a part that the design basis keeps out of its unit | That a part number exists, is in stock or is the right part, or that the page shows the price. Nothing is looked up |
+| `bom/<unit>::summary` | `bom/<unit>/SUMMARY.md` holds what the files give today: lines, totals per currency, lines per status, the dates of the oldest and the newest price, and every `unverified` line by name | That the prices are current: a price of any age passes, and the summary only dates it. A total is as good as the statuses of its lines |
 | `<model>::bom` | The parts-list lines that the model's expectation file names exist, buy enough, and contain the words given for them (a material, say) | That the line describes the part correctly in every other respect |
 | `<generator>::bom` | Every component of the board's netlist maps to a parts-list line that buys enough of it, and every line is placed on the board or declared off it | That the mapped part suits the circuit |
 
-The rules look for forbidden parts by **words** in the part name, the manufacturer, the part number and the notes. A laser that is called a laser is found. A connector with a steel shell and a neutral name is not: reading the data sheet stays the designer's work, and the bench test of the head (T-V7 of the design basis) is what finally shows it.
+The rules look for forbidden parts by **words** in the part name, the manufacturer, the part number and the notes. A laser that is called a laser is found, under any of the names that the pattern of its rule lists; a design rule holds one example to every such name. A connector with a steel shell and a neutral name is not found, and neither is a cable type with a steel centre conductor that the rule does not name: reading the data sheet stays the designer's work, and the bench test of the head (T-V7 of the design basis) is what finally shows it. The words of the notes count too, so a note that names a forbidden thing ("replaces the steel screw") is found and is to be worded without it.
 
-A repository without `bom/RULES.yaml` gets the base lint of seven columns and one `bom::totals` case instead. This one must have the file: a [design rule](#design-rules) fails without it.
+A repository without `bom/RULES.yaml` gets the base lint of seven columns and one `bom::totals` case instead. This one must have the file, and says so in `pyproject.toml` (`[tool.hwcheck] required_files`): the case `bom::rules` then exists without the file and fails, and no parts list passes its lint. The same holds for `docs/wiring/interfaces.yaml` and `spec::interfaces`.
 
 ### spec
 
@@ -172,7 +174,7 @@ A repository without `bom/RULES.yaml` gets the base lint of seven columns and on
 | `spec::vendored-copy` | `spec/design_basis.yaml` has the SHA-256 recorded in `spec/SOURCE.json`: it is the copy that was vendored, unedited | That it is the twin's current version. Compare the recorded commit with the twin |
 | `spec::loads` | The copy is a YAML mapping that `hwcheck.spec.load()` returns | That its numbers are right |
 | `spec::design-basis` | The copy is a design basis, not the stand-in that marks itself `placeholder: true` | That it is complete |
-| `spec::interfaces` | `docs/wiring/interfaces.yaml` holds the twelve interfaces of the design basis. Every number in it is tied to a key of the basis or to the words of a requirement, and agrees; no number stands in free text | That the choice of a connector or a conductor is a good one. The design basis names no connector |
+| `spec::interfaces` | `docs/wiring/interfaces.yaml` is there and holds the twelve interfaces of the design basis, each in its form, with no key and no identifier twice. Every number in it is tied to a key of the basis or to the words of a requirement, and agrees **in value and in unit**; no digit and none of the number words zero to twelve stands in free text | That the file is complete: a number of the basis that the file leaves out is not missed (a design rule pins the entries that are there). That a number spelt in other words (a pair, a single, both) is right. That the choice of a connector or a conductor is a good one: the design basis names no connector |
 | `spec::exports` | Only once a bundle has been vendored: every file under `spec/twin_exports/` has the SHA-256 recorded in `spec/EXPORTS.json`, none is missing and none is unrecorded | That the bundle is the twin's current one, or that the simulations behind it are right |
 
 ### hygiene
@@ -195,11 +197,11 @@ A file is text unless `.gitattributes` marks its type as binary or it holds NUL 
 
 | Test file | Rule | From |
 |---|---|---|
-| `test_layout.py` | No file lies under the twelve removed design folders. The known-defect list is empty. `bom/RULES.yaml` and `docs/wiring/interfaces.yaml` exist. Each of the 26 unit folders has a page that names its owner package, which is a package of the rebuild plan, and requirements that the design basis has | the rebuild plan |
-| `test_retired_designs.py` | No signal-chain board, no PCB coil board and no Hall controller exists. No design file under `cad/`, `pcb/`, `firmware/` or `software/` uses a Hall sensor, and none in the imaging path converts frequency. Every item that REQ-SYS-004 keeps out of the head has exactly one rule in `bom/RULES.yaml`, and no parts list holds a forbidden part | REQ-ELE-004, REQ-SHM-007, REQ-ELE-001, REQ-SYS-004 |
-| `test_superseded_numbers.py` | No text file names one of four numbers of the retired concept outside a paragraph marked as history | the design basis, section "What changed" |
+| `test_layout.py` | No file lies under the twelve removed design folders. The known-defect list is empty. `bom/RULES.yaml` and `docs/wiring/interfaces.yaml` exist and are declared required, and the gate fails on a copy of the repository that lost one. Each of the 26 unit folders has a page that names its owner package, which is a package of the rebuild plan, and requirements that the design basis has | the rebuild plan |
+| `test_retired_designs.py` | No signal-chain board, no PCB coil board and no Hall controller exists. No design file under `cad/`, `pcb/`, `firmware/` or `software/` uses a Hall sensor, and none in the imaging path converts frequency. Every item that REQ-SYS-004 keeps out of the head has exactly one rule in `bom/RULES.yaml`, every alternative of every rule's pattern has an example that it finds, and no parts list holds a forbidden part | REQ-ELE-004, REQ-SHM-007, REQ-ELE-001, REQ-SYS-004 |
+| `test_superseded_numbers.py` | No text file names one of four numbers of the retired concept outside a paragraph marked as history: in the spelling of prose, or in that of a design file (in SI units, with an exponent, or as the value of a name that says it is a field in tesla) | the design basis, section "What changed" |
 | `test_banners.py` | The pages that still describe the retired concept carry a dated note at their head: research design, not a medical device, the maser is not in the head and gives no imaging benefit, the numbers are superseded | the system memo of the design basis |
-| `test_interfaces_file.py` | The tether, the tank rating, the gradient limit and the shim and lock channels of the interface file are those of the design basis, read from it; changing any one number of the file is found | REQ-SYS-005, REQ-SYS-009 |
+| `test_interfaces_file.py` | The tether, the tank rating, the gradient limit and the shim and lock channels of the interface file are those of the design basis, read from it. Changing the value of any one number of the file is found, and so is writing it in any other unit. The conductors and limits of every interface are pinned by name, so that a deleted limit shows. The retention of the cubes carries the factor of its requirement | REQ-SYS-005, REQ-SYS-009, REQ-PLT-011 |
 
 Prose may say that a thing is retired: the scan of design files leaves `.md` files out. A design file may not use it.
 
@@ -278,7 +280,7 @@ expect:
       to: [0.0, 0.0, 100.0]
       radius_mm: 4.0            # optional: checks a bundle of that radius
       why: the cable must pass through the rear cap
-  walls:                        # optional
+  walls:                        # optional; draw one through the thinnest wall of the part
     - id: floor
       from: [0.0, 0.0, -1.0]
       to: [0.0, 0.0, 10.0]
@@ -303,20 +305,22 @@ State what the part **must** be, not what the render happens to give. If a drawi
 
 #### Process rules
 
-`process` is one of ten. For each, [tools/hwcheck/rules.py](../tools/hwcheck/rules.py) gives the smallest wall, the smallest feature and the tightest general tolerance that may be asked, each with its source: a page that was read on 2026-12-29, or an engineering estimate marked as such. The values are in that file and nowhere else; the table names the kind of source.
+`process` is one of ten. For each, [tools/hwcheck/rules.py](../tools/hwcheck/rules.py) gives the smallest wall, the smallest feature and the tightest general tolerance that may be asked, each with its source: a page that was read on 2026-12-29, or an engineering estimate marked as such. The table repeats the values for the reader, in millimetres, and names the kind of source; a test holds it to the file, where the sources are.
 
-| `process` | Meaning | Source of its limits | Needs to be finished |
-|---|---|---|---|
-| `fdm` | fused filament printing | a design guide (wall, tolerance); an estimate (feature) | – |
-| `sls` | laser-sintered polyamide | a design guide | – |
-| `cnc-plastic` | milled plastic or laminate | a design guide | `drawing` or `step` |
-| `cnc-metal` | milled metal | a design guide | `drawing` or `step` |
-| `turned` | turned on a lathe | two design guides | `drawing` or `step` |
-| `wire-edm` | cut by wire erosion | estimates; no page with numbers could be opened | `drawing` or `step` |
-| `laser-cut` | cut from sheet by laser | a design guide (feature, tolerance); an estimate (web) | `dxf` or `drawing` |
-| `sheet-metal` | cut and bent sheet metal | a design guide | `dxf` or `drawing` |
-| `cast` | cast resin in a mould | estimates, to be confirmed by a trial casting | – |
-| `bought` | bought as it is | no rule: `tolerance_mm` is the tolerance of the part as sold | – |
+| `process` | Meaning | Smallest wall | Smallest feature | Tightest tolerance | Source of its limits | Needs to be finished |
+|---|---|---:|---:|---:|---|---|
+| `fdm` | fused filament printing | 0.8 | 0.8 | 0.5 | a design guide (wall, tolerance); an estimate (feature) | – |
+| `sls` | laser-sintered polyamide | 0.8 | 0.8 | 0.3 | a design guide | – |
+| `cnc-plastic` | milled plastic or laminate | 1.0 | 1.0 | 0.02 | a design guide | `drawing` or `step` |
+| `cnc-metal` | milled metal | 0.5 | 1.0 | 0.02 | a design guide | `drawing` or `step` |
+| `turned` | turned on a lathe | 0.5 | 0.5 | 0.02 | two design guides | `drawing` or `step` |
+| `wire-edm` | cut by wire erosion | 0.25 | 0.3 | 0.01 | estimates; no page with numbers could be opened | `drawing` or `step` |
+| `laser-cut` | cut from sheet by laser | 1.0 | 0.6 | 0.13 | a design guide (feature, tolerance); an estimate (web) | `dxf` or `drawing` |
+| `sheet-metal` | cut and bent sheet metal | 0.6 | 1.0 | 0.25 | a design guide | `dxf` or `drawing` |
+| `cast` | cast resin in a mould | 1.0 | 0.5 | 0.1 | estimates, to be confirmed by a trial casting | – |
+| `bought` | bought as it is | – | – | – | no rule: `tolerance_mm` is the tolerance of the part as sold | – |
+
+Four of the values are rounded down from their source by a hundredth or two of a millimetre (0.5 for 0.51 mm, 0.6 for 0.61 mm twice, 1.0 for 1.02 mm): the rule is a first check and the shop has the last word.
 
 A value below the rule fails `::expectations`, and the message names the source. The rules are lower bounds for a first check. They are not design numbers of the device, so they do not come from the design basis, and they were not measured on a part of this project. If a shop quotes a tighter value in writing, change the rule in `rules.py` with that source; do not work around it in one expectation file.
 
@@ -331,7 +335,7 @@ A value below the rule fails `::expectations`, and the message names the source.
 | `dxf` | `<model>.dxf` | a flat outline for cutting |
 | `stl` | `<model>.stl` | a committed mesh, where a print service wants a file |
 
-A machined, turned or wire-cut part needs `drawing` or `step`, and a laser-cut or bent part needs `dxf` or `drawing`: without it the part cannot be ordered, and `::outputs` fails with "not finished". OpenSCAD exports STL and DXF but no STEP, so the usual way is a generator that writes the dimensioned drawing itself; the gate then compares the committed drawing with what the generator writes (`::content`).
+A machined, turned or wire-cut part needs `drawing` or `step`, and a laser-cut or bent part needs `dxf` or `drawing`: without it the part cannot be ordered, and `::outputs` fails with "not finished". The case reads the beginning of each file, so a stand-in or a file under the wrong name fails; it cannot tell whether the file shows this model, or shows it as it is now. OpenSCAD exports STL and DXF but no STEP, so the usual way is a generator that writes the dimensioned drawing itself; the gate then compares the committed drawing with what the generator writes (`::content`), and that comparison is what keeps a drawing current.
 
 ### A board
 
@@ -380,8 +384,8 @@ Put host unit tests in `firmware/<project>/test/` and add an `[env:native]` sect
 `bom/<unit>/<name>.csv` with the header `Part,Manufacturer,MPN,Qty,Source,Unit Price,Currency,Price Date,Status,Notes`; the unit is one of `head`, `base-unit`, `maser-module`, `test-equipment`. [bom/README.md](../bom/README.md) explains every column. In short:
 
 - A part made to a drawing has `Custom` (or a name starting with it) as its manufacturer and needs no part number or vendor.
-- A bought line needs a manufacturer part number, a vendor, a price with its currency and the day it was read (`YYYY-MM-DD`), and a status.
-- `Status` is `verified-page` (the vendor's page was opened on that day and showed this price), `quotation` (a written quotation, named in the notes) or `unverified` (nobody checked). Never enter a part number or a price that you did not read somewhere: mark the line `unverified`. Such a line is counted and listed in the summary; it is never hidden.
+- A bought line needs a manufacturer part number, a vendor, a price with its currency and the day it was read (`YYYY-MM-DD`, not later than today), and a status. Its price is above zero, unless the line is `unverified`.
+- `Status` is `verified-page` (the vendor's page was opened on that day and showed this price; the notes give its address, `https://...`), `quotation` (a written quotation, named in the notes) or `unverified` (nobody checked). Never enter a part number or a price that you did not read somewhere: mark the line `unverified`. Such a line is counted and listed in the summary; it is never hidden.
 - A small steel or ferrite body in the head states its volume in the notes: `magnetic volume 4.2 mm3`.
 
 After any change, write the summaries and commit them:
@@ -422,7 +426,7 @@ python -m hwcheck spec vendor-exports --from <twin>/exports/hardware \
     --commit <twin commit, or "uncommitted"> [--date <YYYY-MM-DD>]
 ```
 
-This replaces `spec/twin_exports/` by the files of that folder, keeping its sub-folders, and writes [spec/EXPORTS.json](../spec/EXPORTS.json) with the commit, the date and one SHA-256 per file. Files that the twin no longer exports are removed. Text is stored with LF line endings; a type that `.gitattributes` marks as binary is stored byte for byte. Hidden files and tool folders of the twin are left out.
+This replaces `spec/twin_exports/` by the files of that folder, keeping its sub-folders, and writes [spec/EXPORTS.json](../spec/EXPORTS.json) with the commit, the date and one SHA-256 per file. Files that the twin no longer exports are removed. The new bundle and its record are written beside the old ones and take their place only when every file is there, so a write that fails part-way leaves the vendored bundle as it was. Text is stored with LF line endings; a type that `.gitattributes` marks as binary is stored byte for byte. Hidden files and tool folders of the twin are left out.
 
 Never edit a vendored file. Read the bundle through the loader, which refuses a file that does not match its hash:
 
@@ -437,11 +441,14 @@ No bundle has been vendored yet: the twin had no `exports/hardware` folder when 
 
 ### The interfaces
 
-[docs/wiring/interfaces.yaml](wiring/interfaces.yaml) describes the interfaces IF-01 to IF-12 of the design basis: the two sides, what the interface carries, its connector, its conductors and its limits. Wiring pages, boards and cables are drawn against this file. Three rules keep it from drifting:
+[docs/wiring/interfaces.yaml](wiring/interfaces.yaml) describes the interfaces IF-01 to IF-12 of the design basis: the two sides, what the interface carries, its connector, its conductors and its limits. Wiring pages, boards and cables are drawn against this file. These rules keep it from drifting:
 
-- **A number is written as `{value, unit, basis}` and nowhere else.** `basis` is `{key: <key of the design basis>}`, with `index` for one entry of a list, or `{requirement: REQ-..., text: <the words of that requirement which state the number>}`. Against a key, the number must be the value of the key in the written unit, rounded to the digits written and within 0.5 % of it. Against a text, the words must stand in the requirement as given and state exactly that number.
-- **A name that carries digits** (a cable type, a part) is written as `{designation, basis}` and must stand in the text it names.
-- **Other text holds no digits**, except in the names of interfaces, requirements, validation items, ports and the fields B0 and B1.
+- **A number is written as `{value, unit, basis}` and nowhere else.** `basis` is `{key: <key of the design basis>}`, with `index` for one entry of a list, or `{requirement: REQ-..., text: <the words of that requirement which state the number>}`.
+- **Against a key, value and unit are checked.** The unit must be one of the quantity that the name of the key ends in: volts for `_V`, metres or millimetres for `_m`, `count` for `_count`, `1` or `%` for a key that ends in no unit. So 600 A is refused for a key in volts although the number is the same. The value must be the value of the key in that unit: as it is, or rounded to the digits written with at least three significant digits and within 0.5 % (2.19 MHz for 2,186,000 Hz; not 27 mm for 26.9 mm). The value of a limit, a key with `_max` or `_min` in its name, is written in full and never rounded, because which way is the safe one depends on what the limit is for.
+- **Against words, the number, its sign and its unit are checked.** The words must stand in the requirement as a whole, not inside a longer number or name (`6 A` does not stand in `+-0.6 A`), and state exactly the number written, with a lone minus sign and an exponent read as part of it. The unit written must be the one that follows the number in the requirement; where none follows, it is the unit of the requirement, and where that has none the number is a `count` or a pure number, `1`. With `field: tolerance` the words are those of the tolerance of the requirement. With `product: true` the words have the form `2 x 107 N` and the value is their product: this is how a load is stated together with the safety factor that its requirement asks for.
+- **A name that carries digits** (a cable type, a part) is written as `{designation, basis}` and must stand, as a whole name, in the text it names.
+- **Other text holds no digits**, except in the names of interfaces, requirements, validation items, ports and the fields B0 and B1, **and none of the number words zero to twelve.**
+- **The form is fixed.** Every interface has its title, two different sides, packages, requirements, what it carries, a connector, conductors and limits. A conductor has `id`, `kind` and `signals`; a limit is a number with `id` and `what`; no identifier stands twice in an interface and no key twice in a mapping, so a block that a merge doubled is refused and does not silently replace the first.
 
 ```yaml
 limits:
@@ -450,9 +457,16 @@ limits:
     value: 2.0
     unit: m
     basis: {key: sys_tether_length_m}
+  - id: cube-retention
+    what: force on any cube that its bond holds at least
+    value: 214
+    unit: N
+    basis: {requirement: REQ-PLT-011, text: "2 x 107 N on any cube", product: true}
 ```
 
-`python -m hwcheck spec interfaces` checks the file and lists the interfaces with the count of numbers in each. The design basis names no connector type, so each `connector` says which package chooses it and within which limits. Two numbers of the basis's interface table have no key in its machine-readable file; they are listed under `open` and not repeated, because a number that cannot be checked does not belong in this file.
+`python -m hwcheck spec interfaces` checks the file and lists the interfaces with the count of numbers in each; `--json` may stand before or after `interfaces`. The design basis names no connector type, so each `connector` says which package chooses it and within which limits. What the interface table of the basis states with no key and no requirement in its machine-readable file is listed under `open` and not repeated, because a number that cannot be checked does not belong in this file: the diameter of the coupling cable, the number of ground points in the head and the impedance of the receive line.
+
+What the check does not do: it cannot know which numbers of the design basis belong in the file, so a limit that is left out is not missed (the design rule `test_interfaces_file.py` pins the conductors and limits that are there, and who adds one adds its name). It reads only the usual spelling of a number: "a pair of" and "both" pass. And where words are followed by a unit it does not know (`dBc/Hz`), the number is taken as a pure number.
 
 ## Line endings
 
@@ -481,12 +495,12 @@ The design basis names this gate as its validation item S24 and assigns twelve r
 |---|---|---|
 | REQ-ELE-004, retired electronics | **Checked in full**: the retired boards and firmware are gone and a design rule keeps them out | – |
 | REQ-SYS-009, single source of numbers | The basis is vendored with its hash; the interface file and the parts-list rules are tied to it number by number | every generator reads the basis (`::spec-source`): no generator exists yet |
-| REQ-SYS-004, not in the head | A rule per item on every parts list of the head; no steel fastener in IF-02 | no parts list of the head exists yet; what words cannot find is for T-V7 |
+| REQ-SYS-004, not in the head | A rule per item on every parts list of the head, with an example for every name it knows; no steel fastener in IF-02 | no parts list of the head exists yet; what words cannot find is for T-V7 |
 | REQ-SHM-007, Hall sensors | No Hall sensor in a design file or on a parts list of a unit | – until designs exist |
 | REQ-ELE-001, shim and lock controller | The channels and currents of IF-10 are those of the basis; no Hall array | driver board, and firmware that builds in CI for the board named |
 | REQ-RCV-005, REQ-ELE-002, front end in the head | No switching converter on a parts list of the head | the board itself |
 | REQ-RCV-009, console | The console of IF-05 is the one the basis names | the parts list and wiring of the base unit |
-| REQ-SAF-008, supply and data link | IF-05 states the isolation the basis asks for | the supply and link chosen, and the bench test T-V13 |
+| REQ-SAF-008, supply and data link | IF-05 carries the number of means of patient protection, tied to the words of the requirement | the supply and link chosen, and the bench test T-V13 |
 | REQ-LAS-002, interlocks | The switch count of IF-10 is that of the basis | the interlock board |
 | REQ-ELE-005, microwave chain | The port and the circulator band of IF-11 are those of the basis | the bought modules, with verified lines |
 | REQ-ELE-006, independent trips | – | the two boards that act without a processor |

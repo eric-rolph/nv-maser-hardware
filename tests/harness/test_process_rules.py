@@ -94,6 +94,43 @@ def test_every_made_process_has_three_limits_each_with_its_source():
                 assert "https://" in limit.source, f"{key}: name the page that was opened"
 
 
+# Smallest wall, smallest feature and tightest tolerance of every process, in
+# millimetres, as the rule table holds them. Written out a second time on
+# purpose: a value of the table changes only together with this line, and with
+# its source in rules.py.
+RULE_VALUES = {
+    "fdm": (0.8, 0.8, 0.5),
+    "sls": (0.8, 0.8, 0.3),
+    "cnc-plastic": (1.0, 1.0, 0.02),
+    "cnc-metal": (0.5, 1.0, 0.02),
+    "turned": (0.5, 0.5, 0.02),
+    "wire-edm": (0.25, 0.3, 0.01),
+    "laser-cut": (1.0, 0.6, 0.13),
+    "sheet-metal": (0.6, 1.0, 0.25),
+    "cast": (1.0, 0.5, 0.1),
+}
+
+
+def test_the_values_of_the_rule_table_are_the_ones_written_out_here():
+    found = {
+        key: (rule.min_wall.value_mm, rule.min_feature.value_mm, rule.tolerance.value_mm)
+        for key, rule in rules.PROCESSES.items()
+        if rule.made
+    }
+    assert found == RULE_VALUES
+    assert len(found) * 3 == 27
+
+
+def test_the_guide_shows_the_values_of_the_rule_table(repo):
+    """docs/VERIFICATION.md repeats the table for the reader: it must not drift from it."""
+    guide = (repo / "docs/VERIFICATION.md").read_text(encoding="utf-8")
+    table = guide.split("#### Process rules")[1].split("#### Outputs")[0]
+    for key, values in RULE_VALUES.items():
+        row = next(line for line in table.splitlines() if line.startswith(f"| `{key}` |"))
+        cells = [cell.strip() for cell in row.strip("|").split("|")]
+        assert [float(cell) for cell in cells[2:5]] == list(values), key
+
+
 def test_a_finer_process_holds_a_finer_tolerance_than_a_printed_one():
     """Order of the limits, as a check against a slipped decimal point."""
     tolerance = {key: rule.tolerance.value_mm for key, rule in rules.PROCESSES.items() if rule.made}
@@ -102,6 +139,10 @@ def test_a_finer_process_holds_a_finer_tolerance_than_a_printed_one():
     wall = {key: rule.min_wall.value_mm for key, rule in rules.PROCESSES.items() if rule.made}
     assert wall["wire-edm"] <= wall["cnc-metal"] <= wall["cnc-plastic"]
     assert all(0.1 <= value <= 2.0 for value in wall.values())
+    feature = {key: rule.min_feature.value_mm for key, rule in rules.PROCESSES.items() if rule.made}
+    assert feature["wire-edm"] <= feature["turned"] <= feature["cnc-metal"]
+    assert all(0.1 <= value <= 2.0 for value in feature.values())
+    assert all(0.005 <= value <= 1.0 for value in tolerance.values())
 
 
 def test_machined_and_cut_parts_need_a_drawing_or_an_exchange_file_to_be_finished():
@@ -191,6 +232,49 @@ def test_each_rule_is_applied_to_the_file(change, problem):
     assert problem in problems(change)
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        # exactly at the rule of the process is within it
+        ("tolerance_mm: 0.3", "tolerance_mm: 0.3"),
+        ("min_feature_mm: 1.5", "min_feature_mm: 0.8"),
+        ("min_wall_mm: 2.0", "min_wall_mm: 0.8\n# a wall line at the declared value"),
+    ],
+)
+def test_a_value_exactly_at_the_rule_passes(change):
+    text = dedent(EXPECT).replace(*change)
+    if "min_wall_mm: 0.8" in text:
+        text = text.replace("min_mm: 2.0", "min_mm: 0.8")
+    declared = expectations.parse(text)
+    assert declared.process == "sls"
+
+
+@pytest.mark.parametrize(
+    ("process", "tolerance"),
+    [(key, values) for key, values in RULE_VALUES.items()],
+)
+def test_every_process_refuses_what_is_just_below_its_rule(process, tolerance):
+    wall, feature, general = RULE_VALUES[process]
+    base = (
+        dedent(EXPECT)
+        .replace("process: sls", f"process: {process}")
+        .replace("tolerance_mm: 0.3", f"tolerance_mm: {general}")
+        .replace("min_wall_mm: 2.0", f"min_wall_mm: {wall}")
+        .replace("min_feature_mm: 1.5", f"min_feature_mm: {feature}")
+        .replace("min_mm: 2.0", f"min_mm: {wall}")
+    )
+    assert expectations.parse(base).process == process
+    for key, value in (
+        ("tolerance_mm", general),
+        ("min_wall_mm", wall),
+        ("min_feature_mm", feature),
+    ):
+        below = round(value * 0.99, 6)
+        with pytest.raises(expectations.ExpectationError) as failure:
+            expectations.parse(base.replace(f"{key}: {value}", f"{key}: {below}"))
+        assert f"'{key}' {below:g} is" in str(failure.value), (process, key)
+
+
 def test_the_message_of_a_rule_names_its_source():
     found = problems(("min_wall_mm: 2.0", "min_wall_mm: 0.5"))
     assert rules.PROCESSES["sls"].min_wall.source in found
@@ -255,6 +339,59 @@ def test_a_wall_below_the_rule_of_its_process_fails(make_repo, context, stub_too
     )
 
 
+# Stand-in for OpenSCAD: a box of 20 mm with walls of 2 mm, open at the top.
+STUB_OPEN_BOX = """
+    import sys
+    from pathlib import Path
+
+    import trimesh
+
+    args = sys.argv[1:]
+    outer = trimesh.creation.box(extents=(20, 20, 20))
+    inner = trimesh.creation.box(extents=(16, 16, 20))
+    inner.apply_translation((0, 0, 2))
+    inner.invert()
+    # Two shells: the outside, and the cavity with its normals turned inwards.
+    # Enough for a line through the side walls, which is all this test looks at.
+    trimesh.util.concatenate([outer, inner]).export(Path(args[args.index("-o") + 1]))
+"""
+
+
+def test_two_walls_on_one_line_are_each_judged(make_repo, context, stub_tool):
+    """A line through two walls of 2 mm holds 4 mm of material, and no wall of 3.5 mm."""
+    through_both = (
+        dedent(EXPECT)
+        .replace("[0.0, 0.0, -30.0]", "[-30.0, 0.0, 0.0]")
+        .replace("[0.0, 0.0, 30.0]", "[30.0, 0.0, 0.0]")
+        .replace("why: the floor carries the part", "why: the side walls hold the lid")
+    )
+    asked = through_both.replace("min_mm: 2.0", "min_mm: 3.5")
+    root = make_repo({"cad/part/part.scad": "// box\n", "cad/part/part.expect.yaml": asked})
+    found = outcomes(root, context(root, openscad=stub_tool("openscad", STUB_OPEN_BOX)))
+    assert found["wall:floor"].status == runner.FAIL
+    assert found["wall:floor"].detail == (
+        "wall too thin (the side walls hold the lid): 4.00 mm of material along the line in "
+        "2 walls, the thinnest 2.00 mm; at least 3.5 mm required in each"
+    )
+    root = make_repo({"cad/part/part.expect.yaml": through_both})
+    found = outcomes(root, context(root, openscad=stub_tool("openscad", STUB_OPEN_BOX)))
+    assert found["wall:floor"].status == runner.PASS
+    assert found["wall:floor"].detail == (
+        "2 walls on the line, the thinnest 2.00 mm (the side walls hold the lid)"
+    )
+
+
+def test_the_stretches_of_material_along_a_line_are_told_apart():
+    import trimesh
+
+    tube = trimesh.creation.annulus(r_min=5.0, r_max=10.0, height=40.0)
+    runs = cad.material_runs(tube, (-20, 0, 0), (20, 0, 0))
+    assert runs == pytest.approx([5.0, 5.0], abs=0.05)
+    assert cad.material_runs(tube, (0, 0, -30), (0, 0, 30)) == []
+    box = trimesh.creation.box(extents=(10, 10, 10))
+    assert cad.material_runs(box, (0, 0, 0), (0, 0, 20)) == pytest.approx([5.0])
+
+
 def test_the_expectations_case_reports_process_and_tolerance(make_repo, context):
     root = make_repo({"cad/part/part.scad": "// part\n", "cad/part/part.expect.yaml": EXPECT})
     found = outcomes(root, context(root))
@@ -300,6 +437,40 @@ def test_a_machined_part_without_drawing_or_exchange_file_is_not_finished(make_r
     (root / "cad/part/part.step").write_bytes(b"")
     found = outcomes(root, context(root))
     assert found["outputs"].detail.startswith("step: part.step is empty")
+
+    # A file of the right name that is no drawing does not finish the part.
+    (root / "cad/part/part.step").write_bytes(b"x")
+    (root / "cad/part/part.drawing.svg").write_text("to be drawn\n", encoding="utf-8")
+    found = outcomes(root, context(root))
+    assert found["outputs"].status == runner.FAIL
+    assert found["outputs"].detail == (
+        "step: part.step is not a STEP file (it does not begin with ISO-10303-21;)\n"
+        "drawing: part.drawing.svg is not an SVG drawing (it has no <svg element at its start)"
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "data", "fits"),
+    [
+        ("part.step", b"ISO-10303-21;\nHEADER;\n", True),
+        ("part.stp", b"\xef\xbb\xbf\n ISO-10303-21;\n", True),
+        ("part.STEP", b"solid part\n", False),
+        ("part.drawing.pdf", b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n", True),
+        ("part.drawing.pdf", b"<svg xmlns='http://www.w3.org/2000/svg'/>", False),
+        ("part.drawing.svg", b"<?xml version='1.0'?>\n<svg width='10'/>\n", True),
+        ("part.drawing.svg", b"%PDF-1.7\n", False),
+        ("part.dxf", b"  0\r\nSECTION\r\n  2\r\nHEADER\r\n", True),
+        ("part.dxf", b"999\nmade by a script\n0\nSECTION\n", True),
+        ("part.dxf", b"AutoCAD Binary DXF\r\n\x1a\x00", True),
+        ("part.dxf", b"0\nLINE\n", False),
+        ("part.stl", b"solid part\nendsolid part\n", True),
+        ("part.stl", bytes(80) + (1).to_bytes(4, "little") + bytes(50), True),
+        ("part.stl", bytes(80) + (2).to_bytes(4, "little") + bytes(50), False),
+        ("part.stl", b"x", False),
+    ],
+)
+def test_an_output_is_told_by_its_beginning(name, data, fits):
+    assert (cad.not_of_its_kind(name, data) is None) == fits
 
 
 def test_a_printed_part_may_declare_outputs_and_then_must_hold_them(make_repo, context):

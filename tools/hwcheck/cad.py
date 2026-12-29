@@ -30,11 +30,20 @@ For every ``cad/**/*.scad``:
     warnings.
 one case per expectation
     The rendered solid has the declared number of bodies and sealed voids,
-    size, volume and mass, and the declared paths and walls.
+    size, volume and mass, and the declared paths and walls. A wall line
+    that passes through several walls is judged at each of them: every
+    stretch of material along it has the thickness asked for.
 ``outputs``
     Only for a model that declares outputs or whose process needs one to be
     finished (a drawing or an exchange file for a machined part): the files
-    lie beside the model.
+    lie beside the model and are of their kind (a STEP file begins as one, a
+    PDF is a PDF). Whether a drawing shows the model as it is now is not
+    checked: nothing here can read a drawing.
+
+Not measured: ``min_wall_mm`` and ``min_feature_mm`` are what the designer
+declares. They are held to the rule of the process, and the render is
+measured only where a wall line is drawn; a thin wall that no line crosses is
+not found.
 """
 
 from __future__ import annotations
@@ -45,6 +54,8 @@ import functools
 import os
 import shlex
 from pathlib import Path
+
+import numpy as np
 
 from . import expect as expectations
 from . import folderconfig, gen, mesh, rules
@@ -329,6 +340,54 @@ def needs_outputs(declared: expectations.Expectation) -> bool:
     return bool(declared.outputs or rules.PROCESSES[declared.process].finished_needs)
 
 
+def _is_dxf(head: bytes) -> bool:
+    """ASCII DXF: group code 0 with SECTION (comments may come first); or binary DXF."""
+    if head.startswith(b"AutoCAD Binary DXF"):
+        return True
+    lines = [line.strip() for line in head.decode("latin-1").splitlines()]
+    while len(lines) >= 2 and lines[0] == "999":
+        lines = lines[2:]
+    return lines[:2] == ["0", "SECTION"]
+
+
+def _is_stl(data: bytes) -> bool:
+    if data.lstrip()[:5] == b"solid":
+        return True
+    return len(data) >= 84 and 84 + 50 * int.from_bytes(data[80:84], "little") == len(data)
+
+
+# Output file suffix -> what the file must be, and how its beginning shows it.
+_KINDS = {
+    ".step": "a STEP file (it does not begin with ISO-10303-21;)",
+    ".stp": "a STEP file (it does not begin with ISO-10303-21;)",
+    ".pdf": "a PDF (it does not begin with %PDF-)",
+    ".svg": "an SVG drawing (it has no <svg element at its start)",
+    ".dxf": "a DXF file (it does not begin with a SECTION)",
+    ".stl": "an STL file (neither 'solid' nor a triangle count that fits its size)",
+}
+
+
+def not_of_its_kind(name: str, data: bytes) -> str | None:
+    """Why the bytes are not what the suffix of ``name`` says, or ``None``.
+
+    Only the beginning is looked at: this tells a drawing from a stand-in or
+    from a file with the wrong name, and says nothing about what it shows.
+    """
+    suffix = Path(name).suffix.lower()
+    head = data[:4096].removeprefix(b"\xef\xbb\xbf").lstrip()
+    fits = {
+        ".step": head.startswith(b"ISO-10303-21;"),
+        ".stp": head.startswith(b"ISO-10303-21;"),
+        ".pdf": head.startswith(b"%PDF-"),
+        ".svg": b"<svg" in head,
+        ".dxf": _is_dxf(head),
+        ".stl": _is_stl(data),
+    }
+    if fits.get(suffix, True):
+        return None
+    return f"{name} is not {_KINDS[suffix]}"
+
+
 def check_outputs(ctx: Context, model: Path) -> CaseResult:
     """The outputs a part needs to be finished lie beside its model."""
     declared = expectations.load(model)
@@ -347,6 +406,8 @@ def check_outputs(ctx: Context, model: Path) -> CaseResult:
             problems.append(f"{name}: none of {', '.join(candidates)} lies beside the model")
         elif (model.parent / there[0]).stat().st_size == 0:
             problems.append(f"{name}: {there[0]} is empty")
+        elif wrong := not_of_its_kind(there[0], (model.parent / there[0]).read_bytes()):
+            problems.append(f"{name}: {wrong}")
         else:
             found.append(f"{name}: {there[0]}")
     if problems:
@@ -368,6 +429,29 @@ def check_render(ctx: Context, model: Path) -> CaseResult:
 
 def _mm(values) -> str:
     return " x ".join(f"{v:.2f}" for v in values)
+
+
+def material_runs(solid, start, end) -> list[float]:
+    """The stretches of material, in millimetres, that the line ``start``-``end`` crosses.
+
+    One entry per wall that the line passes through, in the order met. Put
+    both end points clear of any surface.
+    """
+    triangles = np.asarray(solid.triangles, dtype=np.float64)
+    a = np.asarray(start, dtype=np.float64)
+    b = np.asarray(end, dtype=np.float64)
+    length = float(np.linalg.norm(b - a))
+    inside = mesh.point_inside(solid, a)
+    runs, previous = [], 0.0
+    for position in mesh.segment_hits(triangles, a, b).tolist():
+        if inside:
+            runs.append((position - previous) * length)
+        inside = not inside
+        previous = position
+    if inside:
+        runs.append((1.0 - previous) * length)
+    # A crossing that numerical noise split in two leaves a stretch of no length.
+    return [run for run in runs if run > 1e-6]
 
 
 def _cm3(values) -> str:
@@ -457,11 +541,23 @@ def check_mesh(ctx: Context, model: Path, name: str) -> CaseResult:
         return CaseResult(f"clear ({path.why})")
     if kind == "wall":
         wall = next(w for w in declared.walls if w.id == ident)
-        thickness = mesh.material_along(solid, wall.start, wall.end)
-        if thickness + 1e-9 < wall.min_mm:
+        # Each wall on the line is judged by itself: two thin walls do not add up to a thick one.
+        runs = material_runs(solid, wall.start, wall.end)
+        thickness, thinnest = sum(runs), min(runs, default=0.0)
+        if thinnest + 1e-9 < wall.min_mm:
+            if len(runs) > 1:
+                raise CheckFailed(
+                    f"wall too thin ({wall.why}): {thickness:.2f} mm of material along the "
+                    f"line in {len(runs)} walls, the thinnest {thinnest:.2f} mm; at least "
+                    f"{wall.min_mm:g} mm required in each"
+                )
             raise CheckFailed(
                 f"wall too thin ({wall.why}): {thickness:.2f} mm of material along the "
                 f"line, at least {wall.min_mm:g} mm required"
+            )
+        if len(runs) > 1:
+            return CaseResult(
+                f"{len(runs)} walls on the line, the thinnest {thinnest:.2f} mm ({wall.why})"
             )
         return CaseResult(f"{thickness:.2f} mm of material ({wall.why})")
     raise ValueError(f"unknown mesh check {name!r}")
