@@ -19,7 +19,9 @@ For every board folder whose ``hwcheck.yaml`` has a ``bom`` section:
 number, and every parts-list line is placed or declared off the board.
 
 A repository whose ``bom/RULES.yaml`` exists is checked against those rules
-as well (this repository has one):
+as well. This repository has one and declares it required in
+``pyproject.toml`` (``[tool.hwcheck] required_files``), so that the case
+``bom::rules`` fails if the file is lost:
 
 ``bom::rules``
     The rules file is well formed, and what it takes from the design basis
@@ -28,12 +30,15 @@ as well (this repository has one):
     The header is the one of the rules; the file lies in the folder of a
     unit; every line has a currency, the date of its price and a status from
     the closed list, so that a bought line is orderable: part number, vendor,
-    dated price, status. No line names a part that the design basis keeps
-    out of its unit.
+    dated price, status. A bought line has a price above zero unless it is
+    unverified, no price is dated later than today, and a line whose status
+    is verified-page gives the address of that page in its notes. No line
+    names a part that the design basis keeps out of its unit.
 ``bom/<unit>::summary``, in place of ``bom::totals``
-    ``bom/<unit>/SUMMARY.md`` holds the totals per currency and the list of
-    unverified lines that the files give today. There is no total over the
-    units until the release package writes one.
+    ``bom/<unit>/SUMMARY.md`` holds the totals per currency, the dates of
+    the oldest and the newest price and the list of unverified lines that
+    the files give today. There is no total over the units until the release
+    package writes one.
 
 Nothing here reaches the network: part numbers are compared as text and are
 not looked up.
@@ -44,6 +49,7 @@ from __future__ import annotations
 import collections
 import csv
 import dataclasses
+import datetime
 import functools
 import io
 import re
@@ -54,7 +60,7 @@ import yaml
 
 from . import cad, folderconfig, pcb, spec
 from . import expect as expectations
-from .core import Case, CaseResult, CheckFailed, Context, iter_files, rel
+from .core import Case, CaseResult, CheckFailed, Context, iter_files, rel, required_files
 
 AREA = "bom"
 BOM_GLOB = "bom/**/*.csv"
@@ -85,6 +91,13 @@ STATUSES = (VERIFIED, QUOTATION, UNVERIFIED)
 # The columns in which a part that must not be on a list is looked for.
 _NAMING_COLUMNS = ("Part", "Manufacturer", "MPN", "Notes")
 _VOLUME = re.compile(r"(?i)magnetic volume\s*[:=]?\s*(\d+(?:\.\d+)?)\s*mm3")
+# The address of the vendor's page, which a line with the status verified-page gives.
+_ADDRESS = re.compile(r"https?://[^\s,;]+\.[^\s,;]+")
+
+
+def today() -> datetime.date:
+    """The day against which a price date is judged (a function, so a test can set it)."""
+    return datetime.date.today()
 
 
 @dataclasses.dataclass(frozen=True)
@@ -142,6 +155,16 @@ def has_rules(root: Path) -> bool:
     return (root / RULES_PATH).is_file()
 
 
+def under_rules(root: Path) -> bool:
+    """True when the parts lists of ``root`` are held to rules.
+
+    That is so where the rules file exists, and where the repository declares
+    it required: a repository that lost the file is not checked as if it had
+    never had rules.
+    """
+    return has_rules(root) or RULES_PATH in required_files(root)
+
+
 def _strings(value: object) -> bool:
     return (
         isinstance(value, list)
@@ -152,8 +175,13 @@ def _strings(value: object) -> bool:
 
 def read_rules(root: Path) -> tuple[Rules | None, list[str]]:
     """The rules of ``root`` and what is wrong with the file (``None`` if unusable)."""
+    if not has_rules(root):
+        return None, [
+            "the file is missing, and pyproject.toml declares it required "
+            "([tool.hwcheck] required_files)"
+        ]
     try:
-        doc = yaml.safe_load((root / RULES_PATH).read_bytes().decode("utf-8"))
+        doc = spec.load_yaml_unique((root / RULES_PATH).read_bytes().decode("utf-8"))
     except UnicodeDecodeError as exc:
         return None, [f"not UTF-8 text (byte {exc.start})"]
     except yaml.YAMLError as exc:
@@ -286,7 +314,7 @@ def load_rules(root: Path) -> Rules | None:
     Raises :class:`CheckFailed` when the file is there and not valid, so that
     no parts list is passed under rules that could not be read.
     """
-    if not has_rules(root):
+    if not under_rules(root):
         return None
     rules, problems = read_rules(root)
     if rules is None:
@@ -409,6 +437,12 @@ def _lint_rules(line: BomLine, cells: dict[str, str], rules: Rules, unit: str, a
         add(line.number, "Price Date", "the price has no date (YYYY-MM-DD, the day it was read)")
     elif not spec.is_date(cells["Price Date"]):
         add(line.number, "Price Date", f"{cells['Price Date']!r} is not a date written YYYY-MM-DD")
+    elif datetime.date.fromisoformat(cells["Price Date"]) > today():
+        add(
+            line.number,
+            "Price Date",
+            f"{cells['Price Date']} lies in the future: the date is the day the price was read",
+        )
     one_of = f"one of {', '.join(STATUSES)}"
     status = cells["Status"]
     if not status:
@@ -422,6 +456,21 @@ def _lint_rules(line: BomLine, cells: dict[str, str], rules: Rules, unit: str, a
             line.number,
             "Status",
             "a part made to a drawing has no vendor page: use quotation or unverified",
+        )
+    elif status == VERIFIED and not _ADDRESS.search(cells["Notes"]):
+        add(
+            line.number,
+            "Notes",
+            "status verified-page: the notes must give the address of the page that was read "
+            "(https://...), so that the price can be read again",
+        )
+    price = _number(cells["Unit Price"])
+    if line.bought and price is not None and price == 0 and status != UNVERIFIED:
+        add(
+            line.number,
+            "Unit Price",
+            f"a bought line with the price 0 and the status {status or 'none'} is not "
+            "orderable: give the price that was read, or the status unverified",
         )
     for rule in rules.forbidden:
         if unit not in rule.units:
@@ -532,7 +581,7 @@ class UnitSummary:
 
 def unit_summary(root: Path, unit: str, rules: Rules) -> UnitSummary:
     """The summary of one unit for the parts lists as they are now."""
-    per_file, unverified = [], []
+    per_file, unverified, dated = [], [], []
     by_status: collections.Counter[str] = collections.Counter()
     grand: dict[str, Decimal] = {}
     for path in unit_files(root, unit, rules):
@@ -552,6 +601,7 @@ def unit_summary(root: Path, unit: str, rules: Rules) -> UnitSummary:
             bought += line.bought
             made += not line.bought
             by_status[cells["Status"]] += 1
+            dated.append((cells["Price Date"], name, line.number))
             if cells["Status"] == UNVERIFIED:
                 unchecked += 1
                 unverified.append(
@@ -598,6 +648,10 @@ def unit_summary(root: Path, unit: str, rules: Rules) -> UnitSummary:
         "|---|---:|",
         *(f"| {status} | {by_status[status]} |" for status in STATUSES),
         "",
+        "## Dates of the prices",
+        "",
+        *_price_dates(dated),
+        "",
         f"## Unverified lines ({len(unverified)})",
         "",
     ]
@@ -619,6 +673,22 @@ def unit_summary(root: Path, unit: str, rules: Rules) -> UnitSummary:
         unverified=len(unverified),
         totals=_money(grand, currencies),
     )
+
+
+def _price_dates(dated: list[tuple[str, str, int]]) -> list[str]:
+    """What a summary says about the age of its prices: the dates, not a number of days.
+
+    The text must be the same on every day, or the summary would go stale by
+    itself; how old a price is today is for the reader to see from its date.
+    """
+    if not dated:
+        return ["No line of this unit has a price."]
+    oldest, newest = min(dated), max(dated)
+    return [
+        f"The oldest price was read on {oldest[0]} (`{oldest[1]}`, line {oldest[2]}), the",
+        f"newest on {newest[0]}. A price is as old as its date: read it again before",
+        "ordering.",
+    ]
 
 
 def write_summaries(root: Path) -> list[Path]:
@@ -733,11 +803,13 @@ def _check_lint_rules(ctx: Context, path: Path, rules: Rules) -> CaseResult:
         totals[currency] = totals.get(currency, Decimal(0)) + line.quantity() * line.unit_price()
         statuses[line.cells["Status"].strip()] += 1
     bought = sum(line.bought for line in lines)
+    dates = sorted(line.cells["Price Date"].strip() for line in lines)
     return CaseResult(
         f"{len(lines)} lines ({bought} bought, {len(lines) - bought} made): "
         + ", ".join(f"{statuses[s]} {s}" for s in STATUSES)
         + "; extended total "
         + _money(totals, [c for c in rules.currencies if c in totals])
+        + f"; prices read from {dates[0]} to {dates[-1]}"
     )
 
 
@@ -896,14 +968,14 @@ def _summary_units(root: Path) -> list[str]:
 
 def collect(root: Path) -> list[Case]:
     cases = [Case(AREA, "bom::inventory", check_inventory)]
-    under_rules = has_rules(root)
-    if under_rules:
+    ruled = under_rules(root)
+    if ruled:
         cases.append(Case(AREA, "bom::rules", check_rules))
     for path in files(root):
         cases.append(
             Case(AREA, f"{rel(root, path)}::lint", functools.partial(check_lint, path=path))
         )
-    if under_rules:
+    if ruled:
         # One summary per unit; no total over the units (see check_rules). With
         # rules that cannot be read, every folder gets its case, which says so.
         rules, _ = read_rules(root)

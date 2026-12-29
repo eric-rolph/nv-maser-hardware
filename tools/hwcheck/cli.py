@@ -226,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
             # One summary per unit where the repository has parts-list rules,
             # the single total of a repository without them otherwise.
             written = (
-                bom.write_summaries(root) if bom.has_rules(root) else [bom.write_summary(root)]
+                bom.write_summaries(root) if bom.under_rules(root) else [bom.write_summary(root)]
             )
         except CheckFailed as exc:
             print(f"error: {exc}", file=sys.stderr)

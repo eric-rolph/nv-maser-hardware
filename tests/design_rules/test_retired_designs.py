@@ -29,8 +29,11 @@ IMAGING_PATH = (
     "pcb/base-gain/",
     "software/console/",
 )
-HALL = re.compile(r"(?i)\bhall\b|MLX903\d\d|DRV50\d\d")
-CONVERTER = re.compile(r"(?i)up-?conver|varactor|\bmixers?\b|parametric")
+# 'hall' as a word of its own, also inside a name such as read_hall_array.
+HALL = re.compile(r"(?i)(?<![a-z])hall(?![a-z])|MLX903\d\d|DRV50\d\d")
+CONVERTER = re.compile(
+    r"(?i)(up|down)[- ]?conver|frequency[- ]conver|varactor|\bmixers?\b|parametric"
+)
 RETIRED_NAMES = re.compile(
     r"(?i)signal[-_ ]chain|shimming[-_ ]controller|rf[-_]coil[-_ ]?(pcb|board)"
 )
@@ -90,13 +93,19 @@ def test_the_scan_of_design_files_finds_what_it_looks_for():
         "firmware/maser-controller/src/main.cpp": "#include <MLX90393.h>\nread_hall_array();\n",
         "pcb/base-gain/generate_schematic.py": "mixer = Part('RF', 'ADE-1')  # up-converter\n",
         "pcb/base-gain/README.md": "No mixer is on this board.\n",
+        "pcb/head-frontend/notes.txt": "Down-converter to base band; frequency converter module\n",
+        "firmware/maser-controller/src/field.cpp": "// DRV5055 on the tray\n",
     }
     assert hits(design_files(files, DESIGN_FOLDERS), HALL) == [
-        "firmware/maser-controller/src/main.cpp:1: MLX90393"
+        "firmware/maser-controller/src/field.cpp:1: DRV5055",
+        "firmware/maser-controller/src/main.cpp:1: MLX90393",
+        "firmware/maser-controller/src/main.cpp:2: hall",
     ]
     assert hits(design_files(files, IMAGING_PATH), CONVERTER) == [
         "pcb/base-gain/generate_schematic.py:1: mixer",
         "pcb/base-gain/generate_schematic.py:1: up-conver",
+        "pcb/head-frontend/notes.txt:1: Down-conver",
+        "pcb/head-frontend/notes.txt:1: frequency conver",
     ]
 
 
@@ -185,6 +194,14 @@ def lint_line(root, unit, line):
         ("maser-module", "Hall sensor array board,Example,H-16" + TAIL, "REQ-ELE-001"),
         ("base-unit", "Hall probe,Example,HP-1" + TAIL, "REQ-ELE-001"),
         ("head", "Varactor diode,Example,V-1" + TAIL, "REQ-ELE-004"),
+        # names of the same things that the first rules let pass
+        ("head", "Frequency converter module,Example,FC-1" + TAIL, "REQ-ELE-004"),
+        ("base-unit", "Down-converter to base band,Example,DC-9" + TAIL, "REQ-ELE-004"),
+        ("head", "DCDC converter 5 V,Example,DC-2" + TAIL, "REQ-SYS-004"),
+        ("head", "Step-down regulator 3.3 V,Example,SD-1" + TAIL, "REQ-SYS-004"),
+        ("head", "Coax jumper RG174,Example,J-2" + TAIL, "REQ-SYS-004"),
+        ("head", "Coax jumper RG-178,Example,J-3" + TAIL, "REQ-SYS-004"),
+        ("head", "Field sensor,Example,DRV5055A1" + TAIL, "REQ-ELE-001"),
         ("base-unit", "Double-balanced mixer,Example,M-1" + TAIL, "REQ-ELE-004"),
         ("head", "PCB coil 6 turns,Custom,COIL-1" + TAIL, "REQ-ELE-004"),
     ],
@@ -213,13 +230,135 @@ def test_the_rules_of_this_repository_find_each_forbidden_part(
         ("maser-module", "Mixer,Example,MX-1" + TAIL),
         ("maser-module", "Laser head 520 nm,Example,LH-1" + TAIL),
         ("maser-module", "Fan 60 mm,Example,FAN-2" + TAIL),
-        # a field probe for the assembly of the magnets is test equipment
+        # a field probe for the assembly of the magnets is test equipment, and
+        # so is the monitor outside the module that REQ-SHM-007 allows
         ("test-equipment", "Hall probe with meter,Example,HP-2" + TAIL),
+        ("test-equipment", "Hall monitor outside the maser module,Example,HM-1" + TAIL),
+        # a heat sink that needs no fan
+        ("head", "Fan-less heat sink,Example,HS-1" + TAIL),
+        ("head", "Heat sink (fan-less),Example,HS-2" + TAIL),
     ],
 )
 def test_the_rules_of_this_repository_leave_what_is_allowed(scratch_copy, unit, line):
     root = scratch_copy("spec", "bom/RULES.yaml")
     assert lint_line(root, unit, line) == []
+
+
+# One name per way a rule can find its part: every alternative of every
+# pattern has an example here, so that none can be dropped unseen.
+EXAMPLES = {
+    "laser": ["Laser diode", "two lasers"],
+    "switching-converter": [
+        "switching regulator",
+        "switching converter",
+        "switching supply",
+        "switch-mode supply",
+        "switched-mode supply",
+        "switcher",
+        "SMPS",
+        "buck regulator",
+        "boost stage",
+        "DC-DC module",
+        "DCDC module",
+        "DC/DC module",
+        "step-down regulator",
+        "step-up regulator",
+        "charge pump",
+    ],
+    "fan": ["axial fan", "radial blower"],
+    "steel-centre-cable": ["RG316", "RG-316", "RG 188", "RG174", "RG178", "RG142"],
+    "magnetic-body": [
+        "steel screw",
+        "stainless pin",
+        "ferrite bead",
+        "iron core",
+        "mu-metal can",
+        "mumetal can",
+    ],
+    "hall-sensor": ["Hall sensor", "HALL_ARRAY_16", "MLX90393", "DRV5055"],
+    "frequency-converter": [
+        "up-converter",
+        "upconverter",
+        "down-converter",
+        "frequency converter",
+        "frequency-conversion stage",
+        "varactor",
+        "mixer",
+        "parametric amplifier",
+    ],
+    "printed-rf-coil": ["PCB coil", "printed coil", "printed RF coil"],
+}
+# Names that look like a forbidden part and are none.
+NOT_MEANT = {
+    "laser": ["laser-cut sheet", "laser cut sheet"],
+    "fan": ["fan-less heat sink", "fanless heat sink", "fanout buffer"],
+    "steel-centre-cable": ["RG400", "RG3160", "RG58"],
+    "hall-sensor": ["shallow tray", "hallway"],
+    "frequency-converter": ["DC-DC converter", "analogue-to-digital converter"],
+}
+
+
+def alternatives(pattern: str) -> list[str]:
+    """The alternatives of a pattern, with every group of choices written out."""
+    parts, depth, in_class, current, index = [], 0, False, "", 0
+    while index < len(pattern):
+        char = pattern[index]
+        if char == "\\":
+            current += pattern[index : index + 2]
+            index += 2
+            continue
+        if in_class:
+            in_class = char != "]"
+        elif char == "[":
+            in_class = True
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+        elif char == "|" and depth == 0:
+            parts.append(current)
+            current, index = "", index + 1
+            continue
+        current += char
+        index += 1
+    parts.append(current)
+    found = []
+    for part in parts:
+        group = re.search(r"\((?!\?)([^()]*\|[^()]*)\)", part)
+        if group is None:
+            found.append(part)
+            continue
+        found += [
+            part[: group.start()] + "(" + choice + ")" + part[group.end() :]
+            for choice in group.group(1).split("|")
+        ]
+    return found
+
+
+def test_the_alternatives_of_a_pattern_are_written_out():
+    assert alternatives(r"a[|]b|c(d|e)f|\bg\|h\b|(?!x|y)z") == [
+        "a[|]b",
+        "c(d)f",
+        "c(e)f",
+        r"\bg\|h\b",
+        "(?!x|y)z",
+    ]
+
+
+def test_every_alternative_of_every_rule_has_an_example_that_it_finds(repo):
+    rules = {rule.id: rule for rule in rules_of(repo).forbidden}
+    assert set(EXAMPLES) == set(rules), "every rule has its examples"
+    unused = []
+    for ident, rule in rules.items():
+        for name in EXAMPLES[ident]:
+            assert rule.pattern.search(name), f"{ident} does not find {name!r}"
+        for alternative in alternatives(rule.pattern.pattern):
+            single = re.compile(alternative, re.IGNORECASE)
+            if not any(single.search(name) for name in EXAMPLES[ident]):
+                unused.append(f"{ident}: no example for {alternative!r}")
+        for name in NOT_MEANT.get(ident, []):
+            assert not rule.pattern.search(name), f"{ident} finds {name!r}"
+    assert unused == []
 
 
 def test_without_the_words_of_the_requirement_the_rule_file_fails(scratch_copy):

@@ -1,5 +1,7 @@
 """Parts-list rules: bom/RULES.yaml, orderable lines, per-unit summaries, forbidden parts."""
 
+import datetime
+
 import pytest
 
 from hwcheck import bom, cli, spec
@@ -54,7 +56,8 @@ forbidden:
 """
 
 HEADER = "Part,Manufacturer,MPN,Qty,Source,Unit Price,Currency,Price Date,Status,Notes\n"
-CUBE = "Magnet cube 12.7 mm N52,K&J Magnetics,B888-N52,64,K&J Magnetics,5.47,USD,2026-12-29,verified-page,price from 50 pieces\n"
+# Made-up makers, part numbers and prices: no line here is a real offer.
+CUBE = "Magnet cube 12.7 mm N52,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-29,verified-page,price from 50 pieces at https://shop.example/ex-n52-127\n"
 TRAY = "Tray (glass-filled laminate),Custom,TRAY-01,1,,180.00,USD,2026-12-29,quotation,quotation Q-17 of the machine shop\n"
 WIRE = "Copper wire 1.0 mm,Example Wire,CU-100,1,Example Shop,12.50,EUR,2026-12-29,unverified,part number not checked\n"
 GOOD = HEADER + CUBE + TRAY + WIRE
@@ -170,7 +173,7 @@ def test_an_orderable_parts_list_passes(repo, context):
     assert findings(root, context) == []
     assert case(root, "bom/head/mechanics.csv::lint").execute(context(root)).detail == (
         "3 lines (2 bought, 1 made): 1 verified-page, 1 quotation, 1 unverified; "
-        "extended total 530.08 USD, 12.50 EUR"
+        "extended total 530.08 USD, 12.50 EUR; prices read from 2026-12-29 to 2026-12-29"
     )
 
 
@@ -179,40 +182,40 @@ def test_an_orderable_parts_list_passes(repo, context):
     [
         # the four things a bought line needs: part number, vendor, dated price, status
         (
-            "Cube,K&J Magnetics,,64,K&J Magnetics,5.47,USD,2026-12-29,verified-page,\n",
+            "Cube,Example Magnets,,64,Example Shop,5.47,USD,2026-12-29,verified-page,https://shop.example/c\n",
             "2:MPN:bought line without a manufacturer part number",
         ),
         (
-            "Cube,K&J Magnetics,B888-N52,64,,5.47,USD,2026-12-29,verified-page,\n",
+            "Cube,Example Magnets,EX-N52-127,64,,5.47,USD,2026-12-29,verified-page,\n",
             "2:Source:bought line without a vendor",
         ),
         (
-            "Cube,K&J Magnetics,B888-N52,64,K&J Magnetics,,USD,2026-12-29,verified-page,\n",
+            "Cube,Example Magnets,EX-N52-127,64,Example Shop,,USD,2026-12-29,verified-page,\n",
             "2:Unit Price:price '' is not a number",
         ),
         (
-            "Cube,K&J Magnetics,B888-N52,64,K&J Magnetics,5.47,USD,,verified-page,\n",
+            "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,,verified-page,\n",
             "2:Price Date:the price has no date (YYYY-MM-DD, the day it was read)",
         ),
         (
-            "Cube,K&J Magnetics,B888-N52,64,K&J Magnetics,5.47,USD,29.12.2026,verified-page,\n",
+            "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,29.12.2026,verified-page,\n",
             "2:Price Date:'29.12.2026' is not a date written YYYY-MM-DD",
         ),
         (
-            "Cube,K&J Magnetics,B888-N52,64,K&J Magnetics,5.47,USD,2026-12-29,,\n",
+            "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-29,,\n",
             "2:Status:no status (one of verified-page, quotation, unverified)",
         ),
         (
-            "Cube,K&J Magnetics,B888-N52,64,K&J Magnetics,5.47,USD,2026-12-29,in stock,\n",
+            "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-29,in stock,\n",
             "2:Status:'in stock' is not a status (one of verified-page, quotation, unverified)",
         ),
         # further rules
         (
-            "Cube,K&J Magnetics,B888-N52,64,K&J Magnetics,5.47,,2026-12-29,verified-page,\n",
+            "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,,2026-12-29,verified-page,\n",
             "2:Currency:no currency (one of USD, EUR)",
         ),
         (
-            "Cube,K&J Magnetics,B888-N52,64,K&J Magnetics,5.47,$,2026-12-29,verified-page,\n",
+            "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,$,2026-12-29,verified-page,\n",
             "2:Currency:'$' is not a currency of bom/RULES.yaml (one of USD, EUR)",
         ),
         (
@@ -223,15 +226,65 @@ def test_an_orderable_parts_list_passes(repo, context):
             "Tray,Custom,TRAY-01,1,,180.00,USD,2026-12-29,verified-page,\n",
             "2:Status:a part made to a drawing has no vendor page: use quotation or unverified",
         ),
+        # a page that was read has an address, so that it can be read again
+        (
+            "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-29,verified-page,\n",
+            "2:Notes:status verified-page: the notes must give the address of the page that "
+            "was read (https://...), so that the price can be read again",
+        ),
+        (
+            "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-29,verified-page,see the shop\n",
+            "2:Notes:status verified-page: the notes must give the address of the page that "
+            "was read (https://...), so that the price can be read again",
+        ),
+        # a bought line without a price is not orderable, unless it says so itself
+        (
+            "Cube,Example Magnets,EX-N52-127,64,Example Shop,0,USD,2026-12-29,verified-page,https://shop.example/c\n",
+            "2:Unit Price:a bought line with the price 0 and the status verified-page is not "
+            "orderable: give the price that was read, or the status unverified",
+        ),
+        (
+            "Cube,Example Magnets,EX-N52-127,64,Example Shop,0.00,USD,2026-12-29,quotation,quotation Q-17\n",
+            "2:Unit Price:a bought line with the price 0 and the status quotation is not "
+            "orderable: give the price that was read, or the status unverified",
+        ),
+        # a price cannot have been read on a day that has not come
+        (
+            "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2027-01-01,unverified,\n",
+            "2:Price Date:2027-01-01 lies in the future: the date is the day the price was read",
+        ),
     ],
 )
-def test_each_rule_reports_line_and_column(repo, context, line, finding):
+def test_each_rule_reports_line_and_column(repo, context, line, finding, monkeypatch):
+    monkeypatch.setattr(bom, "today", lambda: datetime.date(2026, 12, 31))
     root = repo({"bom/head/mechanics.csv": HEADER + line})
     assert finding in findings(root, context)
 
 
+@pytest.mark.parametrize(
+    "line",
+    [
+        # the price 0 is allowed where the line says that nobody checked it, and for a made part
+        "Cube,Example Magnets,EX-N52-127,64,Example Shop,0,USD,2026-12-29,unverified,price not known\n",
+        "Tray,Custom,TRAY-01,1,,0,USD,2026-12-29,quotation,made in the own workshop: note W-1\n",
+        # a price read today, and one read long ago: old is not wrong, and the summary dates it
+        "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-31,unverified,\n",
+        "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,1999-01-01,unverified,\n",
+        "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-29,verified-page,http://shop.example/c?id=7\n",
+    ],
+)
+def test_what_the_price_rules_allow_passes(repo, context, line, monkeypatch):
+    monkeypatch.setattr(bom, "today", lambda: datetime.date(2026, 12, 31))
+    root = repo({"bom/head/mechanics.csv": HEADER + line})
+    assert findings(root, context) == []
+
+
+def test_today_is_the_day_of_the_run():
+    assert bom.today() == datetime.date.today()
+
+
 def test_the_header_must_be_the_one_of_the_rules(repo, context):
-    old = "Part,Manufacturer,MPN,Qty,Source,Unit Price,Notes\nCube,K&J,B888-N52,64,K&J,5.47,\n"
+    old = "Part,Manufacturer,MPN,Qty,Source,Unit Price,Notes\nCube,Example Magnets,EX-N52-127,64,Example Shop,5.47,\n"
     root = repo({"bom/head/mechanics.csv": old})
     assert findings(root, context) == [
         "1::the header must be exactly: Part,Manufacturer,MPN,Qty,Source,Unit Price,Currency,"
@@ -291,11 +344,20 @@ def test_what_is_allowed_is_not_found(repo, context):
     allowed = (
         # a steel body below the limit, declared
         "Spring pin steel,Example,SP-1,2,Example Shop,0.10,USD,2026-12-29,unverified,magnetic volume 4.2 mm3\n"
+        # ... and one exactly at the limit: the requirement forbids a body above it
+        "Spring pin steel,Example,SP-2,2,Example Shop,0.10,USD,2026-12-29,unverified,magnetic volume 10 mm3\n"
+        "Spring pin steel,Example,SP-3,2,Example Shop,0.10,USD,2026-12-29,unverified,magnetic volume 10.0 mm3\n"
         # 'laser-cut' is a process, not a laser
         "Window sheet (laser-cut laminate),Custom,WIN-01,1,,9.00,USD,2026-12-29,unverified,\n"
     )
     root = repo({"bom/head/mechanics.csv": HEADER + allowed})
     assert findings(root, context) == []
+    over = "Spring pin steel,Example,SP-4,2,Example Shop,0.10,USD,2026-12-29,unverified,magnetic volume 10.1 mm3\n"
+    root = repo({"bom/head/mechanics.csv": HEADER + over})
+    assert findings(root, context) == [
+        "2:Notes:REQ-SYS-004: a steel or ferrite body above the volume limit must not be on a "
+        "parts list of head: magnetic volume 10.1 mm3 is above 10 mm3"
+    ]
     # The laser belongs to another unit, where the rule does not apply; a Hall sensor does not.
     base = (
         "Laser diode 520 nm,Example,LD-520,1,Example Shop,90.00,USD,2026-12-29,unverified,\n"
@@ -342,6 +404,13 @@ def test_summaries_are_written_per_unit_and_must_follow_the_files(repo, context)
     assert "| `mechanics.csv` | 3 | 2 | 1 | 1 | 530.08 | 12.50 |" in text
     assert "| **All files of this unit** | 4 | 3 | 1 | 2 | **530.08** | **25.00** |" in text
     assert "| verified-page | 1 |" in text and "| quotation | 1 |" in text
+    # The dates of the prices are stated, not their age: the text is the same on every day.
+    assert (
+        "## Dates of the prices\n\n"
+        "The oldest price was read on 2026-12-29 (`electronics.csv`, line 2), the\n"
+        "newest on 2026-12-29. A price is as old as its date: read it again before\n"
+        "ordering.\n"
+    ) in text
     # An unverified line is counted and listed, never hidden.
     assert "## Unverified lines (2)" in text
     assert (
@@ -361,6 +430,15 @@ def test_summaries_are_written_per_unit_and_must_follow_the_files(repo, context)
     (root / "bom/head/mechanics.csv").write_text(HEADER + CUBE, encoding="utf-8", newline="\n")
     with pytest.raises(CheckFailed, match="bom/head/SUMMARY.md does not match"):
         case(root, "bom/head::summary").execute(ctx)
+
+
+def test_the_summary_names_the_oldest_price(repo):
+    old = WIRE.replace("2026-12-29", "2025-03-01").replace("CU-100", "CU-099")
+    root = repo({"bom/head/mechanics.csv": GOOD + old})
+    rules = bom.load_rules(root)
+    text = bom.unit_summary(root, "head", rules).text
+    assert "The oldest price was read on 2025-03-01 (`mechanics.csv`, line 5), the" in text
+    assert "newest on 2026-12-29." in text
 
 
 def test_a_summary_without_parts_lists_is_stale(repo, context):
@@ -410,3 +488,48 @@ def test_without_a_rules_file_the_base_lint_and_the_single_total_apply(make_repo
     assert case(root, "bom/optical/bom.csv::lint").execute(context(root)).detail == (
         "1 lines, extended total 112.00"
     )
+
+
+# --------------------------------------------------------------------------- #
+# a repository that declares the rules required, and the form of the file
+# --------------------------------------------------------------------------- #
+
+REQUIRED = """\
+[project]
+name = "scratch"
+
+[tool.hwcheck]
+required_files = ["bom/RULES.yaml"]
+"""
+
+
+def test_required_rules_that_are_missing_fail_and_no_list_passes_without_them(
+    make_repo, context, capsys, monkeypatch
+):
+    """Without the declaration, a repository that lost its rules would be checked as before them."""
+    for variable in ("OPENSCAD", "KICAD_CLI", "PIO", "HWCHECK_ROOT"):
+        monkeypatch.delenv(variable, raising=False)
+    old = (
+        "Part,Manufacturer,MPN,Qty,Source,Unit Price,Notes\nLens,Example,L-1,1,Example Shop,1.00,\n"
+    )
+    root = make_repo({"pyproject.toml": REQUIRED, "bom/head/optics.csv": old})
+    assert bom.under_rules(root) and not bom.has_rules(root)
+    assert [c.id for c in bom.collect(root)] == [
+        "bom::inventory",
+        "bom::rules",
+        "bom/head/optics.csv::lint",
+        "bom/head::summary",
+    ]
+    with pytest.raises(CheckFailed, match=r"(?s)bom/RULES.yaml: 1 problem.*the file is missing"):
+        case(root, "bom::rules").execute(context(root))
+    with pytest.raises(CheckFailed, match="bom/RULES.yaml is not valid"):
+        case(root, "bom/head/optics.csv::lint").execute(context(root))
+    assert cli.main(["bom", "--root", str(root)]) == 1
+    assert "FAIL   bom::rules" in capsys.readouterr().out
+    assert cli.main(["bom", "--root", str(root), "--write-summary"]) == 2
+
+
+def test_a_key_that_stands_twice_in_the_rules_is_refused(repo, context):
+    root = repo(rules=RULES + "units:\n  head: the head\n")
+    with pytest.raises(CheckFailed, match="the key 'units' stands twice in one mapping"):
+        case(root, "bom::rules").execute(context(root))

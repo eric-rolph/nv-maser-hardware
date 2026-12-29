@@ -22,8 +22,9 @@ currencies: [USD, EUR, GBP, CHF]
 statuses:
   verified-page: >-
     The vendor's page for this manufacturer part number was opened on the
-    price date and showed this price for this quantity. A part made to a
-    drawing cannot have this status.
+    price date and showed this price for this quantity. The notes of the line
+    give the address of that page, so that the price can be read again. A
+    part made to a drawing cannot have this status.
   quotation: >-
     The price comes from a written quotation of the price date. The notes of
     the line name the quotation.
@@ -31,6 +32,7 @@ statuses:
     Nobody has checked the part number or the price: the number is an
     estimate, or the page could not be opened. The line is counted and listed
     in the summary of its unit and has to be verified before it is ordered.
+    Only a line with this status may carry the price 0 for a bought part.
 
 # One folder per unit: bom/<unit>/. A parts list anywhere else fails.
 units:
@@ -44,6 +46,11 @@ units:
 # and the notes of every line of the units named. 'states' gives the words of
 # the requirement that forbid the part; if the design basis drops those words,
 # the case 'bom::rules' fails and the rule is reviewed.
+#
+# A rule reads words. It finds a part that is named for what it is, under the
+# names its pattern lists, and it reads the notes too: a note that names a
+# forbidden thing ("replaces the steel screw") is found, and is to be worded
+# without it. A part with a neutral name is not found.
 forbidden:
   - id: laser
     units: [head]
@@ -54,19 +61,27 @@ forbidden:
   - id: switching-converter
     units: [head]
     what: a switching converter
-    pattern: 'switching[ -](regulator|converter|supply)|switch(ed)?[ -]mode|\bSMPS\b|\bbuck\b|\bboost\b|DC[-/ ]DC|charge[ -]pump'
+    pattern: 'switching[ -](regulator|converter|supply)|switch(ed)?[ -]mode|\bswitchers?\b|\bSMPS\b|\bbuck\b|\bboost\b|\bDC[-/ ]?DC\b|\bstep[- ](down|up)\b|charge[ -]pump'
     states: {designation: "switching converter", basis: {requirement: REQ-SYS-004}}
 
   - id: fan
     units: [head]
     what: a fan
-    pattern: '\b(fan|blower)s?\b'
+    pattern: '\b(fan|blower)s?\b(?!-less)'
     states: {designation: "fan", basis: {requirement: REQ-SYS-004}}
 
+  # The design basis names RG316, whose centre conductor is silver-plated
+  # copper-clad steel. The pattern also names other types with a steel centre
+  # conductor, so that the next thin cable does not pass by its name: RG188
+  # (silver-plated copper-clad steel, from the table of cable types of the
+  # Wikipedia page on coaxial cable, read 2026-12-29) and RG174, RG178 and
+  # RG142 (copper-clad steel according to catalogue summaries that a search
+  # returned; the catalogues were not opened: UNVERIFIED). A cable of another
+  # type is not found: read the data sheet of every cable of the head.
   - id: steel-centre-cable
     units: [head]
-    what: an RG316 cable, whose centre conductor is steel
-    pattern: 'RG[- ]?316'
+    what: a cable of a type whose centre conductor is steel, such as RG316
+    pattern: '\bRG[- ]?(316|188|174|178|142)\b'
     states: {designation: "RG316 cable", basis: {requirement: REQ-SYS-004}}
 
   # A line that names one of these materials states the volume of the body in
@@ -81,18 +96,20 @@ forbidden:
       unit: mm3
       basis: {requirement: REQ-SYS-004, text: "above 10 mm3"}
 
-  # A field probe for the assembly of the magnets is test equipment and is
-  # listed there; no unit carries a Hall sensor.
+  # No unit carries a Hall sensor. What REQ-SHM-007 allows is not part of a
+  # unit and is listed under test-equipment: the field probe for polarity and
+  # gross strength at the assembly of the magnets, and the monitor outside
+  # the maser module.
   - id: hall-sensor
     units: [head, base-unit, maser-module]
     what: a Hall sensor
-    pattern: '\bhall\b|MLX903\d\d|DRV50\d\d'
+    pattern: '(?<![a-z])hall(?![a-z])|MLX903\d\d|DRV50\d\d'
     states: {designation: "no Hall array", basis: {requirement: REQ-ELE-001}}
 
   - id: frequency-converter
     units: [head, base-unit]
     what: a frequency converter in the imaging path
-    pattern: 'up-?conver|varactor|\bmixers?\b|parametric'
+    pattern: '(up|down)[- ]?conver|frequency[- ]conver|varactor|\bmixers?\b|parametric'
     states: {designation: "varactor up-converter in the imaging path", basis: {requirement: REQ-ELE-004}}
 
   - id: printed-rf-coil

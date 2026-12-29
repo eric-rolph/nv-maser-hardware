@@ -28,11 +28,11 @@ Part,Manufacturer,MPN,Qty,Source,Unit Price,Currency,Price Date,Status,Notes
 | `MPN` | the manufacturer's part number | not empty on a bought line |
 | `Qty` | how many are needed | a positive number |
 | `Source` | the vendor it is ordered from | not empty on a bought line |
-| `Unit Price` | price of one, a plain number | a number, not negative |
+| `Unit Price` | price of one, a plain number | a number, not negative; above zero on a bought line, unless the line is `unverified` |
 | `Currency` | ISO 4217 code of the price | one of the list in `RULES.yaml` |
-| `Price Date` | the day the price was read or quoted, `YYYY-MM-DD` | a date |
+| `Price Date` | the day the price was read or quoted, `YYYY-MM-DD` | a date, not later than today |
 | `Status` | what is known about part number and price | `verified-page`, `quotation` or `unverified` |
-| `Notes` | anything else; with `quotation`, the name of the quotation | not empty with `quotation` |
+| `Notes` | anything else; with `quotation`, the name of the quotation; with `verified-page`, the address of the page | not empty with `quotation`; an address (`https://...`) with `verified-page` |
 
 So a bought line is orderable when it has four things: a manufacturer part number, a vendor, a dated price and a status. A line that lacks one fails the gate.
 
@@ -40,19 +40,21 @@ So a bought line is orderable when it has four things: a manufacturer part numbe
 
 | Status | Means |
 |---|---|
-| `verified-page` | The vendor's page for this part number was opened on the price date and showed this price. Not possible for a part made to a drawing. |
+| `verified-page` | The vendor's page for this part number was opened on the price date and showed this price. The notes give the address of the page, so that anybody can read the price again. Not possible for a part made to a drawing. |
 | `quotation` | The price comes from a written quotation, which the notes name. |
-| `unverified` | Nobody has checked the part number or the price. |
+| `unverified` | Nobody has checked the part number or the price. Only such a line may carry the price 0 for a bought part. |
 
 An `unverified` line is allowed. It is counted and listed by name in the summary of its unit, so nobody can take the total for more than it is. Do not enter a part number or a price that you did not read somewhere: write what you know and mark the line `unverified`.
 
 ## What must not be on a list
 
-`RULES.yaml` lists, per unit, kinds of part that the design basis keeps out, each with the requirement that says so: in the head no laser, no switching converter, no fan, no RG316 cable and no steel or ferrite body above the volume limit of REQ-SYS-004; in no unit a Hall sensor; in the imaging path no frequency converter and no printed RF coil. The gate looks for them in the part name, the manufacturer, the part number and the notes of every line.
+`RULES.yaml` lists, per unit, kinds of part that the design basis keeps out, each with the requirement that says so: in the head no laser, no switching converter, no fan, no RG316 cable (nor another type with a steel centre conductor that the rule names) and no steel or ferrite body above the volume limit of REQ-SYS-004; in no unit a Hall sensor; in the imaging path no frequency converter and no printed RF coil. The gate looks for them in the part name, the manufacturer, the part number and the notes of every line.
+
+REQ-SHM-007 allows two uses of a Hall sensor, and neither is a part of a unit: the probe for polarity and gross strength at the assembly of the magnets, and a monitor outside the maser module. Both are listed in [test-equipment/](test-equipment/README.md), where the rule does not apply.
 
 A small steel or ferrite body in the head is allowed up to the limit. Its line states the volume in its notes, as `magnetic volume 4.2 mm3`.
 
-The check reads words. It finds a part that is named for what it is; it cannot know that a part with a neutral name has a steel lead. Reading the data sheet stays the designer's work.
+The check reads words. It finds a part that is named for what it is, under the names that the pattern of its rule lists; it cannot know that a part with a neutral name has a steel lead, or that a cable type the rule does not name has a steel centre conductor. Reading the data sheet stays the designer's work. It also reads the notes, so a note that names a forbidden thing ("replaces the steel screw") is found: word the note without it.
 
 ## Summaries
 
@@ -62,7 +64,7 @@ After any change to a parts list, write the summaries and commit them with it:
 python -m hwcheck bom --write-summary
 ```
 
-This writes `bom/<unit>/SUMMARY.md` for every unit that has a parts list: lines, bought and made, totals per currency (currencies are not converted), lines per status, and every unverified line by name. The gate fails when a summary no longer matches its lists.
+This writes `bom/<unit>/SUMMARY.md` for every unit that has a parts list: lines, bought and made, totals per currency (currencies are not converted), lines per status, the dates of the oldest and the newest price, and every unverified line by name. The gate fails when a summary no longer matches its lists.
 
 A summary is generated, so it is never merged by hand. When two packages have changed lists of one unit, run the command once more after the merge and commit what it writes.
 

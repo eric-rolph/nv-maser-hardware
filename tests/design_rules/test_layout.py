@@ -1,12 +1,14 @@
 """The repository is laid out by unit, the retired designs are gone, and every folder has an owner."""
 
 import re
+import shutil
 
 import pytest
 import yaml
 from rules_support import PACKAGES
 
-from hwcheck import bom, interfaces, known
+from hwcheck import bom, core, interfaces, known, runner
+from hwcheck.core import Context
 
 # The design folders of the retired concept (REQ-ELE-004 and the rebuild plan).
 REMOVED = (
@@ -86,10 +88,24 @@ def test_the_known_defect_list_is_empty(repo):
     assert known.load(repo) == {}, "never add an entry: fix the design, or leave the case failing"
 
 
-def test_the_rule_files_of_the_gate_exist(repo):
-    """Their cases exist only where the files do: deleting one must not pass unseen."""
+def test_the_rule_files_of_the_gate_exist_and_are_declared_required(repo):
+    """Deleting one must not pass unseen, in pytest or in 'hwcheck all'."""
     assert (repo / bom.RULES_PATH).is_file()
     assert (repo / interfaces.PATH).is_file()
+    # Declared in pyproject.toml, their cases exist without the files, and fail.
+    assert set(core.required_files(repo)) == {bom.RULES_PATH, interfaces.PATH}
+
+
+def test_without_a_rule_file_the_whole_gate_fails(scratch_copy):
+    """'python -m hwcheck all' on a copy of this repository that lost a rule file."""
+    for lost, case_id in ((interfaces.PATH, "spec::interfaces"), (bom.RULES_PATH, "bom::rules")):
+        root = scratch_copy("spec", "pyproject.toml", bom.RULES_PATH, interfaces.PATH)
+        (root / lost).unlink()
+        with Context(root) as ctx:
+            outcomes = runner.run(runner.collect(root, ["spec", "bom"]), ctx, {})
+        failed = [outcome.case_id for outcome in outcomes if outcome.status == runner.FAIL]
+        assert failed == [case_id], lost
+        shutil.rmtree(root)
 
 
 @pytest.mark.parametrize("folder", sorted(OWNERS))
