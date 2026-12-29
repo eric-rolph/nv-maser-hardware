@@ -44,6 +44,20 @@ _COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 _SOURCE_KEYS = ("commit", "date", "sha256", "source")
 
 
+def _is_date(value: object) -> bool:
+    """True for a calendar date written YYYY-MM-DD, and for no other spelling.
+
+    ``date.fromisoformat`` alone also takes 20261229 and 2026-W53-2.
+    """
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return False
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
 class SpecError(RuntimeError):
     """The vendored design basis is missing, altered or malformed."""
 
@@ -102,10 +116,8 @@ def read_source(root: Path) -> dict:
     commit = record["commit"]
     if commit != UNCOMMITTED and not (isinstance(commit, str) and _COMMIT.match(commit)):
         raise SpecError(f"{SOURCE_PATH}: 'commit' must be a git hash or {UNCOMMITTED!r}")
-    try:
-        datetime.date.fromisoformat(str(record["date"]))
-    except ValueError as exc:
-        raise SpecError(f"{SOURCE_PATH}: 'date' must be YYYY-MM-DD") from exc
+    if not _is_date(record["date"]):
+        raise SpecError(f"{SOURCE_PATH}: 'date' must be YYYY-MM-DD")
     if not (isinstance(record["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", record["sha256"])):
         raise SpecError(f"{SOURCE_PATH}: 'sha256' must be 64 hexadecimal digits")
     if not isinstance(record["source"], str) or not record["source"].strip():
@@ -171,10 +183,8 @@ def vendor(
     base = Path(root).resolve() if root is not None else find_root()
     if commit != UNCOMMITTED and not _COMMIT.match(commit):
         raise SpecError(f"--commit must be a git hash (7 to 40 hex digits) or {UNCOMMITTED!r}")
-    try:
-        datetime.date.fromisoformat(date)
-    except ValueError as exc:
-        raise SpecError("--date must be YYYY-MM-DD") from exc
+    if not _is_date(date):
+        raise SpecError("--date must be YYYY-MM-DD")
     path = Path(source_file)
     if not path.is_file():
         raise SpecError(f"no such file: {path.name}")

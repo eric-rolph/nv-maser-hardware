@@ -126,6 +126,11 @@ def test_the_intact_copy_passes_every_case(vendored, context):
         ("HEAD", "2026-12-29", "--commit must be a git hash"),
         ("abc", "2026-12-29", "--commit must be a git hash"),
         ("0123abc", "29.12.2026", "--date must be YYYY-MM-DD"),
+        # Other ISO 8601 spellings of a date are dates, but not this format.
+        ("0123abc", "20261229", "--date must be YYYY-MM-DD"),
+        ("0123abc", "2026-W53-2", "--date must be YYYY-MM-DD"),
+        ("0123abc", "2026-12-29T08:00:00", "--date must be YYYY-MM-DD"),
+        ("0123abc", "2026-02-30", "--date must be YYYY-MM-DD"),
     ],
 )
 def test_vendoring_refuses_a_vague_commit_or_date(make_repo, twin_file, commit, date, problem):
@@ -153,6 +158,12 @@ def test_vendoring_refuses_what_is_not_a_yaml_mapping(make_repo, tmp_path):
         ),
         (
             '{"commit": "uncommitted", "date": "yesterday", "sha256": "'
+            + "0" * 64
+            + '", "source": "x"}',
+            "'date' must be YYYY-MM-DD",
+        ),
+        (
+            '{"commit": "uncommitted", "date": "20261229", "sha256": "'
             + "0" * 64
             + '", "source": "x"}',
             "'date' must be YYYY-MM-DD",
