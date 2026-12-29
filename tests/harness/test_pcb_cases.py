@@ -319,11 +319,18 @@ def test_only_the_root_sheet_of_a_project_is_checked(make_repo):
         }
     )
     ids = sorted(c.id for c in pcb.collect(root))
+    # The sub-sheet power.kicad_sch has no case of its own, of any kind.
     assert ids == [
         "pcb/board/board.kicad_pcb::drc",
+        "pcb/board/board.kicad_pcb::fab",
+        "pcb/board/board.kicad_pcb::library",
         "pcb/board/board.kicad_sch::erc",
+        "pcb/board/board.kicad_sch::library",
         "pcb/loose/sketch.kicad_sch::erc",
+        "pcb/loose/sketch.kicad_sch::library",
         "pcb::inventory",
+        "pcb::models",
+        "pcb::sim-declarations",
     ]
 
 

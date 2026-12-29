@@ -31,14 +31,17 @@ as well. This repository has one and declares it required in
     unit; every line has a currency, the date of its price and a status from
     the closed list, so that a bought line is orderable: part number, vendor,
     dated price, status. A bought line has a price above zero unless it is
-    unverified, no price is dated later than today, and a line whose status
-    is verified-page gives the address of that page in its notes. No line
+    unverified, no price is dated later than today. A line whose status is
+    verified-page gives the address of that page and the lead time in its
+    notes; a line whose status is quotation names its request for quotation,
+    a file under ``docs/sourcing/`` made from the template, with what is
+    asked for, how many, how it is accepted and when it is delivered. No line
     names a part that the design basis keeps out of its unit.
 ``bom/<unit>::summary``, in place of ``bom::totals``
     ``bom/<unit>/SUMMARY.md`` holds the totals per currency, the dates of
-    the oldest and the newest price and the list of unverified lines that
-    the files give today. There is no total over the units until the release
-    package writes one.
+    the oldest and the newest price and, at its head, the count and the list
+    of the unverified lines that the files give today. There is no total over
+    the units until the release package writes one.
 
 Nothing here reaches the network: part numbers are compared as text and are
 not looked up.
@@ -93,6 +96,49 @@ _NAMING_COLUMNS = ("Part", "Manufacturer", "MPN", "Notes")
 _VOLUME = re.compile(r"(?i)magnetic volume\s*[:=]?\s*(\d+(?:\.\d+)?)\s*mm3")
 # The address of the vendor's page, which a line with the status verified-page gives.
 _ADDRESS = re.compile(r"https?://[^\s,;]+\.[^\s,;]+")
+# The lead time that the page showed, which a line with the status verified-page gives.
+_LEAD_TIME = re.compile(
+    r"(?i)\blead time\s*[:=]?\s*(in stock|\d+(?:\.\d+)?\s*(?:working\s+)?(?:days?|weeks?|months?))"
+)
+# The request for quotation that a line with the status quotation names.
+SOURCING_DIR = "docs/sourcing"
+REQUEST_TEMPLATE = "TEMPLATE_request_for_quotation.md"
+_REQUEST = re.compile(r"\bdocs/sourcing/[A-Za-z0-9._/-]+\.md\b")
+# What a request states, each under a heading of its own.
+REQUEST_SECTIONS = ("Specification", "Quantity", "Acceptance test", "Delivery")
+_PLACEHOLDER = re.compile(r"<[^<>\n]*>")
+
+
+def request_problems(root: Path, name: str) -> list[str]:
+    """What keeps a file from being a request for quotation made from the template."""
+    path = root / name
+    if Path(name).name in (REQUEST_TEMPLATE, "README.md"):
+        return [f"{name} is not a request: copy the template and fill it in"]
+    if not path.is_file():
+        return [f"the request for quotation {name} does not exist"]
+    try:
+        text = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        return [f"{name} is not UTF-8 text"]
+    sections: dict[str, list[str]] = {}
+    current = None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            current = line[3:].strip()
+            sections[current] = []
+        elif current is not None:
+            sections[current].append(line)
+    found = []
+    for title in REQUEST_SECTIONS:
+        if title not in sections:
+            found.append(f"{name} has no section '## {title}'")
+            continue
+        body = " ".join(line.strip() for line in sections[title] if not line.lstrip().startswith("<!--"))
+        if not _PLACEHOLDER.sub("", body).strip():
+            found.append(f"{name}: the section '## {title}' is empty or still holds the words of the template")
+        elif _PLACEHOLDER.search(body):
+            found.append(f"{name}: the section '## {title}' still holds a placeholder of the template")
+    return found
 
 
 def today() -> datetime.date:
@@ -360,11 +406,14 @@ def _number(text: str) -> Decimal | None:
     return value if value.is_finite() else None
 
 
-def lint(path: Path, rules: Rules | None = None, unit: str | None = None) -> list[dict]:
+def lint(
+    path: Path, rules: Rules | None = None, unit: str | None = None, root: Path | None = None
+) -> list[dict]:
     """The lint findings of one parts list, as data (empty when clean).
 
     With ``rules`` the list is also held to the rules of its repository;
-    ``unit`` is then the unit whose folder holds it (``None``: none does).
+    ``unit`` is then the unit whose folder holds it (``None``: none does) and
+    ``root`` the repository, in which a request for quotation is looked for.
     """
     bom = read(path)
     found: list[dict] = []
@@ -418,11 +467,13 @@ def lint(path: Path, rules: Rules | None = None, unit: str | None = None) -> lis
             if not cells["Source"]:
                 add(line.number, "Source", "bought line without a vendor")
         if rules is not None:
-            _lint_rules(line, cells, rules, unit, add)
+            _lint_rules(line, cells, rules, unit, add, root)
     return found
 
 
-def _lint_rules(line: BomLine, cells: dict[str, str], rules: Rules, unit: str, add) -> None:
+def _lint_rules(
+    line: BomLine, cells: dict[str, str], rules: Rules, unit: str, add, root: Path | None = None
+) -> None:
     """The findings of one line under the rules of the repository."""
     one_of = f"one of {', '.join(rules.currencies)}"
     if not cells["Currency"]:
@@ -464,6 +515,25 @@ def _lint_rules(line: BomLine, cells: dict[str, str], rules: Rules, unit: str, a
             "status verified-page: the notes must give the address of the page that was read "
             "(https://...), so that the price can be read again",
         )
+    if status == VERIFIED and line.bought and not _LEAD_TIME.search(cells["Notes"]):
+        add(
+            line.number,
+            "Notes",
+            "status verified-page: the notes must give the lead time that the page showed on "
+            "the price date, as 'lead time in stock' or 'lead time 3 weeks'",
+        )
+    if status == QUOTATION and cells["Notes"]:
+        request = _REQUEST.search(cells["Notes"])
+        if request is None:
+            add(
+                line.number,
+                "Notes",
+                "status quotation: the notes must name the request for quotation, a file "
+                f"{SOURCING_DIR}/<name>.md made from {REQUEST_TEMPLATE}",
+            )
+        elif root is not None:
+            for problem in request_problems(root, request.group(0)):
+                add(line.number, "Notes", f"status quotation: {problem}")
     price = _number(cells["Unit Price"])
     if line.bought and price is not None and price == 0 and status != UNVERIFIED:
         add(
@@ -585,7 +655,7 @@ def unit_summary(root: Path, unit: str, rules: Rules) -> UnitSummary:
     by_status: collections.Counter[str] = collections.Counter()
     grand: dict[str, Decimal] = {}
     for path in unit_files(root, unit, rules):
-        problems = lint(path, rules, unit)
+        problems = lint(path, rules, unit, root)
         if problems:
             raise CheckFailed(
                 f"{rel(root, path)} does not pass lint, so it cannot be totalled "
@@ -633,6 +703,25 @@ def unit_summary(root: Path, unit: str, rules: Rules) -> UnitSummary:
         "vendor's page on the price date, `quotation` comes from a written quotation",
         "that the notes name, and `unverified` was not checked by anybody.",
         "",
+        f"## Unverified lines ({len(unverified)})",
+        "",
+    ]
+    if unverified:
+        lines += [
+            f"**{len(unverified)} of the {count} lines of this unit are unverified.** Nobody has",
+            "checked the part number or the price of these lines. Each one has to be verified",
+            "before it is ordered, and the totals below include it as it stands.",
+            "",
+            "| File | Line | Part | Manufacturer | MPN | Qty | Unit price | Price date |",
+            "|---|---:|---|---|---|---:|---:|---|",
+            *unverified,
+        ]
+    else:
+        lines.append("No line of this unit is unverified.")
+    lines += [
+        "",
+        "## Totals",
+        "",
         "| File | Lines | Bought | Made | Unverified | "
         + " | ".join(f"Total {c}" for c in currencies)
         + " |",
@@ -652,21 +741,7 @@ def unit_summary(root: Path, unit: str, rules: Rules) -> UnitSummary:
         "",
         *_price_dates(dated),
         "",
-        f"## Unverified lines ({len(unverified)})",
-        "",
     ]
-    if unverified:
-        lines += [
-            "Nobody has checked the part number or the price of these lines. Each one has to",
-            "be verified before it is ordered, and the totals above include it as it stands.",
-            "",
-            "| File | Line | Part | Manufacturer | MPN | Qty | Unit price | Price date |",
-            "|---|---:|---|---|---|---:|---:|---|",
-            *unverified,
-        ]
-    else:
-        lines.append("No line of this unit is unverified.")
-    lines.append("")
     return UnitSummary(
         text="\n".join(lines),
         lines=count,
@@ -792,7 +867,7 @@ def _raise_findings(found: list[dict]) -> None:
 
 
 def _check_lint_rules(ctx: Context, path: Path, rules: Rules) -> CaseResult:
-    found = lint(path, rules, unit_of(ctx.root, path, rules))
+    found = lint(path, rules, unit_of(ctx.root, path, rules), ctx.root)
     if found:
         _raise_findings(found)
     lines = read(path).lines

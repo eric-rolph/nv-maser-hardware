@@ -32,7 +32,7 @@ Part,Manufacturer,MPN,Qty,Source,Unit Price,Currency,Price Date,Status,Notes
 | `Currency` | ISO 4217 code of the price | one of the list in `RULES.yaml` |
 | `Price Date` | the day the price was read or quoted, `YYYY-MM-DD` | a date, not later than today |
 | `Status` | what is known about part number and price | `verified-page`, `quotation` or `unverified` |
-| `Notes` | anything else; with `quotation`, the name of the quotation; with `verified-page`, the address of the page | not empty with `quotation`; an address (`https://...`) with `verified-page` |
+| `Notes` | anything else; with `quotation`, the name of the quotation and its request file; with `verified-page`, the address of the page and the lead time | with `quotation`: a file `docs/sourcing/<name>.md` that exists and is filled in; with `verified-page`: an address (`https://...`) and `lead time in stock` or `lead time 3 weeks` |
 
 So a bought line is orderable when it has four things: a manufacturer part number, a vendor, a dated price and a status. A line that lacks one fails the gate.
 
@@ -40,11 +40,11 @@ So a bought line is orderable when it has four things: a manufacturer part numbe
 
 | Status | Means |
 |---|---|
-| `verified-page` | The vendor's page for this part number was opened on the price date and showed this price. The notes give the address of the page, so that anybody can read the price again. Not possible for a part made to a drawing. |
-| `quotation` | The price comes from a written quotation, which the notes name. |
+| `verified-page` | The vendor's page for this part number was opened on the price date and showed this price. The notes give the address of the page, so that anybody can read the price again, and the lead time the page showed that day. Not possible for a part made to a drawing. |
+| `quotation` | The price comes from a written quotation, which the notes name together with the request it answers: a copy of [the template](../docs/sourcing/TEMPLATE_request_for_quotation.md) under `docs/sourcing/`, with the specification, the quantity, the acceptance test and the delivery that were asked for. |
 | `unverified` | Nobody has checked the part number or the price. Only such a line may carry the price 0 for a bought part. |
 
-An `unverified` line is allowed. It is counted and listed by name in the summary of its unit, so nobody can take the total for more than it is. Do not enter a part number or a price that you did not read somewhere: write what you know and mark the line `unverified`.
+An `unverified` line is allowed. It is counted and listed by name at the head of the summary of its unit, before any total, so nobody can take the total for more than it is. Do not enter a part number or a price that you did not read somewhere: write what you know and mark the line `unverified`.
 
 ## What must not be on a list
 
@@ -64,7 +64,7 @@ After any change to a parts list, write the summaries and commit them with it:
 python -m hwcheck bom --write-summary
 ```
 
-This writes `bom/<unit>/SUMMARY.md` for every unit that has a parts list: lines, bought and made, totals per currency (currencies are not converted), lines per status, the dates of the oldest and the newest price, and every unverified line by name. The gate fails when a summary no longer matches its lists.
+This writes `bom/<unit>/SUMMARY.md` for every unit that has a parts list: first the count of the unverified lines and every one of them by name, then lines, bought and made, totals per currency (currencies are not converted), lines per status and the dates of the oldest and the newest price. `python -m hwcheck regen --all` writes the summaries too. The gate fails when a summary no longer matches its lists.
 
 A summary is generated, so it is never merged by hand. When two packages have changed lists of one unit, run the command once more after the merge and commit what it writes.
 

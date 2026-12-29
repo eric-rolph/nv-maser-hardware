@@ -2,6 +2,8 @@
 
 import datetime
 
+from pathlib import Path
+
 import pytest
 
 from hwcheck import bom, cli, spec
@@ -57,8 +59,27 @@ forbidden:
 
 HEADER = "Part,Manufacturer,MPN,Qty,Source,Unit Price,Currency,Price Date,Status,Notes\n"
 # Made-up makers, part numbers and prices: no line here is a real offer.
-CUBE = "Magnet cube 12.7 mm N52,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-29,verified-page,price from 50 pieces at https://shop.example/ex-n52-127\n"
-TRAY = "Tray (glass-filled laminate),Custom,TRAY-01,1,,180.00,USD,2026-12-29,quotation,quotation Q-17 of the machine shop\n"
+CUBE = "Magnet cube 12.7 mm N52,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-29,verified-page,price from 50 pieces at https://shop.example/ex-n52-127; lead time 5 days\n"
+TRAY = "Tray (glass-filled laminate),Custom,TRAY-01,1,,180.00,USD,2026-12-29,quotation,quotation Q-17 of the machine shop to docs/sourcing/request_tray.md\n"
+# The request for quotation that the tray line names: the four sections of the template, filled in.
+REQUEST = """# Request for quotation: tray
+
+## Specification
+
+Tray to the drawing cad/head-magnet/tray.drawing.svg, glass-filled laminate.
+
+## Quantity
+
+1 piece.
+
+## Acceptance test
+
+Every critical dimension of the inspection table of the drawing, measured by the shop.
+
+## Delivery
+
+Within 3 weeks of the order.
+"""
 WIRE = "Copper wire 1.0 mm,Example Wire,CU-100,1,Example Shop,12.50,EUR,2026-12-29,unverified,part number not checked\n"
 GOOD = HEADER + CUBE + TRAY + WIRE
 
@@ -68,7 +89,9 @@ def repo(make_repo, tmp_path):
     def make(files: dict[str, str] | None = None, rules: str = RULES):
         twin = tmp_path / "design_basis.yaml"
         twin.write_text(BASIS, encoding="utf-8", newline="\n")
-        root = make_repo({"bom/RULES.yaml": rules, **(files or {})})
+        root = make_repo(
+            {"bom/RULES.yaml": rules, "docs/sourcing/request_tray.md": REQUEST, **(files or {})}
+        )
         spec.vendor(twin, commit="uncommitted", date="2026-12-29", root=root)
         return root
 
@@ -266,11 +289,11 @@ def test_each_rule_reports_line_and_column(repo, context, line, finding, monkeyp
     [
         # the price 0 is allowed where the line says that nobody checked it, and for a made part
         "Cube,Example Magnets,EX-N52-127,64,Example Shop,0,USD,2026-12-29,unverified,price not known\n",
-        "Tray,Custom,TRAY-01,1,,0,USD,2026-12-29,quotation,made in the own workshop: note W-1\n",
+        "Tray,Custom,TRAY-01,1,,0,USD,2026-12-29,quotation,own workshop: note W-1 to docs/sourcing/request_tray.md\n",
         # a price read today, and one read long ago: old is not wrong, and the summary dates it
         "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-31,unverified,\n",
         "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,1999-01-01,unverified,\n",
-        "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-29,verified-page,http://shop.example/c?id=7\n",
+        "Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-29,verified-page,http://shop.example/c?id=7 lead time: in stock\n",
     ],
 )
 def test_what_the_price_rules_allow_passes(repo, context, line, monkeypatch):
@@ -533,3 +556,94 @@ def test_a_key_that_stands_twice_in_the_rules_is_refused(repo, context):
     root = repo(rules=RULES + "units:\n  head: the head\n")
     with pytest.raises(CheckFailed, match="the key 'units' stands twice in one mapping"):
         case(root, "bom::rules").execute(context(root))
+
+
+# --------------------------------------------------------------------------- #
+# how a line was sourced: the evidence behind a status
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.parametrize("notes", ["https://shop.example/c", "https://shop.example/c lead time unknown"])
+def test_a_verified_line_without_the_lead_time_of_the_page_fails(repo, context, notes):
+    line = f"Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-29,verified-page,{notes}\n"
+    root = repo({"bom/head/mechanics.csv": HEADER + line})
+    assert findings(root, context) == [
+        "2:Notes:status verified-page: the notes must give the lead time that the page showed on "
+        "the price date, as 'lead time in stock' or 'lead time 3 weeks'"
+    ]
+
+
+@pytest.mark.parametrize("lead", ["lead time in stock", "Lead time: 3 weeks", "lead time 10 working days", "lead time = 1.5 months"])
+def test_the_lead_time_is_read_in_its_usual_spellings(repo, context, lead):
+    line = f"Cube,Example Magnets,EX-N52-127,64,Example Shop,5.47,USD,2026-12-29,verified-page,https://shop.example/c {lead}\n"
+    assert findings(repo({"bom/head/mechanics.csv": HEADER + line}), context) == []
+
+
+BOUGHT_QUOTED = "Ceramic ring,Example Ceramics,RING-9800,2,Example Ceramics,410.00,EUR,2026-12-29,quotation,{notes}\n"
+
+
+def test_a_bought_line_with_a_quotation_but_no_request_file_fails(repo, context):
+    """The notes name a quotation, and no request for quotation: nobody can tell what was asked for."""
+    root = repo({"bom/head/mechanics.csv": HEADER + BOUGHT_QUOTED.format(notes="quotation 2026-118 of the maker")})
+    assert findings(root, context) == [
+        "2:Notes:status quotation: the notes must name the request for quotation, a file "
+        "docs/sourcing/<name>.md made from TEMPLATE_request_for_quotation.md"
+    ]
+    named = BOUGHT_QUOTED.format(notes="quotation 2026-118 to docs/sourcing/request_ring.md")
+    root = repo({"bom/head/mechanics.csv": HEADER + named})
+    assert findings(root, context) == [
+        "2:Notes:status quotation: the request for quotation docs/sourcing/request_ring.md does not exist"
+    ]
+    root = repo({"bom/head/mechanics.csv": HEADER + named, "docs/sourcing/request_ring.md": REQUEST})
+    assert findings(root, context) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "problem"),
+    [
+        ("## Acceptance test\n", "## Tests\n", "docs/sourcing/request_ring.md has no section '## Acceptance test'"),
+        ("1 piece.", "", "the section '## Quantity' is empty or still holds the words of the template"),
+        ("1 piece.", "<how many, and in how many lots>", "the section '## Quantity' is empty or still holds the words of the template"),
+        ("Within 3 weeks of the order.", "Within <n> weeks.", "the section '## Delivery' still holds a placeholder of the template"),
+    ],
+)
+def test_a_request_that_is_not_filled_in_fails(repo, context, old, new, problem):
+    named = BOUGHT_QUOTED.format(notes="quotation 2026-118 to docs/sourcing/request_ring.md")
+    root = repo({"bom/head/mechanics.csv": HEADER + named, "docs/sourcing/request_ring.md": REQUEST.replace(old, new)})
+    assert findings(root, context) == [f"2:Notes:status quotation: {problem}" if "has no section" in problem
+                                       else f"2:Notes:status quotation: docs/sourcing/request_ring.md: {problem}"]
+
+
+def test_the_template_itself_is_not_a_request(repo, context):
+    named = BOUGHT_QUOTED.format(notes="see docs/sourcing/TEMPLATE_request_for_quotation.md")
+    root = repo({"bom/head/mechanics.csv": HEADER + named})
+    assert findings(root, context) == [
+        "2:Notes:status quotation: docs/sourcing/TEMPLATE_request_for_quotation.md is not a request: "
+        "copy the template and fill it in"
+    ]
+
+
+def test_the_template_of_this_repository_has_the_sections_and_is_refused_until_filled_in():
+    from conftest import REPO
+
+    text = (REPO / bom.SOURCING_DIR / bom.REQUEST_TEMPLATE).read_text(encoding="utf-8")
+    assert [line[3:] for line in text.splitlines() if line.startswith("## ")][:4] == list(bom.REQUEST_SECTIONS)
+    copied = REPO / bom.SOURCING_DIR / "request_copy_for_the_test.md"
+    assert not copied.exists()
+    import shutil
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as scratch:
+        target = Path(scratch) / bom.SOURCING_DIR / "request_x.md"
+        target.parent.mkdir(parents=True)
+        shutil.copyfile(REPO / bom.SOURCING_DIR / bom.REQUEST_TEMPLATE, target)
+        found = bom.request_problems(Path(scratch), f"{bom.SOURCING_DIR}/request_x.md")
+    assert len(found) == 4 and all("still holds" in problem for problem in found)
+
+
+def test_the_unverified_lines_stand_at_the_head_of_the_summary_with_their_count(repo):
+    root = repo({"bom/head/mechanics.csv": GOOD})
+    text = bom.unit_summary(root, "head", bom.load_rules(root)).text
+    assert "**1 of the 3 lines of this unit are unverified.**" in text
+    assert text.index("## Unverified lines (1)") < text.index("## Totals") < text.index("## Lines by status")
+    assert text.index("| `mechanics.csv` | 4 | Copper wire 1.0 mm |") < text.index("## Totals")
