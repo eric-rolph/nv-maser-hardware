@@ -32,7 +32,7 @@ from pathlib import Path
 import pytest
 
 from . import known, runner
-from .core import Case, CheckFailed, Context, ToolMissing
+from .core import Case, CheckFailed, Context
 from .tools import ToolLocator
 
 
@@ -95,30 +95,17 @@ def gate(hw: Context, known_defects: dict[str, known.KnownDefect]):
     """Run one case with the gate's rules for tools and known defects."""
 
     def run(case: Case) -> None:
-        entry = known_defects.get(case.id)
-        missing: ToolMissing | None = None
-        failure: CheckFailed | None = None
-        try:
-            case.execute(hw)
-        except ToolMissing as exc:
-            missing = exc
-        except CheckFailed as exc:
-            failure = exc
-        if missing is not None:
-            if hw.require_tools:
-                pytest.fail(f"a required tool is missing: {missing}", pytrace=False)
-            pytest.skip(str(missing))
-        if failure is None:
-            return
-        if entry is None:
-            pytest.fail(str(failure), pytrace=False)
-        if not entry.explains(str(failure)):
-            pytest.fail(
-                "this case has a known defect, but it fails for a different reason "
-                f"(expected a message matching {entry.match!r}):\n{failure}",
-                pytrace=False,
-            )
-        # The recorded failure: the strict xfail marker accounts for it.
-        raise failure
+        # The rules are those of runner.evaluate, as for `python -m hwcheck`;
+        # here its verdict is only handed to pytest.
+        outcome = runner.evaluate(case, hw, known_defects, catch_faults=False)
+        if outcome.status == runner.SKIP:
+            pytest.skip(outcome.detail)
+        if outcome.status == runner.FAIL:
+            pytest.fail(outcome.detail, pytrace=False)
+        if outcome.status == runner.XFAIL:
+            # The recorded failure: the strict xfail marker accounts for it.
+            raise CheckFailed(outcome.detail, outcome.data)
+        # Passed. If the case is listed as a known defect, the strict marker
+        # turns this pass into a failure until the entry is deleted.
 
     return run

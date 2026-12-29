@@ -291,7 +291,6 @@ def collect(root: Path) -> list[Case]:
                 AREA,
                 f"{rel(root, design)}::erc",
                 functools.partial(check_kicad, design=design, kind="erc"),
-                tools=("kicad-cli",),
             )
         )
     for design in boards(root):
@@ -300,7 +299,6 @@ def collect(root: Path) -> list[Case]:
                 AREA,
                 f"{rel(root, design)}::drc",
                 functools.partial(check_kicad, design=design, kind="drc"),
-                tools=("kicad-cli",),
             )
         )
     return cases

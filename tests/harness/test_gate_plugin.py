@@ -9,6 +9,11 @@ from hashlib import sha256
 
 import pytest
 
+# Imported here, before any run inside a test: pytester drops the modules that
+# such a run imports first, and a module patched in a test must be the one the
+# run uses.
+from hwcheck import spec
+
 BASIS = "imaging:\n  frequency_mhz: 3.1\n"
 
 EXPECT = """\
@@ -114,8 +119,27 @@ def test_a_known_defect_that_fails_for_another_reason_fails_the_gate(gate_repo):
     files = {"tests/known_defects.yaml": registry("spec::vendored-copy", "does not match the hash")}
     result = gate_repo("spec", files)
     result.assert_outcomes(failed=3)
+    # The same sentence as `python -m hwcheck` prints: one rule, applied in one place.
     result.stdout.fnmatch_lines(
-        ["*this case has a known defect, but it fails for a different reason*"]
+        [
+            "*fails for a different reason than its known defect (expected a message "
+            "matching 'does not match the hash'): spec/SOURCE.json is missing"
+        ]
+    )
+
+
+def test_a_fault_in_the_harness_shows_with_its_traceback_and_is_no_expected_failure(
+    gate_repo, monkeypatch
+):
+    def broken(root):
+        raise TypeError("unsupported operand in the harness")
+
+    monkeypatch.setattr(spec, "verify", broken)
+    files = {"tests/known_defects.yaml": registry("spec::vendored-copy", "SOURCE.json is missing")}
+    result = gate_repo("spec", files)
+    result.assert_outcomes(failed=3)
+    result.stdout.fnmatch_lines(
+        ["*in check_vendored_copy", "E*TypeError: unsupported operand in the harness"]
     )
 
 

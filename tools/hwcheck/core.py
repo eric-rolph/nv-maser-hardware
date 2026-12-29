@@ -65,7 +65,6 @@ class Case:
     area: str
     id: str
     run: Callable[[Context], CaseResult | str | None] = dataclasses.field(compare=False)
-    tools: tuple[str, ...] = ()
 
     def execute(self, ctx: Context) -> CaseResult:
         result = self.run(ctx)

@@ -48,16 +48,28 @@ def collect(root: Path, areas: Iterable[str] | None = None) -> list[Case]:
     return cases
 
 
-def evaluate(case: Case, ctx: Context, known: dict[str, KnownDefect]) -> Outcome:
-    """Run one case and classify the result against the known-defect list."""
+def evaluate(
+    case: Case, ctx: Context, known: dict[str, KnownDefect], *, catch_faults: bool = True
+) -> Outcome:
+    """Run one case and classify the result against the known-defect list.
+
+    This is the one place where the rules for known defects and for missing
+    tools are applied; the command line and the pytest gate both come here.
+    An exception that is neither a failed check nor a missing tool is a fault
+    in the harness: it becomes an ERROR outcome, or is passed on as it is
+    with ``catch_faults=False`` (the pytest gate shows it with its traceback).
+    """
     entry = known.get(case.id)
     audit = entry.audit if entry else None
     start = time.monotonic()
     try:
         result = case.execute(ctx)
     except ToolMissing as exc:
-        status = FAIL if ctx.require_tools else SKIP
-        outcome = Outcome(case.area, case.id, status, str(exc), audit=audit)
+        if ctx.require_tools:
+            detail = f"a required tool is missing: {exc}"
+            outcome = Outcome(case.area, case.id, FAIL, detail, audit=audit)
+        else:
+            outcome = Outcome(case.area, case.id, SKIP, str(exc), audit=audit)
     except CheckFailed as exc:
         message = str(exc)
         if entry is None:
@@ -75,6 +87,8 @@ def evaluate(case: Case, ctx: Context, known: dict[str, KnownDefect]) -> Outcome
                 audit,
             )
     except Exception as exc:  # noqa: BLE001 - a harness fault must not hide as a result
+        if not catch_faults:
+            raise
         outcome = Outcome(case.area, case.id, ERROR, f"{type(exc).__name__}: {exc}", audit=audit)
     else:
         if entry is None:

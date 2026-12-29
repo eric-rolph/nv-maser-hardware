@@ -318,7 +318,6 @@ def collect(root: Path) -> list[Case]:
                     AREA,
                     f"{ident}::build:{env.name}",
                     functools.partial(check_build, project=project, env=env.name),
-                    tools=("pio",),
                 )
             )
             cases.append(
@@ -326,7 +325,6 @@ def collect(root: Path) -> list[Case]:
                     AREA,
                     f"{ident}::size:{env.name}",
                     functools.partial(check_size, project=project, env=env.name),
-                    tools=("pio",),
                 )
             )
         cases.append(
@@ -334,7 +332,6 @@ def collect(root: Path) -> list[Case]:
                 AREA,
                 f"{ident}::native-tests",
                 functools.partial(check_native_tests, project=project),
-                tools=("pio",),
             )
         )
     return cases

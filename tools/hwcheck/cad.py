@@ -471,7 +471,6 @@ def collect(root: Path) -> list[Case]:
                 AREA,
                 f"{ident}::render",
                 functools.partial(check_render, model=model),
-                tools=("openscad",),
             )
         )
         try:
@@ -484,7 +483,6 @@ def collect(root: Path) -> list[Case]:
                     AREA,
                     f"{ident}::{name}",
                     functools.partial(check_mesh, model=model, name=name),
-                    tools=("openscad",),
                 )
             )
     return cases

@@ -98,6 +98,19 @@ def test_a_missing_tool_is_a_skip_or_a_failure_never_an_expected_failure(tmp_pat
 def test_a_fault_in_the_harness_is_an_error_even_for_a_known_defect(ctx, registry):
     result = outcome(broken_harness, ctx, registry, "cad/housing.scad::bodies")
     assert (result.status, result.detail) == (runner.ERROR, "TypeError: unsupported operand")
+    # The pytest gate asks for the exception itself, to show it with its traceback.
+    case = Case("cad", "cad/housing.scad::bodies", broken_harness)
+    with pytest.raises(TypeError, match="unsupported operand"):
+        runner.evaluate(case, ctx, registry, catch_faults=False)
+
+
+def test_a_missing_tool_that_is_required_says_so(tmp_path, registry):
+    with Context(tmp_path, require_tools=True) as strict:
+        result = outcome(no_tool, strict, registry)
+    assert (result.status, result.detail) == (
+        runner.FAIL,
+        "a required tool is missing: openscad not found: set OPENSCAD",
+    )
 
 
 def test_only_pass_skip_and_expected_failure_let_a_run_succeed(ctx, registry):
