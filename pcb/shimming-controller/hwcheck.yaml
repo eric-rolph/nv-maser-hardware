@@ -1,0 +1,22 @@
+# What the harness needs to know about this board (docs/VERIFICATION.md).
+bom:
+  file: bom/electronics/shimming_controller_bom.csv
+  # Netlist value -> manufacturer part number on the parts list.
+  parts:
+    "STM32H743VIT6": STM32H743VIT6
+    "DAC8568ICPW": DAC8568ICPW
+    "TCA9548APWR_0": TCA9548APWR
+    "TCA9548APWR_1": TCA9548APWR
+    "OPA548_CH0": OPA548T
+    "OPA548_CH1": OPA548T
+    "OPA548_CH2": OPA548T
+    "OPA548_CH3": OPA548T
+    "OPA548_CH4": OPA548T
+    "OPA548_CH5": OPA548T
+    "OPA548_CH6": OPA548T
+    "OPA548_CH7": OPA548T
+  # Parts-list lines that are not netlist components of this board.
+  off_board:
+    - SHIM-CTRL-REV1          # the bare board
+    - SHIM-8CH-FLEX           # the coil harness, behind connector J2
+    - MLX90393ELW-ABA-011-SP  # the Hall sensors, behind connector J3

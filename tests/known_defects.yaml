@@ -80,6 +80,18 @@ defects:
       - id: "cad/gradient-coils/planar_gradients.scad::fits_within_mm"
         match: '164\.00 x 116\.00 x 4\.00 mm does not fit within 86\.00 x 74\.00 x 47\.00 mm'
 
+  - audit: "BOM lines contradict the drawings and the electrical ranges, and the largest assemblies have no BOM"
+    source: hw-mech
+    cases:
+      - id: "cad/cavity/cavity_1470mhz_tio2.scad::bom"
+        match: "the line for AL2O3-DR-1470 does not name TiO2"
+      - id: "cad/gradient-coils/planar_gradients.scad::bom"
+        match: "no parts-list line is declared for this model"
+      - id: "cad/imaging-magnet/marble_3block_jig.scad::bom"
+        match: "no parts-list line is declared for this model"
+      - id: "cad/probe-housing/probe_housing.scad::bom"
+        match: "no parts-list line is declared for this model"
+
   - audit: "All three SKiDL generators fail before emitting a netlist, and what they describe is a block diagram"
     source: hw-electronics
     cases:
@@ -87,13 +99,19 @@ defects:
         match: "ValueError: Can't make a part without a library & part name or a part definition"
       - id: "pcb/rf-coil/generate_schematic.py::footprints"
         match: "ValueError: Can't make a part without a library & part name or a part definition"
+      - id: "pcb/rf-coil/generate_schematic.py::bom"
+        match: "ValueError: Can't make a part without a library & part name or a part definition"
       - id: "pcb/shimming-controller/generate_schematic.py::netlist"
         match: "ValueError: Can't make a part without a library & part name or a part definition"
       - id: "pcb/shimming-controller/generate_schematic.py::footprints"
         match: "ValueError: Can't make a part without a library & part name or a part definition"
+      - id: "pcb/shimming-controller/generate_schematic.py::bom"
+        match: "ValueError: Can't make a part without a library & part name or a part definition"
       - id: "pcb/signal-chain/generate_schematic.py::netlist"
         match: "ValueError: Can't make a part without a library & part name or a part definition"
       - id: "pcb/signal-chain/generate_schematic.py::footprints"
+        match: "ValueError: Can't make a part without a library & part name or a part definition"
+      - id: "pcb/signal-chain/generate_schematic.py::bom"
         match: "ValueError: Can't make a part without a library & part name or a part definition"
 
   - audit: "Firmware does not build as committed and is configured for a different board than the BOM"
