@@ -66,6 +66,18 @@ def _files_below(folder: Path) -> dict[str, Path]:
     return dict(sorted(found.items()))
 
 
+def case_collision(names) -> tuple[str, str] | None:
+    """Two of the names that differ only in case, or ``None``.
+
+    A file system that ignores case (Windows, macOS) keeps one file for both.
+    """
+    lowered: dict[str, str] = {}
+    for name in names:
+        if lowered.setdefault(name.lower(), name) != name:
+            return lowered[name.lower()], name
+    return None
+
+
 def _inside(name: object) -> bool:
     """True for a relative path that stays inside the bundle."""
     if not isinstance(name, str) or not name or "\\" in name:
@@ -191,13 +203,12 @@ def vendor(
     found = _files_below(folder)
     if not found:
         raise spec.SpecError(f"{folder.name} holds no file to vendor")
-    lowered: dict[str, str] = {}
-    for name in found:
-        if lowered.setdefault(name.lower(), name) != name:
-            raise spec.SpecError(
-                f"{name} and {lowered[name.lower()]} differ only in case: one of them "
-                "would be lost on Windows and macOS"
-            )
+    clash = case_collision(found)
+    if clash:
+        raise spec.SpecError(
+            f"{clash[1]} and {clash[0]} differ only in case: one of them would be lost on "
+            "Windows and macOS"
+        )
     patterns = hygiene.binary_patterns(base)
     stored = {name: _stored(name, path.read_bytes(), patterns) for name, path in found.items()}
     record = {
@@ -206,16 +217,34 @@ def vendor(
         "files": {name: spec.sha256_of(data) for name, data in stored.items()},
         "source": source,
     }
+    # The new bundle and its record are written beside the old ones and take
+    # their place only when every file is there: a write that fails part-way
+    # (a full disk) leaves the vendored bundle as it was, under its own record.
     target = base / EXPORTS_DIR
+    staging = target.with_name(target.name + ".incoming")
+    record_path = base / RECORD_PATH
+    new_record = record_path.with_name(record_path.name + ".incoming")
+    try:
+        if staging.exists():
+            shutil.rmtree(staging)
+        for name, data in stored.items():
+            path = staging / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        new_record.write_text(
+            json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
+        )
+    except OSError as exc:
+        shutil.rmtree(staging, ignore_errors=True)
+        new_record.unlink(missing_ok=True)
+        raise spec.SpecError(
+            f"the bundle could not be written ({exc}); {EXPORTS_DIR} and {RECORD_PATH} are "
+            "as they were"
+        ) from exc
     if target.exists():
         shutil.rmtree(target)
-    for name, data in stored.items():
-        path = target / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-    (base / RECORD_PATH).write_text(
-        json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
-    )
+    staging.rename(target)
+    os.replace(new_record, record_path)
     return record
 
 

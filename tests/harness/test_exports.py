@@ -225,3 +225,72 @@ def test_the_command_vendors_and_then_the_spec_area_passes(root, bundle, capsys,
     # Without --date the record carries the day of the copy.
     assert cli.main([*arguments, "--commit", COMMIT]) == 0
     assert spec.is_date(exports.verify(root)["date"])
+
+
+def test_names_that_differ_only_in_case_are_found_on_every_system():
+    """Tested on the names, because Windows cannot hold the two files to try it with."""
+    assert exports.case_collision(["a/Map.csv", "a/other.csv", "a/map.csv"]) == (
+        "a/Map.csv",
+        "a/map.csv",
+    )
+    assert exports.case_collision(["Tables/a.csv", "tables/a.csv"]) == (
+        "Tables/a.csv",
+        "tables/a.csv",
+    )
+    assert exports.case_collision(["a/map.csv", "b/map.csv", "a/map.yaml"]) is None
+    assert exports.case_collision([]) is None
+
+
+def test_vendoring_refuses_a_bundle_with_names_that_differ_only_in_case(root, bundle, monkeypatch):
+    found = exports._files_below(bundle)
+    first = next(iter(found))
+    monkeypatch.setattr(
+        exports, "_files_below", lambda folder: {**found, first.upper(): found[first]}
+    )
+    with pytest.raises(spec.SpecError, match="differ only in case"):
+        exports.vendor(bundle, commit=COMMIT, date="2026-12-29", root=root)
+    assert not (root / exports.EXPORTS_DIR).exists() and not (root / exports.RECORD_PATH).exists()
+
+
+def test_a_write_that_fails_part_way_leaves_the_old_bundle_and_its_record(
+    vendored, bundle, context, monkeypatch
+):
+    """A full disk in the middle of vendoring must not leave half a bundle under the old record."""
+    before = {
+        name: path.read_bytes()
+        for name, path in exports._files_below(vendored / exports.EXPORTS_DIR).items()
+    }
+    record = (vendored / exports.RECORD_PATH).read_bytes()
+    (bundle / "predictions/S05.yaml").write_text("item: S05\n", encoding="utf-8", newline="\n")
+    (bundle / "predictions/S04.yaml").write_text("item: S04\nchanged: true\n", encoding="utf-8")
+    written = []
+    write_bytes = type(bundle).write_bytes
+
+    def failing(path, data):
+        if ".incoming" in path.as_posix():
+            written.append(path)
+            if len(written) == 3:
+                raise OSError(28, "No space left on device")
+        return write_bytes(path, data)
+
+    monkeypatch.setattr(type(bundle), "write_bytes", failing)
+    with pytest.raises(spec.SpecError, match="could not be written .*are as they were"):
+        exports.vendor(bundle, commit="89abcdef", date="2026-12-30", root=vendored)
+    monkeypatch.undo()
+    after = {
+        name: path.read_bytes()
+        for name, path in exports._files_below(vendored / exports.EXPORTS_DIR).items()
+    }
+    assert after == before and (vendored / exports.RECORD_PATH).read_bytes() == record
+    assert sorted(p.name for p in (vendored / "spec").iterdir()) == [
+        "EXPORTS.json",
+        "SOURCE.json",
+        "design_basis.yaml",
+        "twin_exports",
+    ]
+    assert exports_case(vendored).execute(context(vendored)).detail.startswith("4 files")
+    # and the same call, with room, replaces bundle and record together
+    exports.vendor(bundle, commit="89abcdef", date="2026-12-30", root=vendored)
+    assert exports.verify(vendored)["commit"] == "89abcdef"
+    assert exports.load_yaml("predictions/S05.yaml", root=vendored) == {"item": "S05"}
+    assert not list((vendored / "spec").glob("*.incoming"))
