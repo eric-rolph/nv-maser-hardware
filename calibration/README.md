@@ -1,5 +1,10 @@
 # Calibration Field Maps
 
+> [!WARNING]
+> **Note of 2026-12-29: this page describes a concept that has been retired.** Its numbers are superseded by the vendored design basis, [`spec/design_basis.yaml`](../spec/design_basis.yaml). The four reference maps it lists were maps of the retired magnets and have been removed, because they would mislead a first measurement; no reference map exists for the magnets of the design basis yet. It is kept as history until its owner package rewrites or replaces it.
+
+<!-- hwcheck: history from here -->
+
 This directory holds reference and measured magnetic field maps in the canonical
 `.npz` `FieldMap` format specified in [`FORMAT.md`](FORMAT.md).
 
