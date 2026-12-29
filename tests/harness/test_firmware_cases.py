@@ -6,11 +6,13 @@ library line removed), so the size parsing is tested against real output.
 """
 
 import json
+from pathlib import Path
 
 import pytest
 
 from hwcheck import firmware, runner
-from hwcheck.core import CheckFailed, ToolMissing
+from hwcheck.core import CheckFailed, Context, ToolMissing, default_jobs
+from hwcheck.tools import ToolLocator
 
 PLATFORMIO_INI = """
     ; shared settings
@@ -145,6 +147,46 @@ def test_a_successful_build_within_its_limits_passes_and_builds_once(project):
     # The build workspace is in the scratch folder, not in the repository.
     assert str(root) not in made[0]["workspace"]
     assert not (root / "firmware/ctrl/.pio").exists()
+
+
+def test_build_workspaces_have_short_names_whatever_project_and_environment_are_called(project):
+    """PlatformIO nests object files deeply below it, and Windows stops at 260 characters."""
+    two_boards = (
+        "[env]\nplatform = ststm32\n\n"
+        "[env:nucleo_h743zi_release_build]\nboard = nucleo_h743zi\n\n"
+        "[env:nucleo_h743zi_debug_build]\nboard = nucleo_h743zi\n"
+    )
+    limits = (
+        "limits:\n"
+        "  nucleo_h743zi_release_build:\n    flash_bytes: 1048576\n    ram_bytes: 262144\n"
+        "  nucleo_h743zi_debug_build:\n    flash_bytes: 1048576\n    ram_bytes: 262144\n"
+    )
+    _, ctx, cases, calls = project(
+        limits=limits, extra={"firmware/ctrl/platformio.ini": two_boards}
+    )
+    cases["build:nucleo_h743zi_release_build"].execute(ctx)
+    cases["build:nucleo_h743zi_debug_build"].execute(ctx)
+    workspaces = [Path(call["workspace"]) for call in calls()]
+    assert len(set(workspaces)) == 2, "each environment builds in a workspace of its own"
+    for workspace in workspaces:
+        assert workspace.parent == ctx.workdir / "pio"
+        assert len(workspace.name) <= 8, "a short tag, not the names of project and environment"
+
+
+def test_a_build_never_gets_more_than_four_jobs(project, stub_tool, monkeypatch):
+    """The machine is shared: HWCHECK_JOBS may lower the number of jobs, not raise it."""
+    for wanted, given in (("16", 4), ("4", 4), ("3", 3), ("1", 1), ("0", 1), ("many", 1)):
+        monkeypatch.setenv("HWCHECK_JOBS", wanted)
+        assert default_jobs() == given
+    monkeypatch.delenv("HWCHECK_JOBS")
+    assert 1 <= default_jobs() <= 4
+
+    monkeypatch.setenv("HWCHECK_JOBS", "16")
+    root, _, cases, calls = project()
+    locator = ToolLocator({"pio": stub_tool("pio", STUB_PIO), "openscad": None, "kicad-cli": None})
+    with Context(root, tools=locator) as ctx:
+        cases["build:dev"].execute(ctx)
+    assert calls()[0]["args"][-2:] == ["-j", "4"]
 
 
 @pytest.mark.parametrize(

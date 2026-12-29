@@ -46,6 +46,8 @@ STUB_OPENSCAD = """
         parts.append(box((10, 10, 10), inside_out=True))
     if "second-body" in words:
         parts.append(box((5, 5, 5), at=(40, 0, 0)))
+    if "open" in words:  # a surface with a hole: one triangle is left out
+        parts[0].update_faces([index != 0 for index in range(len(parts[0].faces))])
     if "empty" not in words:
         trimesh.util.concatenate(parts).export(out)
 """
@@ -234,6 +236,20 @@ def test_a_sealed_void_and_a_second_body_fail_their_own_cases_only(make_repo, co
     assert found["wall:through-the-middle"].detail.startswith(
         "wall too thin (the block must be solid across): 10.00 mm"
     )
+
+
+def test_a_surface_that_is_not_closed_fails_the_watertight_case(make_repo, context, stub_tool):
+    root = repo_with(make_repo, "// stub: open\n")
+    found = outcomes(root, context(root, openscad=stub_tool("openscad", STUB_OPENSCAD)))
+    assert found["watertight"].status == runner.FAIL
+    assert found["watertight"].detail.startswith("expected watertight=True, found watertight=False")
+    # A drawing may not declare an open surface closed, nor a closed one open.
+    closed = repo_with(
+        make_repo, "// stub: cube\n", EXPECT_CUBE.replace("watertight: true", "watertight: false")
+    )
+    found = outcomes(closed, context(closed, openscad=stub_tool("openscad", STUB_OPENSCAD)))
+    assert found["watertight"].status == runner.FAIL
+    assert found["watertight"].detail.startswith("expected watertight=False, found watertight=True")
 
 
 def test_a_blocked_path_fails(make_repo, context, stub_tool):

@@ -90,6 +90,7 @@ def test_a_clean_parts_list_has_no_findings_and_a_total(tmp_path):
         ),
         (HEADER + "R,Yageo,RC0603,1,DigiKey,RFQ,\n", "2:Unit Price:price 'RFQ' is not a number"),
         (HEADER + "R,Yageo,RC0603,1,DigiKey,nan,\n", "2:Unit Price:price 'nan' is not a number"),
+        (HEADER + "R,Yageo,RC0603,1,DigiKey,-0.01,\n", "2:Unit Price:price '-0.01' is negative"),
         (HEADER + ",Yageo,RC0603,1,DigiKey,0.01,\n", "2:Part:the part has no name"),
         (
             HEADER + "R,,RC0603,1,DigiKey,0.01,\n",

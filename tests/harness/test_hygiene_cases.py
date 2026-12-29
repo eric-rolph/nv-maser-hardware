@@ -129,6 +129,10 @@ def test_text_in_utf16_or_utf32_is_not_taken_for_a_binary_file(make_repo, contex
     assert failing(root, context, "line-endings") == [f"{n}: 3 CRLF line endings" for n in wide]
     assert failing(root, context, "e-mail-addresses") == [f"{n}:2" for n in wide]
     assert failing(root, context, "user-profile-paths") == [f"{n}:3" for n in wide]
+    # With a mark the text is decoded as what it is, not only its ASCII part.
+    for encoding, name in (("utf-16", "UTF-16"), ("utf-32", "UTF-32")):
+        marked = hygiene.TextFile(root / "x.txt", "50 \u00b5m \u00b1 1\n".encode(encoding), name)
+        assert marked.text == "50 \u00b5m \u00b1 1\n"
 
 
 @pytest.mark.parametrize(

@@ -134,8 +134,10 @@ def lint(path: Path) -> list[dict]:
         if quantity is None or quantity <= 0:
             add(line.number, "Qty", f"quantity {cells['Qty']!r} is not a positive number")
         price = _number(cells["Unit Price"])
-        if price is None or price < 0:
+        if price is None:
             add(line.number, "Unit Price", f"price {cells['Unit Price']!r} is not a number")
+        elif price < 0:
+            add(line.number, "Unit Price", f"price {cells['Unit Price']!r} is negative")
         if line.bought:
             if not cells["MPN"]:
                 add(line.number, "MPN", "bought line without a manufacturer part number")
