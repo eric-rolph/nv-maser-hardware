@@ -1,0 +1,17 @@
+# Text is stored and checked out with LF on every platform, whatever
+# core.autocrlf says, so that regenerate-and-compare checks see the same
+# bytes on Windows and on Linux.
+* text=auto eol=lf
+
+# Binary artefacts: never converted, never diffed as text.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.npz  binary
+*.stl  binary
+*.3mf  binary
+*.step binary
+*.stp  binary
+*.pdf  binary
+*.onnx binary
+*.pt   binary
