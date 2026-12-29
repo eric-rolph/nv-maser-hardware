@@ -8,13 +8,21 @@
 #                  page); Ubuntu 26.04 universe has openscad 2021.01-11.
 #   KiCad          PPA kicad/kicad-10.0-releases (kicad.org download page for
 #                  Ubuntu); it publishes 10.0.9 for Ubuntu 26.04.
+#   add-apt-repository
+#                  comes with software-properties-common 0.120, Ubuntu 26.04
+#                  main (packages.ubuntu.com); the image's software list does
+#                  not name it, so the step installs it first.
 #   PlatformIO     "pip install --upgrade platformio" (PlatformIO's GitHub
 #                  Actions guide), with its download cache kept between runs.
 name: CI
 
+# One run per change: a push to the default branch, a pull request, or a run
+# started by hand for any other branch (Actions > CI > Run workflow).
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,6 +48,8 @@ jobs:
         # (symbol, footprint and 3D-model libraries, several GB) are left out:
         # no board in this repository uses them yet.
         run: |
+          sudo apt-get update
+          sudo apt-get install --yes software-properties-common
           sudo add-apt-repository --yes ppa:kicad/kicad-10.0-releases
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends openscad kicad
