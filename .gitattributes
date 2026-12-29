@@ -15,3 +15,18 @@
 *.pdf  binary
 *.onnx binary
 *.pt   binary
+
+# The same types as Windows tools often name them. git matches these
+# patterns with regard to case on Linux, so both cases are listed. A suffix
+# in mixed case (.Stl) is still text to git there: rename such a file.
+*.PNG  binary
+*.JPG  binary
+*.JPEG binary
+*.NPZ  binary
+*.STL  binary
+*.3MF  binary
+*.STEP binary
+*.STP  binary
+*.PDF  binary
+*.ONNX binary
+*.PT   binary
