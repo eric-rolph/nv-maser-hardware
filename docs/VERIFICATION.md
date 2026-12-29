@@ -100,6 +100,8 @@ The mesh checks look at the rendered solid alone. They cannot see whether a part
 | `<schematic>::erc` | KiCad's electrical rules check reports no error. All violations are returned as data | Anything KiCad's rules do not cover |
 | `<board>::drc` | KiCad's design rules check reports no error, including the comparison with the schematic when one lies beside the board | Manufacturability beyond the rules set in the board file |
 
+A violation that the designer **excluded in KiCad** does not fail either case, as it does not in KiCad itself. It is not counted as an error or a warning. The summary line counts the exclusions apart, `python -m hwcheck pcb -v` lists each one with the reason typed in KiCad (or says that none was given), and the returned data marks it with `excluded` and `comment`. So the gate does not prove that an exclusion is justified: read the reasons. A board that should have none sets `fail_on: [error, exclusion]`.
+
 Netlists are not compared byte for byte: SKiDL writes a date and random tags into them.
 
 ### firmware
@@ -243,7 +245,8 @@ bom:
     "SPIRAL_6T": null            # null: not a bought part, e.g. printed on the board
   off_board: [COILBOARD-REV1]    # parts-list lines that are not netlist components
 erc:
-  fail_on: [error]               # add "warning" to fail on warnings too
+  fail_on: [error]               # add "warning" to fail on warnings too,
+                                 # "exclusion" to fail on what was excluded in KiCad
 drc:
   fail_on: [error]
 ```

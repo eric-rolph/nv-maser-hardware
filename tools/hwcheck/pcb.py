@@ -13,7 +13,9 @@ For every ``pcb/**/generate_schematic.py``:
 For every root ``pcb/**/*.kicad_sch``: ``erc`` (``kicad-cli sch erc``).
 For every root ``pcb/**/*.kicad_pcb``: ``drc`` (``kicad-cli pcb drc``).
 The violations come back as data; by default errors fail the check and
-warnings are reported.
+warnings are reported. A violation that the designer excluded in KiCad does
+not fail either, as in KiCad itself: it is counted apart and shown with the
+reason given for it. ``fail_on`` in ``hwcheck.yaml`` changes what fails.
 """
 
 from __future__ import annotations
@@ -126,7 +128,12 @@ class KicadReport:
     violations: list[dict]
 
     def by_severity(self, severity: str) -> list[dict]:
-        return [v for v in self.violations if v["severity"] == severity]
+        """The violations of one severity that the designer did not exclude."""
+        return [v for v in self.violations if v["severity"] == severity and not v["excluded"]]
+
+    def excluded(self) -> list[dict]:
+        """The violations that the designer excluded in KiCad."""
+        return [v for v in self.violations if v["excluded"]]
 
 
 def _flatten(kind: str, doc: dict) -> list[dict]:
@@ -146,6 +153,10 @@ def _flatten(kind: str, doc: dict) -> list[dict]:
                     "where": where,
                     "type": entry.get("type", ""),
                     "severity": entry.get("severity", ""),
+                    # KiCad keeps the severity of a violation that was excluded
+                    # in the project and marks it, with the reason typed in.
+                    "excluded": bool(entry.get("excluded", False)),
+                    "comment": str(entry.get("comment", "") or ""),
                     "description": entry.get("description", ""),
                     "items": [
                         {"description": item.get("description", ""), "pos": item.get("pos")}
@@ -181,7 +192,7 @@ def _run_kicad(ctx: Context, design: Path, kind: str) -> KicadReport:
             *args,
             "--format",
             "json",
-            "--severity-all",
+            "--severity-all",  # errors, warnings and the excluded violations
             "--output",
             str(report),
             str(work / design.name),
@@ -203,25 +214,44 @@ def _run_kicad(ctx: Context, design: Path, kind: str) -> KicadReport:
     )
 
 
+def _line(violation: dict) -> str:
+    """One violation as a line of a report."""
+    items = "; ".join(item["description"] for item in violation["items"])
+    text = f"{violation['severity']} {violation['type']}: {violation['description']}"
+    if items:
+        text += f" [{items}]"
+    if not violation["excluded"]:
+        return f"    {text}"
+    reason = violation["comment"].strip()
+    said = f"reason given in KiCad: {reason}" if reason else "no reason given in KiCad"
+    return f"    excluded {text} ({said})"
+
+
+def _lines(violations: list[dict], limit: int = 20) -> list[str]:
+    lines = [_line(v) for v in violations[:limit]]
+    if len(violations) > limit:
+        lines.append(f"    ... and {len(violations) - limit} more")
+    return lines
+
+
 def check_kicad(ctx: Context, design: Path, kind: str) -> CaseResult:
     fail_on = folderconfig.severities(design.parent, kind)
     report = run_kicad(ctx, design, kind)
-    failing = [v for v in report.violations if v["severity"] in fail_on]
+    excluded = report.excluded()
+    failing = [v for s in ("error", "warning") if s in fail_on for v in report.by_severity(s)]
+    if "exclusion" in fail_on:
+        failing += excluded
     counts = {s: len(report.by_severity(s)) for s in ("error", "warning")}
     summary = (
         f"{kind.upper()} by KiCad {report.kicad_version}: "
         f"{counts['error']} errors, {counts['warning']} warnings"
     )
+    if excluded:
+        summary += f", {len(excluded)} excluded in KiCad"
     if failing:
-        lines = [
-            f"    {v['severity']} {v['type']}: {v['description']}"
-            + (f" [{'; '.join(i['description'] for i in v['items'])}]" if v["items"] else "")
-            for v in failing[:20]
-        ]
-        if len(failing) > 20:
-            lines.append(f"    ... and {len(failing) - 20} more")
-        raise CheckFailed(summary + "\n" + "\n".join(lines), data=report.violations)
-    return CaseResult(summary, data=report.violations)
+        raise CheckFailed("\n".join([summary, *_lines(failing)]), data=report.violations)
+    # What the designer excluded stays visible in a passing report.
+    return CaseResult("\n".join([summary, *_lines(excluded)]), data=report.violations)
 
 
 # --------------------------------------------------------------------------- #

@@ -164,12 +164,28 @@ STUB_KICAD = """
     if "stub-warning" in text:
         violations.append({"type": "lib_symbol_issues", "severity": "warning",
                            "description": "Library symbol issue", "items": []})
+    # As the real program: an excluded violation keeps its severity, is marked,
+    # and is reported only when exclusions are asked for.
+    if "--severity-all" in args:
+        if "stub-excluded" in text:
+            violations.append({"type": "label_dangling", "severity": "error", "description": "Label not connected",
+                               "excluded": True, "comment": "test point, left open on purpose",
+                               "items": [{"description": "Label 'TP1'", "pos": {"x": 3.0, "y": 4.0}}]})
+        if "stub-unexplained" in text:
+            violations.append({"type": "label_dangling", "severity": "error", "description": "Label not connected",
+                               "excluded": True, "comment": "", "items": []})
     if args[:2] == ["sch", "erc"]:
         doc = {"kicad_version": "0.0-stub", "sheets": [{"path": "/", "violations": violations}]}
     else:
         assert "--all-track-errors" in args
+        parity = []
+        if "--schematic-parity" in args:
+            assert design.with_suffix(".kicad_sch").exists(), "parity needs the schematic beside the board"
+            if "stub-parity" in text:
+                parity.append({"type": "missing_footprint", "severity": "error",
+                               "description": "Missing footprint R1 (10k)", "items": []})
         doc = {"kicad_version": "0.0-stub", "violations": violations, "unconnected_items": [],
-               "schematic_parity": []}
+               "schematic_parity": parity}
     report.write_text(json.dumps(doc))
 """
 
@@ -206,6 +222,70 @@ def test_warnings_are_reported_and_pass_unless_the_board_says_otherwise(
     )
     with pytest.raises(CheckFailed, match="warning lib_symbol_issues"):
         kicad_case(root, "pcb/board/board.kicad_pcb::drc").execute(context(root, kicad_cli=stub))
+
+
+def test_a_violation_excluded_in_kicad_is_reported_apart_and_does_not_fail(
+    make_repo, context, stub_tool
+):
+    root = make_repo(
+        {"pcb/board/board.kicad_sch": "(kicad_sch stub-warning stub-excluded stub-unexplained)\n"}
+    )
+    stub = stub_tool("kicad-cli", STUB_KICAD)
+    case = kicad_case(root, "pcb/board/board.kicad_sch::erc")
+    result = case.execute(context(root, kicad_cli=stub))
+    # The designer's exclusions are KiCad's verdict too: they do not fail, and
+    # they are not counted as errors, but every one is shown with its reason.
+    assert result.detail.splitlines() == [
+        "ERC by KiCad 0.0-stub: 0 errors, 1 warnings, 2 excluded in KiCad",
+        "    excluded error label_dangling: Label not connected [Label 'TP1']"
+        " (reason given in KiCad: test point, left open on purpose)",
+        "    excluded error label_dangling: Label not connected (no reason given in KiCad)",
+    ]
+    assert [(v["type"], v["severity"], v["excluded"], v["comment"]) for v in result.data] == [
+        ("lib_symbol_issues", "warning", False, ""),
+        ("label_dangling", "error", True, "test point, left open on purpose"),
+        ("label_dangling", "error", True, ""),
+    ]
+
+    # A board may refuse exclusions altogether.
+    (root / "pcb/board/hwcheck.yaml").write_text(
+        "erc:\n  fail_on: [error, exclusion]\n", encoding="utf-8"
+    )
+    with pytest.raises(CheckFailed) as failure:
+        case.execute(context(root, kicad_cli=stub))
+    assert "0 errors, 1 warnings, 2 excluded in KiCad" in str(failure.value)
+    assert "excluded error label_dangling: Label not connected [Label 'TP1']" in str(failure.value)
+    assert "warning lib_symbol_issues" not in str(failure.value)
+
+
+def test_fail_on_accepts_only_the_three_kinds(make_repo, context, stub_tool):
+    root = make_repo(
+        {
+            "pcb/board/board.kicad_sch": "(kicad_sch)\n",
+            "pcb/board/hwcheck.yaml": "erc:\n  fail_on: [error, exclusions]\n",
+        }
+    )
+    ctx = context(root, kicad_cli=stub_tool("kicad-cli", STUB_KICAD))
+    with pytest.raises(
+        CheckFailed, match="erc.fail_on must list 'error', 'warning' and/or 'exclusion'"
+    ):
+        kicad_case(root, "pcb/board/board.kicad_sch::erc").execute(ctx)
+
+
+def test_a_board_is_compared_with_the_schematic_that_lies_beside_it(make_repo, context, stub_tool):
+    stub = stub_tool("kicad-cli", STUB_KICAD)
+    alone = make_repo({"pcb/board/board.kicad_pcb": "(kicad_pcb stub-parity)\n"})
+    # No schematic: nothing to compare with, so no parity finding.
+    assert kicad_case(alone, "pcb/board/board.kicad_pcb::drc").execute(
+        context(alone, kicad_cli=stub)
+    ).detail == ("DRC by KiCad 0.0-stub: 0 errors, 0 warnings")
+    both = make_repo({"pcb/board/board.kicad_sch": "(kicad_sch)\n"})
+    with pytest.raises(CheckFailed) as failure:
+        kicad_case(both, "pcb/board/board.kicad_pcb::drc").execute(context(both, kicad_cli=stub))
+    assert "error missing_footprint: Missing footprint R1 (10k)" in str(failure.value)
+    assert [(v["where"], v["type"]) for v in failure.value.data] == [
+        ("schematic_parity", "missing_footprint")
+    ]
 
 
 def test_a_kicad_cli_that_cannot_load_the_file_fails_the_case(make_repo, context, stub_tool):
@@ -275,6 +355,22 @@ def test_kicad_erc_finds_the_dangling_label(make_repo, context, real_tool):
     assert [v["type"] for v in errors] == ["label_dangling"]
     assert errors[0]["items"][0]["pos"] == {"x": 100.33, "y": 100.33}
     assert sorted(p.name for p in design.parent.iterdir()) == ["dangling_label.kicad_sch"]
+
+
+def test_kicad_erc_exclusion_is_reported_and_does_not_fail(make_repo, context, real_tool):
+    """What KiCad itself passes, hwcheck passes: `Found 0 violations` without exclusions."""
+    root = make_repo()
+    board = root / "pcb" / "board"
+    board.mkdir(parents=True)
+    for suffix in (".kicad_sch", ".kicad_pro"):
+        shutil.copyfile(FIXTURES / f"excluded_label{suffix}", board / f"excluded_label{suffix}")
+    ctx = context(root, kicad_cli=real_tool("kicad-cli"))
+    result = kicad_case(root, "pcb/board/excluded_label.kicad_sch::erc").execute(ctx)
+    assert "0 errors, 0 warnings, 1 excluded in KiCad" in result.detail
+    assert "(reason given in KiCad: test point, left open on purpose)" in result.detail
+    assert [(v["type"], v["severity"], v["excluded"], v["comment"]) for v in result.data] == [
+        ("label_dangling", "error", True, "test point, left open on purpose")
+    ]
 
 
 def test_kicad_drc_reports_warnings_as_data_and_passes(make_repo, context, real_tool):

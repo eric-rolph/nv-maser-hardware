@@ -33,12 +33,18 @@ def load(folder: Path) -> dict:
 
 
 def severities(folder: Path, section: str) -> tuple[str, ...]:
-    """The ERC or DRC severities that fail the check (default: errors only)."""
+    """What fails the ERC or DRC check (default: errors only).
+
+    ``error`` and ``warning`` are KiCad's severities. ``exclusion`` stands for
+    the violations that the designer excluded in KiCad, whatever their severity.
+    """
     block = load(folder).get(section, {})
     if not isinstance(block, dict):
         raise CheckFailed(f"{FILENAME}: '{section}' must be a mapping")
     fail_on = block.get("fail_on", ["error"])
-    allowed = {"error", "warning"}
+    allowed = {"error", "warning", "exclusion"}
     if not isinstance(fail_on, list) or not fail_on or not set(fail_on) <= allowed:
-        raise CheckFailed(f"{FILENAME}: {section}.fail_on must list 'error' and/or 'warning'")
+        raise CheckFailed(
+            f"{FILENAME}: {section}.fail_on must list 'error', 'warning' and/or 'exclusion'"
+        )
     return tuple(fail_on)

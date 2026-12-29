@@ -1,0 +1,24 @@
+(kicad_sch
+	(version 20231120)
+	(generator "eeschema")
+	(generator_version "8.0")
+	(uuid "5a2b1c3d-0000-4000-8000-000000000002")
+	(paper "A4")
+	(lib_symbols)
+	(label "FLOATING_NET"
+		(at 100.33 100.33 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "5a2b1c3d-0000-4000-8000-000000000003")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)

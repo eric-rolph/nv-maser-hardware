@@ -1,0 +1,14 @@
+{
+  "erc": {
+    "erc_exclusions": [
+      [
+        "label_dangling|1003300|1003300|5a2b1c3d-0000-4000-8000-000000000003|00000000-0000-0000-0000-000000000000|/5a2b1c3d-0000-4000-8000-000000000002||",
+        "test point, left open on purpose"
+      ]
+    ]
+  },
+  "meta": {
+    "filename": "excluded_label.kicad_pro",
+    "version": 3
+  }
+}
