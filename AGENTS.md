@@ -85,7 +85,7 @@ Run the gate before every commit. Details: `docs/VERIFICATION.md`.
 Rules:
 - **Known defects** are listed in `tests/known_defects.yaml` and show as `xfailed`, each with its audit finding. Delete the entry in the commit that fixes or removes the design. Never add one to get a new design through.
 - **Numbers** come from `spec/design_basis.yaml` through `hwcheck.spec.load()`. Never edit that file; replace it with `python -m hwcheck spec vendor`.
-- **Generated files** (`.scad`, `.csv`, `bom/SUMMARY.md`) are committed together with the change that alters them.
+- **Generated files** (`.scad`, `.csv`, `bom/SUMMARY.md`) are committed together with the change that alters them. A `.scad` or `.csv` under `cad/` that no generator writes is declared in its folder's `hwcheck.yaml` (`hand_written`), with the reason.
 - **Text files** are UTF-8 with LF line endings. Generators write with `encoding="utf-8", newline="\n"`.
 - **No personal data**: no user-profile paths and no e-mail addresses in any file.
 

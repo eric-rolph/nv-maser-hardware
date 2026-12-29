@@ -24,6 +24,13 @@ bom:
   waived: test part
 """
 
+# A model, its expectations and the declaration that no generator draws it.
+PART = {
+    "cad/part/part.scad": "cube(20, center = true);\n",
+    "cad/part/part.expect.yaml": EXPECT,
+    "cad/part/hwcheck.yaml": "hand_written:\n  part.scad: test part, drawn by hand\n",
+}
+
 
 def registry(case_id: str, match: str) -> str:
     return (
@@ -114,12 +121,10 @@ def test_a_known_defect_that_fails_for_another_reason_fails_the_gate(gate_repo):
 
 def test_a_missing_tool_is_a_skip_with_the_reason(gate_repo, monkeypatch, tmp_path):
     monkeypatch.setenv("OPENSCAD", str(tmp_path / "not-installed"))
-    result = gate_repo(
-        "cad",
-        {"cad/part/part.scad": "cube(20, center = true);\n", "cad/part/part.expect.yaml": EXPECT},
-    )
-    # inventory and expectations pass; render and the five mesh checks need OpenSCAD
-    result.assert_outcomes(passed=2, skipped=6)
+    result = gate_repo("cad", PART)
+    # inventory, generated-files and expectations pass; render and the five mesh
+    # checks need OpenSCAD
+    result.assert_outcomes(passed=3, skipped=6)
     result.stdout.fnmatch_lines(
         ["SKIPPED [[]6[]] *openscad not found: the environment variable OPENSCAD is set*"]
     )
@@ -132,25 +137,20 @@ def test_require_tools_turns_the_skip_into_a_failure(gate_repo, monkeypatch, tmp
     args = ["--require-tools"] if switch == "option" else []
     if switch == "environment":
         monkeypatch.setenv("HWCHECK_REQUIRE_TOOLS", "1")
-    result = gate_repo(
-        "cad",
-        {"cad/part/part.scad": "cube(20, center = true);\n", "cad/part/part.expect.yaml": EXPECT},
-        *args,
-    )
-    result.assert_outcomes(passed=2, failed=6)
+    result = gate_repo("cad", PART, *args)
+    result.assert_outcomes(passed=3, failed=6)
     result.stdout.fnmatch_lines(["*a required tool is missing: openscad not found*"])
 
 
 def test_a_known_defect_cannot_hide_a_missing_required_tool(gate_repo, monkeypatch, tmp_path):
     monkeypatch.setenv("OPENSCAD", str(tmp_path / "not-installed"))
     files = {
-        "cad/part/part.scad": "cube(20, center = true);\n",
-        "cad/part/part.expect.yaml": EXPECT,
+        **PART,
         "tests/known_defects.yaml": registry(
             "cad/part/part.scad::bodies", "expected 1 separate body, found 2"
         ),
     }
     relaxed = gate_repo("cad", files)
-    relaxed.assert_outcomes(passed=2, skipped=6)
+    relaxed.assert_outcomes(passed=3, skipped=6)
     strict = gate_repo("cad", files, "--require-tools")
-    strict.assert_outcomes(passed=2, failed=6)
+    strict.assert_outcomes(passed=3, failed=6)

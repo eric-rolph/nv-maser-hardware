@@ -77,6 +77,7 @@ The tests in `tests/harness/` check the harness itself, on small made-up reposit
 | `<generator>::content` | Run now, the generator writes the same content as the committed files. Every file it writes that is committed beside it is compared, and a `.scad` or `.csv` file it writes must be committed. Nobody edited an output by hand or forgot to regenerate | That the numbers in the generator are right |
 | `<generator>::byte-identical` | The files come out byte for byte the same on Windows and on Linux or macOS: LF line endings, written with an explicit `newline` and `encoding`. The check notes how the generator opens its files, so it gives the same verdict on either system | – |
 | `<generator>::spec-source` | The generator imports `hwcheck.spec`, so it is wired to the design basis | That every number comes from there. A generator can import the loader and still type numbers in |
+| `cad::generated-files` | Every `.scad` and `.csv` file under `cad/` is written by one of the generators in this run, or is declared hand-written with a reason. A drawing that a changed or removed generator left behind is caught | That a hand-written file is right. Nothing regenerates it |
 | `<model>::expectations` | A valid expectation file lies beside the model | – |
 | `<model>::render` | OpenSCAD renders the model within the time limit, with no warning | – |
 | `<model>::watertight` | The surface is closed and consistently oriented | – |
@@ -173,6 +174,15 @@ Name it `cad/<part>/generate_<something>.py`. It is found by that name. The gate
 - Commit the outputs. After any change, regenerate and commit them together.
 
 A generator that needs no number from the design basis says so in a comment, with the reason: `# hwcheck: no-spec -- <reason>`.
+
+**What counts as generated:** every `.scad` and `.csv` file under `cad/`, at any depth and whatever the case of its suffix. Each one must be written by a generator when the gate runs them all. A file that no generator writes fails `cad::generated-files`. Delete it, or, if it really is drawn or typed by hand, declare it in a `hwcheck.yaml` in its folder, with the reason:
+
+```yaml
+hand_written:
+  bracket.scad: drawn by hand, it has no parameters
+```
+
+A declaration for a file that a generator does write, or for a file that is not there, fails the same case.
 
 ### A model
 

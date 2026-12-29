@@ -14,6 +14,11 @@ For every ``cad/**/generate_*.py``:
 ``spec-source``
     The generator imports ``hwcheck.spec`` instead of typing numbers in.
 
+Once: ``cad::generated-files``: every ``.scad`` and ``.csv`` file under
+``cad/`` is written by one of the generators in this run, or the
+``hwcheck.yaml`` of its folder declares it hand-written, with the reason. A
+drawing that a changed or removed generator left behind is found this way.
+
 For every ``cad/**/*.scad``:
 
 ``expectations``
@@ -36,7 +41,7 @@ import shlex
 from pathlib import Path
 
 from . import expect as expectations
-from . import gen, mesh
+from . import folderconfig, gen, mesh
 from .core import Case, CaseResult, CheckFailed, Context, child_env, iter_files, rel, run_process
 
 AREA = "cad"
@@ -51,6 +56,11 @@ def generators(root: Path) -> list[Path]:
 
 def models(root: Path) -> list[Path]:
     return iter_files(root, MODEL_GLOB)
+
+
+def drawings(root: Path) -> list[Path]:
+    """Every ``.scad`` and ``.csv`` file under ``cad/``, whatever the case of its suffix."""
+    return [p for p in iter_files(root, "cad/**/*") if p.suffix.lower() in OUTPUT_SUFFIXES]
 
 
 # --------------------------------------------------------------------------- #
@@ -161,6 +171,71 @@ def check_byte_identical(ctx: Context, script: Path) -> CaseResult:
 
 def check_spec_source(ctx: Context, script: Path) -> CaseResult:
     return CaseResult(gen.spec_source(script))
+
+
+def hand_written(ctx: Context, folder: Path) -> dict[str, str]:
+    """``{file name: reason}``: the drawings that ``hwcheck.yaml`` declares hand-written."""
+    declared = folderconfig.load(folder).get("hand_written", {})
+    if not isinstance(declared, dict) or not all(
+        isinstance(name, str) and isinstance(reason, str) and reason.strip()
+        for name, reason in declared.items()
+    ):
+        raise CheckFailed(
+            f"{ctx.rel(folder)}/{folderconfig.FILENAME}: 'hand_written' must map a file "
+            "name to the reason why no generator writes the file"
+        )
+    return {name: reason.strip() for name, reason in declared.items()}
+
+
+def check_generated_files(ctx: Context) -> CaseResult:
+    """Every drawing under ``cad/`` comes from a generator or is declared hand-written."""
+    written: dict[Path, Path] = {}
+    problems = []
+    for script in generators(ctx.root):
+        run = gen.run_generator(ctx, script)
+        if run.proc.timed_out or run.proc.returncode != 0:
+            problems.append(
+                f"{ctx.rel(script)} did not run to its end, so the files it writes are not known"
+            )
+            continue
+        for name in run.files:
+            written[(script.parent / name).resolve()] = script
+    found = drawings(ctx.root)
+    orphans, by_hand = [], 0
+    # Every folder that holds a drawing or a declaration, in the same order on every system.
+    declaring = iter_files(ctx.root, f"cad/**/{folderconfig.FILENAME}")
+    for folder in sorted({path.parent for path in [*found, *declaring]}, key=ctx.rel):
+        declared = hand_written(ctx, folder)
+        here = {path.name: path for path in found if path.parent == folder}
+        for name in sorted(set(declared) - set(here)):
+            problems.append(
+                f"{ctx.rel(folder)}/{folderconfig.FILENAME}: declares {name} hand-written, "
+                "but there is no such drawing"
+            )
+        for name, path in sorted(here.items()):
+            script = written.get(path.resolve())
+            if script is not None and name in declared:
+                problems.append(
+                    f"{ctx.rel(path)}: declared hand-written, but {ctx.rel(script)} writes it"
+                )
+            elif script is None and name not in declared:
+                orphans.append(ctx.rel(path))
+            elif script is None:
+                by_hand += 1
+    for name in orphans:
+        folder = name.rsplit("/", 1)[0]
+        problems.append(
+            f"{name}: committed, but no generator writes it: delete it, or declare it "
+            f"under 'hand_written' in {folder}/{folderconfig.FILENAME} with the reason"
+        )
+    if problems:
+        raise CheckFailed("\n".join(problems), data=orphans)
+    if not found:
+        return CaseResult("0 drawings under cad/")
+    return CaseResult(
+        f"{len(found)} drawings under cad/: {len(found) - by_hand} written by a generator, "
+        f"{by_hand} declared hand-written"
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -367,7 +442,10 @@ def check_inventory(ctx: Context) -> CaseResult:
 
 
 def collect(root: Path) -> list[Case]:
-    cases = [Case(AREA, "cad::inventory", check_inventory)]
+    cases = [
+        Case(AREA, "cad::inventory", check_inventory),
+        Case(AREA, "cad::generated-files", check_generated_files),
+    ]
     for script in generators(root):
         ident = rel(root, script)
         cases.append(

@@ -6,7 +6,7 @@ Linux, although a careless generator writes different bytes on the two.
 
 import pytest
 
-from hwcheck import cad, gen
+from hwcheck import cad, gen, runner
 from hwcheck.core import CheckFailed
 
 GOOD = '''
@@ -242,3 +242,141 @@ def test_both_platform_variants_are_derived_whatever_the_host(monkeypatch, lines
     assert explicit.posix_bytes() == explicit.windows_bytes() == b"a\nb\n"
     binary = gen.WrittenFile("f.bin", b"a\r\nb\n", text_mode=False, newline=None, encoding=None)
     assert binary.posix_bytes() == binary.windows_bytes() == b"a\r\nb\n"
+
+
+# --------------------------------------------------------------------------- #
+# every drawing is accounted for
+# --------------------------------------------------------------------------- #
+
+WRITES_BELOW = """
+    from pathlib import Path
+
+    out = Path(__file__).resolve().parent / "out"
+    out.mkdir(exist_ok=True)
+    (out / "part.scad").write_text("cube(1);\\n", encoding="utf-8", newline="\\n")
+"""
+
+
+EXPECT_PART = """
+    material: PLA
+    density_g_cm3: 1.25
+    expect:
+      watertight: true
+      bodies: 1
+      enclosed_voids: 0
+      bounding_box_mm: [1.0, 2.0, 3.0]
+      mass_g: [0.0, 1.0]
+    bom:
+      waived: test part
+"""
+
+
+def generated_files(root):
+    return next(c for c in cad.collect(root) if c.id == "cad::generated-files")
+
+
+def test_a_committed_drawing_that_no_generator_writes_any_more_is_noticed(make_repo, context):
+    """The leftover of a changed generator fails a case: no cad case may pass it by."""
+    root = make_repo(
+        {
+            "cad/part/generate_part.py": GOOD,
+            "cad/part/part.scad": GOOD_SCAD,
+            "cad/part/part.expect.yaml": EXPECT_PART,
+            "cad/part/table.csv": GOOD_CSV,
+            "cad/part/old_table.csv": "a,b\n9,9\n",
+        }
+    )
+    failed = [
+        outcome
+        for outcome in runner.run(cad.collect(root), context(root), {})
+        if outcome.status == runner.FAIL
+    ]
+    assert [outcome.case_id for outcome in failed] == ["cad::generated-files"]
+    assert failed[0].data == ["cad/part/old_table.csv"]
+    assert (
+        "cad/part/old_table.csv: committed, but no generator writes it: delete it, or "
+        "declare it under 'hand_written' in cad/part/hwcheck.yaml with the reason"
+    ) in failed[0].detail
+
+
+def test_every_drawing_is_generated_or_declared_hand_written_with_a_reason(make_repo, context):
+    files = {
+        "cad/part/generate_part.py": GOOD,
+        "cad/part/part.scad": GOOD_SCAD,
+        "cad/part/table.csv": GOOD_CSV,
+        "cad/sub/generate_sub.py": WRITES_BELOW,
+        "cad/sub/out/part.scad": "cube(1);\n",
+        "cad/loose/bracket.scad": "cube(2);\n",
+        "cad/loose/MEASURED.CSV": "x,y\n1,2\n",
+        "cad/loose/notes.md": "not a drawing\n",
+    }
+    root = make_repo(files)
+    with pytest.raises(CheckFailed) as failure:
+        generated_files(root).execute(context(root))
+    # The same two files on Windows and on Linux, whatever the case of the suffix.
+    assert failure.value.data == ["cad/loose/MEASURED.CSV", "cad/loose/bracket.scad"]
+
+    declared = make_repo(
+        {
+            "cad/loose/hwcheck.yaml": """
+                hand_written:
+                  bracket.scad: drawn by hand, it has no parameters
+                  MEASURED.CSV: bench measurements of the first article
+            """
+        }
+    )
+    assert generated_files(declared).execute(context(declared)).detail == (
+        "5 drawings under cad/: 3 written by a generator, 2 declared hand-written"
+    )
+
+
+@pytest.mark.parametrize(
+    ("declaration", "problem"),
+    [
+        (
+            "hand_written:\n  part.scad: I edited it\n",
+            "cad/part/part.scad: declared hand-written, but cad/part/generate_part.py writes it",
+        ),
+        (
+            "hand_written:\n  gone.scad: removed last week\n",
+            "cad/part/hwcheck.yaml: declares gone.scad hand-written, but there is no such drawing",
+        ),
+        (
+            "hand_written:\n  old_table.csv: ''\n",
+            "cad/part/hwcheck.yaml: 'hand_written' must map a file name to the reason",
+        ),
+        (
+            "hand_written: [old_table.csv]\n",
+            "cad/part/hwcheck.yaml: 'hand_written' must map a file name to the reason",
+        ),
+    ],
+)
+def test_a_hand_written_declaration_must_be_true_and_reasoned(
+    make_repo, context, declaration, problem
+):
+    root = make_repo(
+        {
+            "cad/part/generate_part.py": GOOD,
+            "cad/part/part.scad": GOOD_SCAD,
+            "cad/part/table.csv": GOOD_CSV,
+            "cad/part/old_table.csv": "a,b\n9,9\n",
+            "cad/part/hwcheck.yaml": declaration,
+        }
+    )
+    with pytest.raises(CheckFailed) as failure:
+        generated_files(root).execute(context(root))
+    assert problem in str(failure.value)
+
+
+def test_a_generator_that_fails_leaves_its_drawings_unaccounted_for(make_repo, context):
+    root = make_repo({"cad/part/generate_part.py": CRASHES, "cad/part/part.scad": GOOD_SCAD})
+    with pytest.raises(
+        CheckFailed,
+        match="cad/part/generate_part.py did not run to its end, so the files it writes are not known",
+    ):
+        generated_files(root).execute(context(root))
+
+
+def test_a_repository_without_drawings_passes(make_repo, context):
+    root = make_repo({"README.md": "nothing drawn yet\n"})
+    assert generated_files(root).execute(context(root)).detail == "0 drawings under cad/"
