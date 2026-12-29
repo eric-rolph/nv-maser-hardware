@@ -1,6 +1,6 @@
 # software/console: console sequences and tables of the base unit
 
-Owner package: `hw-base-safety`
+Owner package: `hw-software`
 
 | | |
 |---|---|

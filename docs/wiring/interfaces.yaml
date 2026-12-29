@@ -203,10 +203,10 @@ interfaces:
   IF-04:
     title: head and base unit (tether)
     between: [head, base-unit]
-    packages: [hw-base-safety, hw-head-electronics]
+    packages: [hw-base-unit, hw-base-safety, hw-head-electronics]
     requirements: [REQ-SYS-004, REQ-SYS-005, REQ-RFC-008, REQ-RFC-018, REQ-GRD-003, REQ-GRD-004, REQ-ELE-006]
     carries: [transmit pulse, echo after the preamplifier, interference reference, gradient current, control and sensor lines, analogue supply]
-    connector: to be chosen by hw-base-safety; a braid over all conductors, non-magnetic at the head end
+    connector: to be chosen by hw-base-unit; a braid over all conductors, non-magnetic at the head end
     conductors:
       - id: coax
         kind: coaxial line
@@ -294,17 +294,17 @@ interfaces:
         unit: m
         basis: {key: sys_tether_ferrite_keepout_m}
     open:
-      - which of the cores carries which line, and their returns, is decided by hw-base-safety
+      - which of the cores carries which line, and their returns, is decided by hw-base-unit
       - the supply voltage of the gradient pairs stands in the interface table of the design basis; here it is the smallest driver voltage
       - the number of ground points in the head and the impedance of the receive line stand in the interface table of the design basis only, with no key and no requirement in its machine-readable file
 
   IF-05:
     title: base unit and computer
     between: [base-unit, computer]
-    packages: [hw-base-safety]
+    packages: [hw-base-unit]
     requirements: [REQ-RCV-009, REQ-SAF-008]
     carries: [console commands and data over a network link]
-    connector: to be chosen by hw-base-safety; a network link isolated to the level of the supply, which an ordinary network port is not
+    connector: to be chosen by hw-base-unit; a network link isolated to the level of the supply, which an ordinary network port is not
     conductors:
       - id: console-link
         kind: isolated network link
@@ -320,7 +320,7 @@ interfaces:
   IF-06:
     title: base unit and maser module (research only)
     between: [base-unit, maser-module]
-    packages: [hw-base-safety, hw-maser-firmware]
+    packages: [hw-base-safety, hw-maser-detect]
     requirements: [REQ-SYS-001, REQ-SYS-007, REQ-MSR-006, REQ-MSR-007]
     carries: [port P1 at the Larmor frequency, console clock, trigger, blanking]
     connector: to be chosen by hw-base-safety; coaxial, with no supply shared between the units
@@ -466,10 +466,10 @@ interfaces:
   IF-10:
     title: controller and coils
     between: [maser controller, shim and lock coils]
-    packages: [hw-maser-firmware, hw-maser-magnet]
+    packages: [hw-maser-driver, hw-maser-magnet, hw-maser-firmware]
     requirements: [REQ-ELE-001, REQ-ELE-006, REQ-SHM-002, REQ-LCK-001, REQ-LAS-002]
     carries: [shim currents, lock current, report of the interlock chain]
-    connector: to be chosen by hw-maser-firmware; non-magnetic within the stray field of the magnet
+    connector: to be chosen by hw-maser-driver; non-magnetic within the stray field of the magnet
     conductors:
       - id: shim-channels
         kind: current channel with sense-resistor read-back
@@ -517,7 +517,7 @@ interfaces:
   IF-11:
     title: microwave port P2
     between: [resonator coupling loop, microwave chain]
-    packages: [hw-maser-firmware, hw-maser-module]
+    packages: [hw-maser-detect, hw-maser-module]
     requirements: [REQ-MSR-006, REQ-RES-011, REQ-ELE-005, REQ-GMD-002]
     carries: [the maser signal, and test signals for gain, noise, bandwidth and compression]
     connector: to be chosen by hw-maser-module; coaxial, non-magnetic, on the coupling cable of the resonator

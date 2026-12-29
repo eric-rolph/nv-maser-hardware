@@ -22,6 +22,6 @@ A part of this folder is finished when all of this holds:
 - Its generator (`generate_<part>.py`) takes every dimension from the design basis through `hwcheck.spec`, or from the vendored exports of the twin through `hwcheck.exports`. No design number is typed in.
 - Its model has an expectation file that names the process and the general tolerance, the smallest wall and the smallest feature, and what the rendered solid must be.
 - It renders as the declared solid, and the parts list of its unit has the line that buys or makes it.
-- If it is machined, turned, wire-cut, laser-cut or bent: a dimensioned drawing or an exchange file lies beside the model and the expectation file declares it under `outputs`. **A machined part without a drawing or an exchange file is not finished**, and the gate says so (`::outputs`). A part that is only printed or cast needs neither.
+- It has a dimensioned drawing (`<part>.drawing.svg`) that its generator writes, with every critical dimension of the expectation file: nominal size, tolerance, datum and inspection method (`::drawing`). If it is machined, turned, wire-cut or bent, it is modelled with the solid kernel and has a STEP file beside the drawing (`::step`); a part cut from sheet or by wire also has a DXF outline. **A machined part without a drawing or an exchange file is not finished**, and the gate says so.
 
 How the gate finds and checks the files is described in [docs/VERIFICATION.md](../../docs/VERIFICATION.md).

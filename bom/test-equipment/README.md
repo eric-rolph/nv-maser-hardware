@@ -10,7 +10,9 @@ Owner packages: by file, see the table.
 
 | File | Owner package | Holds |
 |---|---|---|
-| `*.csv` | `hw-procedures` | instruments and consumables that the bench procedures name, with the accuracy each procedure needs |
+| `head.csv` | `hw-procedures-head` | instruments and consumables that the bench procedures of the head and the base unit name, with the accuracy each procedure needs |
+| `maser.csv` | `hw-procedures-maser` | the same for the procedures of the maser research module |
+| `micro-probe.csv` | `hw-maser-detect` | the micro-probe for the field of the maser magnet |
 | `SUMMARY.md` | generated | written by `python -m hwcheck bom --write-summary` |
 
 A file has one owner package, and only that package changes it. The folder was laid out by `hw-foundation`, which removed the parts lists, guides and boards of the retired concept.

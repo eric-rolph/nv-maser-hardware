@@ -1,6 +1,6 @@
 # pcb/maser-driver: driver board of the shim and lock coils
 
-Owner package: `hw-maser-firmware`
+Owner package: `hw-maser-driver`
 
 | | |
 |---|---|

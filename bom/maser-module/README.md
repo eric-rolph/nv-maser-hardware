@@ -12,7 +12,9 @@ Owner packages: by file, see the table.
 |---|---|---|
 | `resonator.csv`, `optics.csv`, `enclosure.csv` | `hw-maser-module` | diamond, ceramic ring, rods, can; lasers and optics; cover, switches, sinks |
 | `magnet.csv` | `hw-maser-magnet` | magnet bars, jig, shim cubes, coil wire |
-| `electronics.csv`, `microwave.csv` | `hw-maser-firmware` | processor board and driver board; synthesiser, amplifier, mixer, circulator |
+| `interlock.csv` | `hw-base-safety` | interlock chain of the laser enclosure |
+| `driver.csv` | `hw-maser-driver` | processor board and driver board of the shim and lock coils |
+| `detect.csv`, `microwave.csv` | `hw-maser-detect` | detector and collection optics; synthesiser, amplifier, mixer, circulator |
 | `SUMMARY.md` | generated | written by `python -m hwcheck bom --write-summary`; whoever changes a list regenerates it |
 
 A file has one owner package, and only that package changes it. The folder was laid out by `hw-foundation`, which removed the parts lists, guides and boards of the retired concept.

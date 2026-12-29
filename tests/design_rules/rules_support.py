@@ -23,22 +23,16 @@ from __future__ import annotations
 
 import re
 
+from hwcheck import spec
+
 HISTORY = "hwcheck: history"
 HISTORY_FROM = "hwcheck: history from here"
 HISTORY_ENDS = "hwcheck: history ends"
 
-# The packages of the rebuild plan that work in this repository.
-PACKAGES = (
-    "hw-foundation",
-    "hw-head-mech",
-    "hw-maser-module",
-    "hw-maser-magnet",
-    "hw-head-electronics",
-    "hw-base-safety",
-    "hw-maser-firmware",
-    "hw-procedures",
-    "hw-release",
-)
+# The packages of the rebuild plan that work in this repository: the list of the gate.
+PACKAGES = spec.PACKAGES
+# Keys of the first plan that no page may name any more.
+RETIRED_PACKAGES = ("hw-procedures",)
 
 
 def unmarked_hits(text: str, pattern: re.Pattern) -> list[tuple[int, str]]:

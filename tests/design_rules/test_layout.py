@@ -5,7 +5,7 @@ import shutil
 
 import pytest
 import yaml
-from rules_support import PACKAGES
+from rules_support import PACKAGES, RETIRED_PACKAGES
 
 from hwcheck import bom, core, interfaces, known, runner
 from hwcheck.core import Context
@@ -42,7 +42,8 @@ OWNERS = {
     "cad/maser-resonator": "hw-maser-module",
     "cad/maser-optics": "hw-maser-module",
     "cad/maser-enclosure": "hw-maser-module",
-    "pcb/_lib": "hw-head-electronics",
+    "cad/_lib": "hw-gate",
+    "pcb/_lib": "hw-gate",
     "pcb/head-frontend": "hw-head-electronics",
     "pcb/tank-card": "hw-head-electronics",
     "pcb/gradient-board": "hw-head-electronics",
@@ -50,25 +51,51 @@ OWNERS = {
     "pcb/base-safety": "hw-base-safety",
     "pcb/base-gain": "hw-base-safety",
     "pcb/maser-interlock": "hw-base-safety",
-    "pcb/maser-driver": "hw-maser-firmware",
+    "pcb/maser-driver": "hw-maser-driver",
     "firmware/maser-controller": "hw-maser-firmware",
-    "software/console": "hw-base-safety",
-    "docs/sourcing": "hw-maser-module",
-    "verification": "hw-procedures",
+    "software/console": "hw-software",
 }
 # Folders whose files belong to different packages: the README has one row per file.
 SHARED = {
     "bom/head": {"hw-head-mech", "hw-head-electronics"},
-    "bom/base-unit": {"hw-base-safety"},
-    "bom/maser-module": {"hw-maser-module", "hw-maser-magnet", "hw-maser-firmware"},
-    "bom/test-equipment": {"hw-procedures"},
-    "assembly": {"hw-foundation", "hw-procedures", "hw-head-mech", "hw-maser-magnet"},
+    "bom/base-unit": {"hw-base-unit", "hw-base-safety"},
+    "bom/maser-module": {
+        "hw-maser-module",
+        "hw-maser-magnet",
+        "hw-base-safety",
+        "hw-maser-driver",
+        "hw-maser-detect",
+    },
+    "bom/test-equipment": {"hw-maser-detect", "hw-procedures-head", "hw-procedures-maser"},
+    "assembly": {
+        "hw-foundation",
+        "hw-procedures-head",
+        "hw-procedures-maser",
+        "hw-head-mech",
+        "hw-maser-magnet",
+    },
+    "cad/assemblies": {"hw-gate", "hw-head-mech", "hw-maser-module", "hw-maser-magnet", "hw-base-unit"},
+    "docs/sourcing": {
+        "hw-gate",
+        "hw-head-mech",
+        "hw-maser-module",
+        "hw-maser-magnet",
+        "hw-head-electronics",
+        "hw-base-unit",
+        "hw-base-safety",
+        "hw-maser-driver",
+        "hw-maser-detect",
+    },
     "docs/wiring": {
         "hw-foundation",
+        "hw-gate",
         "hw-head-electronics",
+        "hw-base-unit",
         "hw-base-safety",
-        "hw-maser-firmware",
+        "hw-maser-driver",
+        "hw-maser-detect",
     },
+    "verification": {"hw-software", "hw-procedures-head", "hw-procedures-maser", "hw-release"},
 }
 _OWNER_LINE = re.compile(r"^Owner package: `(hw-[a-z-]+)`$", re.MULTILINE)
 _PACKAGE = re.compile(r"`(hw-[a-z-]+)`")
@@ -144,7 +171,7 @@ def test_a_shared_folder_names_an_owner_for_every_file(repo, basis, folder):
 
 def test_the_folders_of_the_layout_are_all_there_and_owned_once():
     folders = [*OWNERS, *SHARED]
-    assert len(folders) == len(set(folders)) == 26
+    assert len(folders) == len(set(folders)) == 28
     # No folder of one package lies inside the folder of another.
     for one in folders:
         for other in folders:
@@ -158,6 +185,38 @@ def test_every_package_named_as_owner_is_a_package_of_the_plan(repo, tracked):
             for line in text.splitlines():
                 if line.startswith("Owner package"):
                     assert set(_PACKAGE.findall(line)) <= set(PACKAGES), name
+
+
+def test_no_page_names_a_package_of_the_first_plan(repo, texts):
+    """The plan was revised: a key that it no longer has must not be left in any text."""
+    retired = re.compile(r"(?<![a-z-])(" + "|".join(RETIRED_PACKAGES) + r")(?![a-z-])")
+    left = [
+        (name, match.group(0))
+        for name, text in texts.items()
+        if not name.startswith("tests/design_rules/")
+        for match in retired.finditer(text)
+    ]
+    assert left == []
+
+
+@pytest.mark.parametrize("area", ["cad", "pcb", "firmware", "software"])
+def test_every_design_folder_has_a_page_that_names_its_owner(repo, area):
+    """Also a folder that a later package adds: its page names a package of the plan."""
+    for folder in sorted(path for path in (repo / area).iterdir() if path.is_dir()):
+        name = f"{area}/{folder.name}"
+        page = folder / "README.md"
+        assert page.is_file(), f"{name} has no README.md that names its owner package"
+        text = page.read_text(encoding="utf-8")
+        owners = set(_OWNER_LINE.findall(text))
+        if not owners:
+            assert "Owner packages: by file, see the table." in text, name
+            owners = {
+                key
+                for line in text.splitlines()
+                if line.startswith("| `") or line.startswith("| every other `")
+                for key in _PACKAGE.findall(line.split("|")[2])
+            }
+        assert owners and owners <= set(PACKAGES), (name, owners)
 
 
 def test_the_interfaces_a_page_names_exist(repo):
@@ -180,7 +239,7 @@ def test_the_pages_say_when_a_board_or_a_machined_part_is_not_finished(repo, kin
         "pcb": "**A board without a layout is not finished**",
         "cad": "**A machined part without a drawing or an exchange file is not finished**",
     }[kind]
-    pages = [folder for folder in OWNERS if folder.startswith(kind + "/") and folder != "pcb/_lib"]
+    pages = [f for f in OWNERS if f.startswith(kind + "/") and not f.endswith("/_lib")]
     assert len(pages) == {"pcb": 8, "cad": 7}[kind]
     for folder in pages:
         assert wanted in (repo / folder / "README.md").read_text(encoding="utf-8"), folder

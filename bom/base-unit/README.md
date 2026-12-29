@@ -10,7 +10,8 @@ Owner packages: by file, see the table.
 
 | File | Owner package | Holds |
 |---|---|---|
-| `*.csv` | `hw-base-safety` | console, RF amplifier, gradient amplifier, supplies, trip board, gain block, tether |
+| `safety.csv`, `gain.csv` | `hw-base-safety` | trip board; gain block and reference channel |
+| every other `*.csv` | `hw-base-unit` | console, RF amplifier, gradient amplifier, supplies, tether |
 | `SUMMARY.md` | generated | written by `python -m hwcheck bom --write-summary` |
 
 A file has one owner package, and only that package changes it. The folder was laid out by `hw-foundation`, which removed the parts lists, guides and boards of the retired concept.

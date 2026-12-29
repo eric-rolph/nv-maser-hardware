@@ -7,10 +7,10 @@ A parts list here has to end in something a builder can order. The rules for tha
 | Folder or file | Owner package | Holds |
 |---|---|---|
 | [head/](head/README.md) | `hw-head-mech`, `hw-head-electronics`, by file | parts of the head |
-| [base-unit/](base-unit/README.md) | `hw-base-safety` | parts of the base unit |
-| [maser-module/](maser-module/README.md) | `hw-maser-module`, `hw-maser-magnet`, `hw-maser-firmware`, by file | parts of the maser research module |
-| [test-equipment/](test-equipment/README.md) | `hw-procedures` | instruments and consumables of the bench procedures |
-| `RULES.yaml`, `README.md` | `hw-foundation` | the rules and this page |
+| [base-unit/](base-unit/README.md) | `hw-base-unit`, `hw-base-safety`, by file | parts of the base unit |
+| [maser-module/](maser-module/README.md) | `hw-maser-module`, `hw-maser-magnet`, `hw-base-safety`, `hw-maser-driver`, `hw-maser-detect`, by file | parts of the maser research module |
+| [test-equipment/](test-equipment/README.md) | `hw-maser-detect`, `hw-procedures-head`, `hw-procedures-maser`, by file | instruments and consumables of the bench procedures |
+| `RULES.yaml`, `README.md` | `hw-foundation`, then `hw-gate` | the rules and this page |
 | `SUMMARY.md` (not there yet) | `hw-release` | the total over the units, written once at the release |
 
 ## A parts list

@@ -10,8 +10,9 @@ Owner packages: by file, see the table.
 
 | File | Owner package | Holds |
 |---|---|---|
-| `README.md` | `hw-foundation`, then `hw-procedures` | this page |
-| every other `*.md` | `hw-procedures` | the guides: head magnet, head, base unit, maser magnet, resonator and diamond, optics and enclosure |
+| `README.md` | `hw-foundation`, then `hw-procedures-head` | this page |
+| `head-magnet.md`, `head.md`, `base-unit.md` | `hw-procedures-head` | the guides of the head and of the base unit |
+| `maser-magnet.md`, `resonator-and-diamond.md`, `optics-and-enclosure.md`, `maser-commissioning.md` | `hw-procedures-maser` | the guides of the maser research module |
 | `data/head_forces.yaml` | `hw-head-mech` | forces on cubes and chains of the plate, from the twin's exports |
 | `data/magnet_forces.yaml` | `hw-maser-magnet` | forces on bars and half-stacks of the maser magnet, from the twin's exports |
 

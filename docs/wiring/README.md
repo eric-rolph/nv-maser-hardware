@@ -10,11 +10,13 @@ Owner packages: by file, see the table.
 
 | File | Owner package | Holds |
 |---|---|---|
-| `interfaces.yaml` | `hw-foundation`, then `hw-base-safety` and `hw-maser-firmware` | the interfaces IF-01 to IF-12 as checked data; each connector is chosen by the package named for it there and entered by the package that owns the file at that time |
-| `README.md` | `hw-foundation`, then `hw-base-safety` | this page |
+| `interfaces.yaml` | `hw-foundation`, then `hw-gate` and after it the owner of the shared files of each wave | the interfaces IF-01 to IF-12 as checked data; each connector is chosen by the package named for it there and entered by the package that owns the file at that time |
+| `README.md` | `hw-foundation`, then `hw-gate` | this page |
 | `head.md` | `hw-head-electronics` | wiring inside the head |
-| `base-unit.md`, `tether.md`, `supplies.md`, `interlock.md` | `hw-base-safety` | wiring of the base unit and its bought modules, the tether, the supplies, the laser interlock chain |
-| `maser-module.md`, `microwave-chain.md` | `hw-maser-firmware` | wiring of the maser module and of its bought microwave modules |
+| `base-unit.md`, `tether.md`, `supplies.md`, `console.md` | `hw-base-unit` | wiring of the base unit and its bought modules, the tether, the supplies, the console |
+| `interlock.md`, `trips.md` | `hw-base-safety` | the laser interlock chain; the trips that act without a processor |
+| `maser-controller.md` | `hw-maser-driver` | controller, driver board and the coils of the maser magnet |
+| `maser-detect.md`, `microwave-chain.md`, `micro-probe.md` | `hw-maser-detect` | detection path, the bought microwave modules, the micro-probe |
 
 A file has one owner package at a time, and only that package changes it.
 

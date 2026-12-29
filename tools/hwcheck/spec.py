@@ -50,6 +50,34 @@ UNCOMMITTED = "uncommitted"
 # A stand-in file marks itself with this top-level key set to true.
 PLACEHOLDER_KEY = "placeholder"
 COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
+# The packages of the rebuild plan (revision 2) that work in this repository.
+# A folder page names one of them as its owner, and so does a change request.
+PACKAGES = (
+    "hw-foundation",
+    "hw-gate",
+    "hw-head-mech",
+    "hw-maser-module",
+    "hw-maser-magnet",
+    "hw-head-electronics",
+    "hw-base-unit",
+    "hw-base-safety",
+    "hw-maser-driver",
+    "hw-maser-detect",
+    "hw-maser-firmware",
+    "hw-software",
+    "hw-procedures-head",
+    "hw-procedures-maser",
+    "hw-head-close",
+    "hw-maser-close",
+    "hw-release",
+)
+CHANGE_REQUESTS_DIR = "spec/change-requests"
+CHANGE_REQUEST_KINDS = ("basis", "design", "plan")
+CHANGE_REQUEST_STATUSES = ("open", "accepted", "declined", "applied")
+_CHANGE_REQUEST_NAME = re.compile(r"^CR-(hw-[a-z-]+)-(\d{2})\.yaml$")
+_CHANGE_REQUEST_KEYS = (
+    "id", "package", "date", "kind", "target", "title", "finding", "evidence", "proposal", "touches", "status",
+)
 # How many key names the report of spec::loads spells out.
 _KEYS_SHOWN = 8
 _SOURCE_KEYS = ("commit", "date", "sha256", "source")
@@ -691,6 +719,84 @@ def check_design_basis(ctx: Context) -> CaseResult:
     return CaseResult(f"design basis from {basis.source['source']}")
 
 
+def change_request_problems(name: str, text: str, basis: Mapping) -> list[str]:
+    """What keeps a file under ``spec/change-requests`` from being a change request."""
+    named = _CHANGE_REQUEST_NAME.match(name)
+    if named is None:
+        return [f"{name}: a change request is named CR-<package>-<nn>.yaml, with two digits"]
+    try:
+        doc = load_yaml_unique(text)
+    except yaml.YAMLError as exc:
+        return [f"{name}: not valid YAML: {exc}"]
+    if not isinstance(doc, dict):
+        return [f"{name}: the file must be a mapping"]
+    found = []
+    if sorted(doc) != sorted(_CHANGE_REQUEST_KEYS):
+        missing = sorted(set(_CHANGE_REQUEST_KEYS) - set(doc))
+        extra = sorted(map(str, set(doc) - set(_CHANGE_REQUEST_KEYS)))
+        found.append(f"{name}: must hold exactly the keys of the format (missing {missing}, unknown {extra})")
+        return found
+    if doc["id"] != name[: -len(".yaml")]:
+        found.append(f"{name}: 'id' must be the name of the file without its suffix")
+    if doc["package"] != named.group(1) or doc["package"] not in PACKAGES:
+        found.append(f"{name}: 'package' must be the package of the file name, one of the plan")
+    if not is_date(str(doc["date"])):
+        found.append(f"{name}: 'date' must be YYYY-MM-DD")
+    if doc["kind"] not in CHANGE_REQUEST_KINDS:
+        found.append(f"{name}: 'kind' must be one of {', '.join(CHANGE_REQUEST_KINDS)}")
+    if doc["status"] not in CHANGE_REQUEST_STATUSES:
+        found.append(f"{name}: 'status' must be one of {', '.join(CHANGE_REQUEST_STATUSES)}")
+    for key in ("target", "title", "finding", "proposal"):
+        if not isinstance(doc[key], str) or not doc[key].strip():
+            found.append(f"{name}: '{key}' must be text")
+    evidence = doc["evidence"]
+    if not isinstance(evidence, list) or not evidence or not all(
+        isinstance(item, dict)
+        and set(item) == {"where", "shows"}
+        and all(isinstance(value, str) and value.strip() for value in item.values())
+        for item in evidence
+    ):
+        found.append(f"{name}: 'evidence' must list at least one {{where, shows}}: the case, record or file, and what it shows")
+    requirements = basis.get("requirements") or {}
+    touches = doc["touches"]
+    if not isinstance(touches, list) or not all(isinstance(item, str) for item in touches):
+        found.append(f"{name}: 'touches' must list the requirements the change touches (may be empty)")
+    else:
+        unknown = sorted(item for item in touches if item not in requirements)
+        if unknown:
+            found.append(f"{name}: 'touches' names what is no requirement of the design basis: {', '.join(unknown)}")
+    return found
+
+
+def change_requests(root: Path) -> list[Path]:
+    folder = root / CHANGE_REQUESTS_DIR
+    return sorted(p for p in folder.iterdir() if p.is_file() and p.name != "README.md") if folder.is_dir() else []
+
+
+def check_change_requests(ctx: Context) -> CaseResult:
+    try:
+        basis = load(ctx.root)
+    except SpecError as exc:
+        raise CheckFailed(f"the design basis cannot be read: {exc}") from exc
+    found, by_status = [], {}
+    for path in change_requests(ctx.root):
+        try:
+            text = path.read_bytes().decode("utf-8")
+        except UnicodeDecodeError as exc:
+            found.append(f"{path.name}: not UTF-8 text (byte {exc.start})")
+            continue
+        problems = change_request_problems(path.name, text, basis)
+        found += problems
+        if not problems:
+            status = load_yaml_unique(text)["status"]
+            by_status[status] = by_status.get(status, 0) + 1
+    if found:
+        raise CheckFailed("\n".join(found), data=found)
+    count = sum(by_status.values())
+    shown = ", ".join(f"{by_status[s]} {s}" for s in CHANGE_REQUEST_STATUSES if s in by_status)
+    return CaseResult(f"{count} change requests" + (f": {shown}" if shown else ""))
+
+
 def collect(root: Path) -> list[Case]:
     from . import exports, interfaces  # local imports: both modules import this one
 
@@ -705,4 +811,6 @@ def collect(root: Path) -> list[Case]:
         cases.append(Case(AREA, interfaces.CASE_ID, interfaces.check_case))
     if exports.present(root):
         cases.append(Case(AREA, exports.CASE_ID, exports.check_case))
+    if (root / CHANGE_REQUESTS_DIR).is_dir():
+        cases.append(Case(AREA, "spec::change-requests", check_change_requests))
     return cases
