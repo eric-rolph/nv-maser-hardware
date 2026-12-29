@@ -44,10 +44,18 @@ def parse(text: str, origin: str = REGISTRY_PATH) -> dict[str, KnownDefect]:
         doc = yaml.safe_load(text) or {}
     except yaml.YAMLError as exc:
         raise RegistryError(f"{origin}: not valid YAML: {exc}") from exc
-    if not isinstance(doc, dict) or not isinstance(doc.get("defects", []), list):
-        raise RegistryError(f"{origin}: expected a mapping with a 'defects' list")
+    malformed = RegistryError(f"{origin}: expected a mapping with a 'defects' list")
+    if not isinstance(doc, dict):
+        raise malformed
+    groups = doc.get("defects", [])
+    if groups is None:
+        # 'defects:' with nothing below it is what is left when the last entry
+        # is deleted: an empty list, like 'defects: []' and like an empty file.
+        groups = []
+    if not isinstance(groups, list):
+        raise malformed
     known: dict[str, KnownDefect] = {}
-    for number, group in enumerate(doc.get("defects", []), start=1):
+    for number, group in enumerate(groups, start=1):
         where = f"{origin}: defect {number}"
         if not isinstance(group, dict):
             raise RegistryError(f"{where}: expected a mapping")
@@ -86,4 +94,8 @@ def load(root: Path) -> dict[str, KnownDefect]:
     path = root / REGISTRY_PATH
     if not path.is_file():
         return {}
-    return parse(path.read_text(encoding="utf-8"), origin=REGISTRY_PATH)
+    try:
+        text = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise RegistryError(f"{REGISTRY_PATH}: not UTF-8 text (byte {exc.start})") from exc
+    return parse(text, origin=REGISTRY_PATH)

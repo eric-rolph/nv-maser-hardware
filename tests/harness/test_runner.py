@@ -180,6 +180,8 @@ def test_the_reason_is_the_audit_title_in_the_agreed_wording(registry):
     ("text", "problem"),
     [
         ("defects: 3\n", "expected a mapping with a 'defects' list"),
+        ("defects: false\n", "expected a mapping with a 'defects' list"),
+        ("- audit: t\n", "expected a mapping with a 'defects' list"),
         (
             "defects:\n  - source: x\n    cases: [{id: a, match: b}]\n",
             "'audit' must be the finding title",
@@ -214,3 +216,21 @@ def test_a_malformed_list_is_refused(text, problem):
 
 def test_a_repository_without_a_list_has_no_known_defects(tmp_path):
     assert known.load(tmp_path) == {}
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["defects:\n", "# every defect is fixed\ndefects:\n", "defects: []\n", "", "# nothing\n"],
+)
+def test_a_list_whose_last_entry_was_deleted_is_an_empty_list(text):
+    """What is left when the last entry is deleted by hand is 'defects:' and nothing below it."""
+    assert known.parse(text) == {}
+
+
+def test_a_list_that_is_not_utf8_is_refused_as_malformed(tmp_path):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/known_defects.yaml").write_bytes(
+        "# caf\xe9\ndefects: []\n".encode("latin-1")
+    )
+    with pytest.raises(known.RegistryError, match="tests/known_defects.yaml: not UTF-8 text"):
+        known.load(tmp_path)
