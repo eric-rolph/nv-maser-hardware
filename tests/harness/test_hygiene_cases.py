@@ -92,6 +92,20 @@ def test_binary_files_are_left_alone(make_repo, context):
         case(root, name).execute(ctx)
 
 
+def test_binary_types_are_recognised_whatever_the_case_of_the_suffix(make_repo, context):
+    """CAD tools on Windows write PART.STL: the verdict may not depend on the system."""
+    root = make_repo(
+        {
+            ".gitattributes": "* text=auto eol=lf\n*.stl binary\n*.PDF binary\n",
+            "cad/PART.STL": b"solid ascii\r\nendsolid\r\n",
+            "cad/Part2.Stl": b"solid ascii\r\nendsolid\r\n",
+            "docs/drawing.pdf": b"%PDF-1.7\r\n",
+            "docs/NOTES.MD": b"text, whatever the case of its suffix\r\n",
+        }
+    )
+    assert failing(root, context, "line-endings") == ["docs/NOTES.MD: 1 CRLF line endings"]
+
+
 @pytest.mark.parametrize(
     "path", [WINDOWS_PROFILE, WINDOWS_PROFILE_SLASHES, MSYS_PROFILE, LINUX_HOME, MAC_HOME]
 )

@@ -14,7 +14,8 @@
 The files looked at are those git tracks plus new files it would add
 (untracked and not ignored). Outside a git checkout the folder is walked
 instead. A file is text unless ``.gitattributes`` marks its type as binary or
-it contains a NUL byte.
+it contains a NUL byte. The patterns of ``.gitattributes`` are matched without
+regard to case, on every system, so ``PART.STL`` is of the type ``*.stl``.
 """
 
 from __future__ import annotations
@@ -105,13 +106,27 @@ def binary_patterns(root: Path) -> list[str]:
     return patterns
 
 
+def marked_binary(name: str, patterns: list[str]) -> bool:
+    """True when a ``.gitattributes`` pattern for binary files matches ``name``.
+
+    ``name`` is the path inside the repository, with forward slashes. Case is
+    ignored on every system. (git itself ignores it on Windows and macOS only;
+    a verdict that follows the system would differ between two checkouts of
+    the same commit.)
+    """
+    path, base = name.lower(), name.rsplit("/", 1)[-1].lower()
+    return any(
+        fnmatch.fnmatchcase(path, pattern.lower()) or fnmatch.fnmatchcase(base, pattern.lower())
+        for pattern in patterns
+    )
+
+
 def text_files(root: Path) -> list[tuple[Path, bytes]]:
     """``(path, bytes)`` of every text file of the repository."""
     patterns = binary_patterns(root)
     found = []
     for path in listed_files(root):
-        name = path.relative_to(root).as_posix()
-        if any(fnmatch.fnmatch(name, p) or fnmatch.fnmatch(path.name, p) for p in patterns):
+        if marked_binary(path.relative_to(root).as_posix(), patterns):
             continue
         data = path.read_bytes()
         if b"\0" in data[:8000]:
