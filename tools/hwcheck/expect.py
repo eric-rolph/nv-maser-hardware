@@ -1,8 +1,14 @@
 """Expectation files: what a rendered model must be.
 
 Every ``<model>.scad`` has a ``<model>.expect.yaml`` beside it. The file
-states the material and what the rendered solid has to satisfy; the format is
-described in docs/VERIFICATION.md. Lengths are millimetres.
+states the material, how the part is made and to what tolerance, and what the
+rendered solid has to satisfy; the format is described in
+docs/VERIFICATION.md. Lengths are millimetres.
+
+``process`` is one of a closed list and ``tolerance_mm`` is the general
+tolerance the drawing asks of that process. Both are required, and the rules
+of the process (:mod:`hwcheck.rules`) are applied to them, to the declared
+smallest wall and feature and to every wall line.
 """
 
 from __future__ import annotations
@@ -14,14 +20,22 @@ from typing import Any
 
 import yaml
 
+from . import rules
+
 SUFFIX = ".expect.yaml"
-DEFAULT_TOLERANCE_MM = 0.01
+# How closely the rendered solid must match the declared sizes.
+DEFAULT_RENDER_TOLERANCE_MM = 0.01
 DEFAULT_RENDER_TIMEOUT_S = 300.0
 
 _TOP_KEYS = {
     "material",
     "density_g_cm3",
+    "process",
     "tolerance_mm",
+    "min_wall_mm",
+    "min_feature_mm",
+    "outputs",
+    "render_tolerance_mm",
     "render_timeout_s",
     "expect",
     "bom",
@@ -76,7 +90,16 @@ class BomLink:
 class Expectation:
     material: str
     density_g_cm3: float
+    process: str
+    # The general tolerance (+-) that the drawing asks of its process.
     tolerance_mm: float
+    # Smallest wall and feature of the part as designed (None for a bought part).
+    min_wall_mm: float | None
+    min_feature_mm: float | None
+    # The outputs that must lie beside the model (keys of rules.OUTPUTS).
+    outputs: tuple[str, ...]
+    # How closely the rendered solid must match the declared sizes.
+    render_tolerance_mm: float
     render_timeout_s: float
     watertight: bool
     bodies: int
@@ -186,9 +209,47 @@ def parse(text: str) -> Expectation:
     density = doc.get("density_g_cm3")
     if not _number(density) or density <= 0:
         problems.append("'density_g_cm3' must be a positive number")
-    tolerance = doc.get("tolerance_mm", DEFAULT_TOLERANCE_MM)
-    if not _number(tolerance) or tolerance < 0:
-        problems.append("'tolerance_mm' must be a number of millimetres")
+    process = doc.get("process")
+    if "process" not in doc:
+        problems.append(f"'process' is required: one of {rules.names()}")
+        process = None
+    elif not isinstance(process, str) or process not in rules.PROCESSES:
+        problems.append(f"'process' must be one of {rules.names()}")
+        process = None
+    tolerance = doc.get("tolerance_mm")
+    if "tolerance_mm" not in doc:
+        problems.append(
+            "'tolerance_mm' is required: the general tolerance, in millimetres, that the "
+            "drawing asks of its process"
+        )
+        tolerance = None
+    elif not _number(tolerance) or tolerance <= 0:
+        problems.append("'tolerance_mm' must be a positive number of millimetres")
+        tolerance = None
+    smallest: dict[str, float | None] = {}
+    made = process is not None and rules.PROCESSES[process].made
+    for key in ("min_wall_mm", "min_feature_mm"):
+        value = doc.get(key)
+        if key not in doc:
+            if made:
+                problems.append(
+                    f"'{key}' is required for a part made by {process}: the smallest "
+                    f"{'wall' if key == 'min_wall_mm' else 'feature'} of the part as designed"
+                )
+            value = None
+        elif not _number(value) or value <= 0:
+            problems.append(f"'{key}' must be a positive number of millimetres")
+            value = None
+        smallest[key] = None if value is None else float(value)
+    outputs = doc.get("outputs", [])
+    if not isinstance(outputs, list) or not all(
+        isinstance(name, str) and name in rules.OUTPUTS for name in outputs
+    ):
+        problems.append(f"'outputs' must be a list of {', '.join(sorted(rules.OUTPUTS))}")
+        outputs = []
+    render_tolerance = doc.get("render_tolerance_mm", DEFAULT_RENDER_TOLERANCE_MM)
+    if not _number(render_tolerance) or render_tolerance < 0:
+        problems.append("'render_tolerance_mm' must be a number of millimetres")
     timeout = doc.get("render_timeout_s", DEFAULT_RENDER_TIMEOUT_S)
     if not _number(timeout) or timeout <= 0:
         problems.append("'render_timeout_s' must be a positive number of seconds")
@@ -237,6 +298,20 @@ def parse(text: str) -> Expectation:
             fits = FitsWithin(size=size, of=of.strip())
     paths = _segments("clear_paths", expect.get("clear_paths"), "radius_mm", problems)
     walls = _segments("walls", expect.get("walls"), "min_mm", problems)
+    if process is not None:
+        raw_walls = expect.get("walls") if isinstance(expect.get("walls"), list) else []
+        index_of = {
+            entry.get("id"): index for index, entry in enumerate(raw_walls) if isinstance(entry, dict)
+        }
+        problems.extend(
+            rules.problems(
+                process,
+                None if tolerance is None else float(tolerance),
+                smallest["min_wall_mm"],
+                smallest["min_feature_mm"],
+                [(f"expect.walls[{index_of[w['id']]}] ({w['id']})", w["min_mm"]) for w in walls],
+            )
+        )
 
     bom: tuple[BomLink, ...] | str | None = None
     if "bom" in doc:
@@ -279,7 +354,12 @@ def parse(text: str) -> Expectation:
     return Expectation(
         material=material.strip(),
         density_g_cm3=float(density),
+        process=process,
         tolerance_mm=float(tolerance),
+        min_wall_mm=smallest["min_wall_mm"],
+        min_feature_mm=smallest["min_feature_mm"],
+        outputs=tuple(outputs),
+        render_tolerance_mm=float(render_tolerance),
         render_timeout_s=float(timeout),
         watertight=watertight,
         bodies=counts["bodies"],

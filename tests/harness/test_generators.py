@@ -349,6 +349,10 @@ WRITES_BELOW = """
 EXPECT_PART = """
     material: PLA
     density_g_cm3: 1.25
+    process: fdm
+    tolerance_mm: 0.5
+    min_wall_mm: 1.0
+    min_feature_mm: 1.0
     expect:
       watertight: true
       bodies: 1

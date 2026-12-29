@@ -55,6 +55,10 @@ STUB_OPENSCAD = """
 EXPECT_CUBE = """
     material: PLA
     density_g_cm3: 1.25
+    process: fdm
+    tolerance_mm: 0.5
+    min_wall_mm: 1.0
+    min_feature_mm: 1.0
     expect:
       watertight: true
       bodies: 1
@@ -118,7 +122,8 @@ def test_a_complete_expectation_file_parses(tmp_path):
         "wall:through-the-middle",
     ]
     assert declared.bom == "test part"
-    assert declared.tolerance_mm == expectations.DEFAULT_TOLERANCE_MM
+    assert (declared.process, declared.tolerance_mm) == ("fdm", 0.5)
+    assert declared.render_tolerance_mm == expectations.DEFAULT_RENDER_TOLERANCE_MM
 
 
 @pytest.mark.parametrize(
@@ -337,6 +342,10 @@ def test_without_openscad_the_cases_skip_or_fail_when_tools_are_required(make_re
 REAL_EXPECT = """
     material: PLA
     density_g_cm3: 1.25
+    process: fdm
+    tolerance_mm: 0.5
+    min_wall_mm: 1.0
+    min_feature_mm: 1.0
     expect:
       watertight: true
       bodies: 1

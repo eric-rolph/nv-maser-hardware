@@ -22,13 +22,19 @@ drawing that a changed or removed generator left behind is found this way.
 For every ``cad/**/*.scad``:
 
 ``expectations``
-    A valid ``<model>.expect.yaml`` lies beside the model.
+    A valid ``<model>.expect.yaml`` lies beside the model: it names the
+    process and the general tolerance, and its smallest wall, smallest
+    feature and wall lines are within the rules of that process.
 ``render``
     OpenSCAD renders the model to STL within the time limit, without
     warnings.
 one case per expectation
     The rendered solid has the declared number of bodies and sealed voids,
     size, volume and mass, and the declared paths and walls.
+``outputs``
+    Only for a model that declares outputs or whose process needs one to be
+    finished (a drawing or an exchange file for a machined part): the files
+    lie beside the model.
 """
 
 from __future__ import annotations
@@ -41,7 +47,7 @@ import shlex
 from pathlib import Path
 
 from . import expect as expectations
-from . import folderconfig, gen, mesh
+from . import folderconfig, gen, mesh, rules
 from .core import Case, CaseResult, CheckFailed, Context, child_env, iter_files, rel, run_process
 
 AREA = "cad"
@@ -313,8 +319,39 @@ def check_expectations(ctx: Context, model: Path) -> CaseResult:
     except expectations.ExpectationError as exc:
         raise CheckFailed("\n".join(exc.problems)) from exc
     return CaseResult(
-        f"{len(declared.declared_checks())} checks declared, material {declared.material}"
+        f"{len(declared.declared_checks())} checks declared, material {declared.material}, "
+        f"process {declared.process}, general tolerance {declared.tolerance_mm:g} mm"
     )
+
+
+def needs_outputs(declared: expectations.Expectation) -> bool:
+    """True when the model has an ``::outputs`` case: it declares outputs or its process needs one."""
+    return bool(declared.outputs or rules.PROCESSES[declared.process].finished_needs)
+
+
+def check_outputs(ctx: Context, model: Path) -> CaseResult:
+    """The outputs a part needs to be finished lie beside its model."""
+    declared = expectations.load(model)
+    needs = rules.PROCESSES[declared.process].finished_needs
+    if needs and not set(needs) & set(declared.outputs):
+        raise CheckFailed(
+            f"not finished: a part made by {declared.process} needs one of {', '.join(needs)} "
+            "beside its model; declare it under 'outputs' and commit the file"
+        )
+    present = set(os.listdir(model.parent))
+    problems, found = [], []
+    for name in declared.outputs:
+        candidates = [model.stem + suffix for suffix in rules.OUTPUTS[name]]
+        there = [candidate for candidate in candidates if candidate in present]
+        if not there:
+            problems.append(f"{name}: none of {', '.join(candidates)} lies beside the model")
+        elif (model.parent / there[0]).stat().st_size == 0:
+            problems.append(f"{name}: {there[0]} is empty")
+        else:
+            found.append(f"{name}: {there[0]}")
+    if problems:
+        raise CheckFailed("\n".join(problems))
+    return CaseResult("; ".join(found))
 
 
 def check_render(ctx: Context, model: Path) -> CaseResult:
@@ -340,7 +377,7 @@ def _cm3(values) -> str:
 def check_mesh(ctx: Context, model: Path, name: str) -> CaseResult:
     declared = expectations.load(model)
     solid, report = analysis(ctx, model)
-    tol = declared.tolerance_mm
+    tol = declared.render_tolerance_mm
 
     if name == "watertight":
         closed = report.watertight and report.winding_consistent and report.degenerate_shells == 0
@@ -489,5 +526,9 @@ def collect(root: Path) -> list[Case]:
                     f"{ident}::{name}",
                     functools.partial(check_mesh, model=model, name=name),
                 )
+            )
+        if needs_outputs(declared):
+            cases.append(
+                Case(AREA, f"{ident}::outputs", functools.partial(check_outputs, model=model))
             )
     return cases
