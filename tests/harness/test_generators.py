@@ -384,7 +384,11 @@ def test_a_committed_drawing_that_no_generator_writes_any_more_is_noticed(make_r
         for outcome in runner.run(cad.collect(root), context(root), {})
         if outcome.status == runner.FAIL
     ]
-    assert [outcome.case_id for outcome in failed] == ["cad::generated-files"]
+    # The part of this test is a made one with no drawing, which is a failure of its own.
+    assert [outcome.case_id for outcome in failed] == [
+        "cad::generated-files",
+        "cad/part/part.scad::drawing",
+    ]
     assert failed[0].data == ["cad/part/old_table.csv"]
     assert (
         "cad/part/old_table.csv: committed, but no generator writes it: delete it, or "

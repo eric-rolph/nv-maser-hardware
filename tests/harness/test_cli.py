@@ -51,7 +51,7 @@ def test_json_output_carries_outcomes_counts_and_data(repo_root, capsys):
     by_id = {o["case_id"]: o for o in payload["outcomes"]}
     assert by_id["bom::totals"]["status"] == "fail"
     assert by_id["bom::inventory"]["data"] == {"files": ["bom/optical/bom.csv"]}
-    assert set(payload["tools"]) == {"openscad", "kicad-cli", "pio"}
+    assert set(payload["tools"]) == {"openscad", "kicad-cli", "pio", "ngspice", "build123d"}
 
 
 def test_write_summary_then_the_bom_area_passes(repo_root, capsys):
