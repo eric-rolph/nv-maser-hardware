@@ -102,7 +102,22 @@ def _run_checks(args: argparse.Namespace, root: Path) -> int:
     return 0 if ok else 1
 
 
+def _print_anything(*streams: object) -> None:
+    """Let the streams print any character.
+
+    The output of a tool can hold any byte, and a Windows console or pipe in a
+    legacy code page cannot encode every character. One that it cannot encode
+    is then written as an escape, where it would otherwise stop the report
+    with a traceback.
+    """
+    for stream in streams:
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(errors="backslashreplace")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _print_anything(sys.stdout, sys.stderr)
     args = build_parser().parse_args(argv)
     root = (args.root or find_root()).resolve()
     if args.command == "spec" and getattr(args, "action", None) == "vendor":

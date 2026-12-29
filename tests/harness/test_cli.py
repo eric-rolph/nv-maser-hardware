@@ -1,5 +1,6 @@
 """The command line: sub-commands, exit codes, JSON output and maintenance."""
 
+import io
 import json
 import subprocess
 import sys
@@ -126,6 +127,22 @@ def test_require_tools_makes_a_missing_tool_a_failure(make_repo, capsys, monkeyp
     assert "SKIP   pcb/board/board.kicad_sch::erc" in capsys.readouterr().out
     assert cli.main(["pcb", "--root", str(root), "--require-tools"]) == 1
     assert "FAIL   pcb/board/board.kicad_sch::erc" in capsys.readouterr().out
+
+
+def test_the_text_report_reaches_a_stream_that_cannot_encode_all_of_it(make_repo, monkeypatch):
+    """Tool output can hold any byte; a console in a legacy code page still gets the report."""
+    crash = "import sys\nsys.stderr.buffer.write(b'bore caf\\xe9 is negative\\n')\nsys.exit(1)\n"
+    root = make_repo({"cad/part/generate_part.py": crash})
+    raw = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding="cp1252", newline="\n"))
+    assert cli.main(["cad", "--root", str(root), "-k", "::content"]) == 1
+    sys.stdout.flush()
+    out = raw.getvalue().decode("cp1252")
+    assert "FAIL   cad/part/generate_part.py::content" in out
+    # The byte that is not UTF-8 arrives as the replacement character, which
+    # cp1252 cannot encode: it is written as an escape, not as a traceback.
+    assert "bore caf\\ufffd is negative" in out
+    assert "0 pass, 0 xfail, 0 skip, 1 fail, 0 xpass, 0 error" in out
 
 
 def test_the_module_runs_as_a_program():
