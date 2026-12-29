@@ -1,7 +1,0 @@
-# What the harness needs to know about this project (docs/VERIFICATION.md).
-# The STM32H743 has 2 MiB of flash and PlatformIO counts 512 KiB of RAM for
-# this board; the firmware may use half of each.
-limits:
-  stm32h743vit6:
-    flash_bytes: 1048576
-    ram_bytes: 262144

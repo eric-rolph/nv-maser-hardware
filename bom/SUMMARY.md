@@ -10,9 +10,4 @@ one). A subsystem that has no parts list is not counted.
 
 | File | Lines | Extended total |
 |---|---:|---:|
-| `electronics/rf_coil_bom.csv` | 5 | 132.40 |
-| `electronics/shimming_controller_bom.csv` | 12 | 297.25 |
-| `electronics/signal_chain_bom.csv` | 9 | 150.00 |
-| `mechanical/maser_halbach_bom.csv` | 9 | 2729.50 |
-| `optical/bom.csv` | 7 | 2392.00 |
-| **All files** | 42 | **5701.15** |
+| **All files** | 0 | **0.00** |
