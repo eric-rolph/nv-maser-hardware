@@ -36,7 +36,11 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="hwcheck", description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(
+        prog="hwcheck",
+        description="Check the hardware design files of one area, or of all. "
+        "See docs/VERIFICATION.md.",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     for area in (*AREAS, "all"):
         what = "every area" if area == "all" else f"the {area} checks"
