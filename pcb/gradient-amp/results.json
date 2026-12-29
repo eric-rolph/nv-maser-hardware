@@ -1,0 +1,238 @@
+{
+  "what": "one channel of the GPA-FHDO design, as changed by this package, into the gradient board and the tether pair",
+  "evidence": "model: ngspice with a card written from the data sheet of the OPA549 (pcb/_lib/models/opa549.lib)",
+  "basis_id": "DB-2026-12-29",
+  "inputs": {
+    "supply_V": 28.0,
+    "shunt_ohm": 0.2,
+    "amperes_per_volt": 3.7594,
+    "full_scale_A": 9.398,
+    "limit_resistor_ohm": 487.0,
+    "current_limit_nominal_A": 9.397
+  },
+  "check_of_the_loop_method": {
+    "crossover_Hz": 22755.0,
+    "crossover_closed_form_Hz": 22754.0,
+    "phase_margin_deg": 65.53,
+    "phase_margin_closed_form_deg": 65.53
+  },
+  "cross_check_with_the_makers_macromodel": {
+    "what": "Gy at 20 C, 470 pF, a command of 8.0 A; the maker's model OPA549.LIB version 1.0 run once in the same circuit, in ngspice 47, with its enable switches replaced by resistors; the file is not kept here",
+    "time_to_99_percent_us": {
+      "makers_model": 24.6,
+      "card": 25.2
+    },
+    "peak_A": {
+      "makers_model": 8.23,
+      "card": 8.28
+    }
+  },
+  "cases": [
+    {
+      "axis": "x",
+      "copper_C": 20.0,
+      "damping_capacitor_F": 4.7e-10,
+      "load_ohm": 1.0638,
+      "load_H": 9.834e-06,
+      "plateau_A": 8.098,
+      "rise_10_90_us": 14.22,
+      "time_to_operating_current_us": 25.62,
+      "overshoot_percent": 0.54,
+      "crossover_kHz": 33.37,
+      "phase_margin_deg": 60.4,
+      "mirror_crossover_kHz": 427.0,
+      "mirror_phase_margin_deg": 81.3,
+      "dissipation_on_the_plateau_W": [
+        71.9,
+        71.9
+      ]
+    },
+    {
+      "axis": "x",
+      "copper_C": 20.0,
+      "damping_capacitor_F": 1e-09,
+      "load_ohm": 1.0638,
+      "load_H": 9.834e-06,
+      "plateau_A": 8.098,
+      "rise_10_90_us": 27.24,
+      "time_to_operating_current_us": 58.13,
+      "overshoot_percent": 0.0,
+      "crossover_kHz": 46.1,
+      "phase_margin_deg": 56.2,
+      "mirror_crossover_kHz": 426.8,
+      "mirror_phase_margin_deg": 81.4,
+      "dissipation_on_the_plateau_W": [
+        71.9,
+        71.9
+      ]
+    },
+    {
+      "axis": "x",
+      "copper_C": 60.0,
+      "damping_capacitor_F": 4.7e-10,
+      "load_ohm": 1.231,
+      "load_H": 9.834e-06,
+      "plateau_A": 8.098,
+      "rise_10_90_us": 14.85,
+      "time_to_operating_current_us": 26.86,
+      "overshoot_percent": 0.48,
+      "crossover_kHz": 32.29,
+      "phase_margin_deg": 63.1,
+      "mirror_crossover_kHz": 427.0,
+      "mirror_phase_margin_deg": 81.3,
+      "dissipation_on_the_plateau_W": [
+        66.5,
+        66.5
+      ]
+    },
+    {
+      "axis": "x",
+      "copper_C": 60.0,
+      "damping_capacitor_F": 1e-09,
+      "load_ohm": 1.231,
+      "load_H": 9.834e-06,
+      "plateau_A": 8.098,
+      "rise_10_90_us": 27.69,
+      "time_to_operating_current_us": 58.84,
+      "overshoot_percent": 0.0,
+      "crossover_kHz": 45.06,
+      "phase_margin_deg": 59.1,
+      "mirror_crossover_kHz": 426.8,
+      "mirror_phase_margin_deg": 81.4,
+      "dissipation_on_the_plateau_W": [
+        66.5,
+        66.5
+      ]
+    },
+    {
+      "axis": "y",
+      "copper_C": 20.0,
+      "damping_capacitor_F": 4.7e-10,
+      "load_ohm": 1.4674,
+      "load_H": 1.416e-05,
+      "plateau_A": 8.098,
+      "rise_10_90_us": 14.62,
+      "time_to_operating_current_us": 25.08,
+      "overshoot_percent": 3.51,
+      "crossover_kHz": 27.12,
+      "phase_margin_deg": 57.7,
+      "mirror_crossover_kHz": 428.3,
+      "mirror_phase_margin_deg": 81.3,
+      "dissipation_on_the_plateau_W": [
+        58.7,
+        58.7
+      ]
+    },
+    {
+      "axis": "y",
+      "copper_C": 20.0,
+      "damping_capacitor_F": 1e-09,
+      "load_ohm": 1.4674,
+      "load_H": 1.416e-05,
+      "plateau_A": 8.098,
+      "rise_10_90_us": 26.9,
+      "time_to_operating_current_us": 58.54,
+      "overshoot_percent": 0.0,
+      "crossover_kHz": 36.29,
+      "phase_margin_deg": 58.4,
+      "mirror_crossover_kHz": 428.2,
+      "mirror_phase_margin_deg": 81.3,
+      "dissipation_on_the_plateau_W": [
+        58.7,
+        58.7
+      ]
+    },
+    {
+      "axis": "y",
+      "copper_C": 60.0,
+      "damping_capacitor_F": 4.7e-10,
+      "load_ohm": 1.6981,
+      "load_H": 1.416e-05,
+      "plateau_A": 8.098,
+      "rise_10_90_us": 15.57,
+      "time_to_operating_current_us": 26.98,
+      "overshoot_percent": 2.76,
+      "crossover_kHz": 26.15,
+      "phase_margin_deg": 60.7,
+      "mirror_crossover_kHz": 428.3,
+      "mirror_phase_margin_deg": 81.3,
+      "dissipation_on_the_plateau_W": [
+        51.1,
+        51.1
+      ]
+    },
+    {
+      "axis": "y",
+      "copper_C": 60.0,
+      "damping_capacitor_F": 1e-09,
+      "load_ohm": 1.6981,
+      "load_H": 1.416e-05,
+      "plateau_A": 8.098,
+      "rise_10_90_us": 27.64,
+      "time_to_operating_current_us": 59.97,
+      "overshoot_percent": 0.0,
+      "crossover_kHz": 35.26,
+      "phase_margin_deg": 61.8,
+      "mirror_crossover_kHz": 428.2,
+      "mirror_phase_margin_deg": 81.3,
+      "dissipation_on_the_plateau_W": [
+        51.1,
+        51.1
+      ]
+    },
+    {
+      "axis": "y",
+      "copper_C": 20.0,
+      "damping_capacitor_F": 4.465e-10,
+      "load_ohm": 1.4674,
+      "load_H": 1.416e-05,
+      "plateau_A": 8.098,
+      "rise_10_90_us": 14.32,
+      "time_to_operating_current_us": 24.46,
+      "overshoot_percent": 4.32,
+      "crossover_kHz": 26.77,
+      "phase_margin_deg": 57.0,
+      "mirror_crossover_kHz": 428.4,
+      "mirror_phase_margin_deg": 81.3,
+      "dissipation_on_the_plateau_W": [
+        58.7,
+        58.7
+      ]
+    },
+    {
+      "axis": "y",
+      "copper_C": 20.0,
+      "damping_capacitor_F": 4.935000000000001e-10,
+      "load_ohm": 1.4674,
+      "load_H": 1.416e-05,
+      "plateau_A": 8.098,
+      "rise_10_90_us": 14.94,
+      "time_to_operating_current_us": 25.78,
+      "overshoot_percent": 2.74,
+      "crossover_kHz": 27.47,
+      "phase_margin_deg": 58.3,
+      "mirror_crossover_kHz": 428.3,
+      "mirror_phase_margin_deg": 81.3,
+      "dissipation_on_the_plateau_W": [
+        58.7,
+        58.7
+      ]
+    }
+  ],
+  "held_at_the_limit": [
+    {
+      "axis": "x",
+      "current_A": 9.4,
+      "per_device_W": 75.8,
+      "junction_above_case_K": 106.0,
+      "junction_C_with_the_case_at_ambient": 146.0
+    },
+    {
+      "axis": "y",
+      "current_A": 9.4,
+      "per_device_W": 57.9,
+      "junction_above_case_K": 81.0,
+      "junction_C_with_the_case_at_ambient": 121.0
+    }
+  ]
+}

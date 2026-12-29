@@ -1,0 +1,24 @@
+# What one gradient channel must show at the operating current: current, rise time and
+# the peak of the overshoot. The command steps at 20 us. The current of the load is the
+# current of the source V5. 'reach-operating-current' is the time from the step until
+# the load first carries the operating current, so it contains the whole edge and not
+# only its middle 80 %. The phase margin has no key in the vendored basis yet; it is
+# computed by ../loop_gain.py and held by tests/base_unit/test_gradient_amp.py.
+sim:
+  channel_tb.kicad_sch:
+    analyses:
+      - "tran 0.1u 400u"
+      - "let iload=i(v5)"
+    measures:
+      - id: plateau-current
+        meas: "tran iplateau find iload at=310u"
+        requirement: REQ-GRD-003
+        min: {value: 8, unit: A, basis: {key: grad_current_operating_max_A}}
+      - id: reach-operating-current
+        meas: "tran treach trig at=20u targ iload val=8 rise=1"
+        requirement: REQ-GRD-003
+        max: {value: 30, unit: us, basis: {key: grad_rise_time_max_s}}
+      - id: peak-current
+        meas: "tran ipeak max iload"
+        requirement: REQ-GRD-004
+        max: {value: 10, unit: A, basis: {key: grad_current_hardware_limit_A}}

@@ -1,0 +1,45 @@
+* Power operational amplifier OPA549 (Texas Instruments): behavioural card
+* source: data sheet SBOS093E, March 1999, revised October 2005, https://www.ti.com/lit/ds/symlink/opa549.pdf
+* evidence: data sheet
+* read: 2026-12-29
+* licence: card written from the data sheet; the maker's macromodel is not copied here
+* Values of the data sheet (25 C, +-30 V):
+*   open-loop gain 110 dB, gain bandwidth 0.9 MHz, slew rate 9 V/us, typical
+*   output swing, worst case: V+ less 3.2 V at 2 A and 4.8 V at 8 A;
+*     V- plus 1.7 V at 2 A and 4.6 V at 8 A. Straight lines through these points
+*   current limit = 15800 x 4.75 V / (7500 ohm + RCL), RCL from pin 8 (LIM) to Ref;
+*     Ref is tied to V- inside this card, as on the board
+*   quiescent current 26 mA typical
+* Estimate: the second pole at 2.9 MHz. The maker's macromodel (version 1.0, 2011),
+*   run in ngspice 47, has a phase of -94 to -108 degrees at its unity-gain
+*   frequency of 0.91 to 0.94 MHz; 2.9 MHz gives the worst of these.
+* Not modelled: temperature, thermal shutdown, noise, offset, input bias current.
+.subckt OPA549 INP INN VP VM OUT LIM PARAMS: f2=2.9meg
+Rin INP INN 10meg
+Cin INP INN 6p
+* input stage: gm = 2 pi GBW C, limited to SR x C
+Bgm 0 g I={0.9m*tanh(565.5u*V(INP,INN)/0.9m)}
+Cg g 0 100p
+Rg g 0 559meg
+* the gain node stays within about half a volt of what the output stage can use
+Bcp g 0 I={50m*max(V(g)-V(VP)+2.167,0)**2}
+Bcn 0 g I={50m*max(V(VM)+0.233-V(g),0)**2}
+* second pole
+Eg h 0 g 0 1
+Rp h p 1k
+Cp p 0 {1/(6.283185*1k*f2)}
+* output: the head room rises with the current, and the current limit is hard.
+* Both limits are written as x / (1 + x**16)**(1/16), which has no corner.
+Vref r VM 4.75
+Rref r LIM 7500
+Bhi hi 0 V={V(VP)-2.667}
+Blo lo 0 V={V(VM)+0.733}
+Bx x 0 V={(2*V(p)-V(hi)-V(lo))/(V(hi)-V(lo))}
+Bv v 0 V={(V(hi)+V(lo))/2+(V(hi)-V(lo))/2*V(x)/(1+V(x)**16)**0.0625}
+Bl l 0 V={15800*(V(r)-V(LIM))/7500}
+By y 0 V={(V(v)-V(OUT))/(0.375-0.108*tanh(20*(V(v)-V(OUT))))/V(l)}
+Bo o 0 V={V(l)*V(y)/(1+V(y)**16)**0.0625}
+Bp VP OUT I={(V(o)+sqrt(V(o)**2+1u))/2}
+Bn OUT VM I={(-V(o)+sqrt(V(o)**2+1u))/2}
+Iq VP VM 26m
+.ends OPA549
