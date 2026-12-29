@@ -28,6 +28,9 @@ dev = [
     "skidl>=2.0",
 ]
 
+[project.scripts]
+hwcheck = "hwcheck.cli:main"
+
 [tool.setuptools]
 package-dir = { "" = "tools" }
 packages = ["hwcheck"]

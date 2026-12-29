@@ -1,0 +1,126 @@
+"""Command line: ``python -m hwcheck <sub-command>``.
+
+Sub-commands ``cad``, ``pcb``, ``firmware``, ``bom``, ``spec`` and
+``hygiene`` run the checks of one area; ``all`` runs every area. The exit
+code is 0 when nothing failed. A check whose external program is missing is
+reported as SKIP, or as FAIL with ``--require-tools``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import bom, known, runner, spec
+from .core import AREAS, CheckFailed, Context, find_root
+
+
+def _add_common(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--root", type=Path, default=None, help="repository root (default: found from here)"
+    )
+    parser.add_argument(
+        "--require-tools",
+        action="store_true",
+        help="fail, instead of skipping, when OpenSCAD, kicad-cli or PlatformIO is missing",
+    )
+    parser.add_argument("--json", action="store_true", help="print the outcomes as JSON")
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="show the detail of passing cases too"
+    )
+    parser.add_argument(
+        "-k", dest="keyword", default=None, help="run only cases whose id contains this text"
+    )
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="hwcheck", description=__doc__.split("\n\n")[0])
+    sub = parser.add_subparsers(dest="command", required=True)
+    for area in (*AREAS, "all"):
+        what = "every area" if area == "all" else f"the {area} checks"
+        area_parser = sub.add_parser(area, help=f"run {what}")
+        _add_common(area_parser)
+        if area == "bom":
+            area_parser.add_argument(
+                "--write-summary",
+                action="store_true",
+                help=f"write {bom.SUMMARY_PATH} from the parts lists and exit",
+            )
+        if area == "spec":
+            actions = area_parser.add_subparsers(dest="action")
+            vendor = actions.add_parser("vendor", help="replace the vendored design basis")
+            vendor.add_argument(
+                "--from",
+                dest="source_file",
+                type=Path,
+                required=True,
+                help="the twin's design_basis.yaml",
+            )
+            vendor.add_argument(
+                "--commit", required=True, help=f"twin commit hash, or {spec.UNCOMMITTED!r}"
+            )
+            vendor.add_argument("--date", required=True, help="date of the copy, YYYY-MM-DD")
+            vendor.add_argument(
+                "--source", default=spec.DEFAULT_SOURCE, help="where the file lives in the twin"
+            )
+    return parser
+
+
+def _run_checks(args: argparse.Namespace, root: Path) -> int:
+    areas = AREAS if args.command == "all" else (args.command,)
+    registry = known.load(root)
+    cases = runner.collect(root, areas)
+    stale = runner.stale_entries(runner.collect(root), registry) if args.command == "all" else []
+    if args.keyword:
+        cases = [case for case in cases if args.keyword in case.id]
+    with Context(root, require_tools=args.require_tools) as ctx:
+        outcomes = runner.run(cases, ctx, registry)
+        tools = ctx.tools.describe()
+    ok = runner.succeeded(outcomes) and not stale
+    if args.json:
+        payload = {
+            "ok": ok,
+            "tools": tools,
+            "counts": runner.counts(outcomes),
+            "stale_known_defects": stale,
+            "outcomes": [outcome.as_dict() for outcome in outcomes],
+        }
+        print(json.dumps(payload, indent=2, default=str))
+    else:
+        print(runner.format_report(outcomes, verbose=args.verbose))
+        print("tools: " + ", ".join(f"{name}: {version}" for name, version in tools.items()))
+        for case_id in stale:
+            print(
+                f"STALE  {known.REGISTRY_PATH} lists {case_id}, which is no longer a case: delete the entry"
+            )
+    return 0 if ok else 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    root = (args.root or find_root()).resolve()
+    if args.command == "spec" and getattr(args, "action", None) == "vendor":
+        try:
+            record = spec.vendor(
+                args.source_file, commit=args.commit, date=args.date, root=root, source=args.source
+            )
+        except spec.SpecError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(f"vendored {spec.BASIS_PATH} (sha256 {record['sha256']})")
+        return 0
+    if args.command == "bom" and args.write_summary:
+        try:
+            path = bom.write_summary(root)
+        except CheckFailed as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(f"wrote {path.relative_to(root).as_posix()}")
+        return 0
+    return _run_checks(args, root)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
