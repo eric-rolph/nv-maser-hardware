@@ -99,9 +99,9 @@ def read_record(root: Path) -> dict:
     if not isinstance(record, dict) or sorted(record) != sorted(_RECORD_KEYS):
         raise spec.SpecError(f"{RECORD_PATH} must hold exactly the keys {', '.join(_RECORD_KEYS)}")
     commit = record["commit"]
-    if commit != spec.UNCOMMITTED and not (isinstance(commit, str) and spec._COMMIT.match(commit)):
+    if commit != spec.UNCOMMITTED and not (isinstance(commit, str) and spec.COMMIT.match(commit)):
         raise spec.SpecError(f"{RECORD_PATH}: 'commit' must be a git hash or {spec.UNCOMMITTED!r}")
-    if not spec._is_date(record["date"]):
+    if not spec.is_date(record["date"]):
         raise spec.SpecError(f"{RECORD_PATH}: 'date' must be YYYY-MM-DD")
     files = record["files"]
     if not isinstance(files, dict) or not all(
@@ -177,13 +177,13 @@ def vendor(
     removed. Nothing is written when the bundle is refused.
     """
     base = Path(root).resolve() if root is not None else find_root()
-    if commit != spec.UNCOMMITTED and not spec._COMMIT.match(commit):
+    if commit != spec.UNCOMMITTED and not spec.COMMIT.match(commit):
         raise spec.SpecError(
             f"--commit must be a git hash (7 to 40 hex digits) or {spec.UNCOMMITTED!r}"
         )
     if date is None:
         date = datetime.date.today().isoformat()
-    if not spec._is_date(date):
+    if not spec.is_date(date):
         raise spec.SpecError("--date must be YYYY-MM-DD")
     folder = Path(source_dir)
     if not folder.is_dir():

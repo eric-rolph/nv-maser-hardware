@@ -9,11 +9,19 @@
 #   * A number is written as {value, unit, basis} and nowhere else. 'basis'
 #     is {key: <key of the design basis>} (with 'index' for one entry of a
 #     list), or {requirement: REQ-..., text: <the words of that requirement
-#     which state the number>}.
+#     which state the number>}; with 'field: tolerance' the words are those
+#     of its tolerance, and with 'product: true' the value is the product of
+#     words such as '2 x 107 N'.
+#   * The unit is checked as well as the value. Against a key it must be a
+#     unit of the quantity that the name of the key ends in (_V, _A, _m ...);
+#     against words it must be the unit that follows the number there. The
+#     value of a limit (_max, _min) is written in full, never rounded.
 #   * A name that carries digits (a cable type, a part) is written as
 #     {designation, basis}.
 #   * Other text holds no digits, except in the names of interfaces,
-#     requirements, validation items, ports and the fields B0 and B1.
+#     requirements, validation items, ports and the fields B0 and B1, and
+#     none of the number words zero to twelve.
+#   * A conductor has 'id', 'kind' and 'signals'; a limit has 'id' and 'what'.
 #
 # Nothing here has been built or measured. 'connector' says what is decided:
 # the design basis names no connector type, so each one is chosen by the
@@ -75,10 +83,25 @@ interfaces:
         unit: mA
         basis: {key: safe_body_rf_current_max_A}
       - id: insulation-test
-        what: test voltage of the insulation between coil circuit and subject, root mean square, for one minute
+        what: test voltage of the insulation between coil circuit and subject, root mean square
         value: 4.7
         unit: kV
         basis: {key: safe_insulation_test_voltage_V}
+      - id: insulation-test-duration
+        what: time for which the test voltage is applied
+        value: 1
+        unit: min
+        basis: {requirement: REQ-SAF-006, text: "for 1 min"}
+      - id: insulation-means
+        what: means of patient protection that the insulation between coil circuit and subject provides
+        value: 2
+        unit: count
+        basis: {requirement: REQ-SAF-006, text: "two means of patient protection"}
+      - id: screen-ground-points
+        what: ground points of the electrostatic screen between coil and skin, which forms no closed loop
+        value: 1
+        unit: count
+        basis: {requirement: REQ-RFC-016, text: "one ground point"}
       - id: leakage-normal
         what: largest patient leakage current in normal condition, alternating
         value: 100
@@ -89,6 +112,9 @@ interfaces:
         value: 500
         unit: uA
         basis: {key: safe_patient_leakage_single_fault_max_A}
+    open:
+      - the electrostatic screen lies between the coil and the cover, and the stack of the design basis leaves it no room there, because the front of the wire lies at the back of the cover; reported to the design basis as a change request, and not resolved here
+      - the cover is thinner than the smallest wall of the processes in the rule table of the gate, so hw-head-mech decides how it is made, with a source for the value
 
   IF-02:
     title: magnet cassette and head frame
@@ -96,7 +122,7 @@ interfaces:
     packages: [hw-head-mech]
     requirements: [REQ-PLT-002, REQ-PLT-004, REQ-PLT-011, REQ-SYS-004]
     carries: [magnetic forces of the plate, weight of the cassette]
-    connector: none; the cassette is held by the frame and a cover plate, with no steel fastener
+    connector: none; the cassette is held by the frame and a cover plate, with no steel fastener; the cubes are held by bonding, not by the tray wall
     conductors: []
     limits:
       - id: cassette-outline
@@ -104,7 +130,7 @@ interfaces:
         value: [101.95, 101.95, 12.7]
         unit: mm
         basis: {key: plate_outline_m}
-      - id: cubes-along-b0
+      - id: cubes-along-field
         what: cubes along B0 in the first build
         value: 8
         unit: count
@@ -119,13 +145,31 @@ interfaces:
         value: 7.0
         unit: mm
         basis: {key: plate_face_to_skin_m}
+      - id: face-to-skin-tolerance
+        what: tolerance of that distance, either sign
+        value: 0.2
+        unit: mm
+        basis: {requirement: REQ-PLT-004, field: tolerance, text: "+-0.2"}
       - id: cube-force
-        what: largest force on one cube, which the bond and the frame must hold
+        what: largest magnetic force on any cube, from the model; this is the load, and the retention below is what holds it
         value: 106.4
         unit: N
         basis: {key: plate_cube_force_max_N}
-    open:
-      - the tolerance of the distance between magnet face and skin stands in the interface table of the design basis only, with no key in its machine-readable file
+      - id: cube-retention
+        what: force on any cube that its bond holds at least, the load with the safety factor of the requirement
+        value: 214
+        unit: N
+        basis: {requirement: REQ-PLT-011, text: "2 x 107 N on any cube", product: true}
+      - id: chain-side-force
+        what: largest sideways magnetic force on a chain of cubes along a row, from the model
+        value: 85.3
+        unit: N
+        basis: {key: plate_chain_side_force_max_N}
+      - id: chain-retention
+        what: sideways force on such a chain that its bonds hold at least, the load with the safety factor of the requirement
+        value: 172
+        unit: N
+        basis: {requirement: REQ-PLT-011, text: "2 x 86 N sideways", product: true}
 
   IF-03:
     title: coil and front-end board
@@ -133,7 +177,7 @@ interfaces:
     packages: [hw-head-electronics, hw-head-mech]
     requirements: [REQ-RFC-007, REQ-RFC-009, REQ-RCV-003, REQ-SAF-005, REQ-ELE-002]
     carries: [tank current during the pulse, echo voltage during reception]
-    connector: to be chosen by hw-head-electronics; two tank terminals with a balanced feed, non-magnetic, as short as the layout allows
+    connector: to be chosen by hw-head-electronics; a pair of tank terminals with a balanced feed, non-magnetic, as short as the layout allows
     conductors:
       - id: tank-terminals
         kind: pair of coil leads
@@ -160,9 +204,9 @@ interfaces:
     title: head and base unit (tether)
     between: [head, base-unit]
     packages: [hw-base-safety, hw-head-electronics]
-    requirements: [REQ-SYS-004, REQ-SYS-005, REQ-RFC-008, REQ-GRD-003, REQ-GRD-004, REQ-ELE-006]
+    requirements: [REQ-SYS-004, REQ-SYS-005, REQ-RFC-008, REQ-RFC-018, REQ-GRD-003, REQ-GRD-004, REQ-ELE-006]
     carries: [transmit pulse, echo after the preamplifier, interference reference, gradient current, control and sensor lines, analogue supply]
-    connector: to be chosen by hw-base-safety; one ground point in the head, a braid over all conductors, non-magnetic at the head end
+    connector: to be chosen by hw-base-safety; a braid over all conductors, non-magnetic at the head end
     conductors:
       - id: coax
         kind: coaxial line
@@ -178,6 +222,11 @@ interfaces:
             value: 100
             unit: W
             basis: {key: rf_peak_power_min_W}
+          - id: transmit-source-impedance
+            what: impedance of the matched source that the transmit line presents to the tank
+            value: 50
+            unit: ohm
+            basis: {requirement: REQ-RFC-018, text: "matched 50 ohm source"}
           - id: band
             what: lowest and highest Larmor frequency carried
             value: [2.19, 2.94]
@@ -247,6 +296,7 @@ interfaces:
     open:
       - which of the cores carries which line, and their returns, is decided by hw-base-safety
       - the supply voltage of the gradient pairs stands in the interface table of the design basis; here it is the smallest driver voltage
+      - the number of ground points in the head and the impedance of the receive line stand in the interface table of the design basis only, with no key and no requirement in its machine-readable file
 
   IF-05:
     title: base unit and computer
@@ -254,13 +304,18 @@ interfaces:
     packages: [hw-base-safety]
     requirements: [REQ-RCV-009, REQ-SAF-008]
     carries: [console commands and data over a network link]
-    connector: to be chosen by hw-base-safety; a network link isolated to two means of patient protection, which an ordinary network port is not
+    connector: to be chosen by hw-base-safety; a network link isolated to the level of the supply, which an ordinary network port is not
     conductors:
       - id: console-link
         kind: isolated network link
         console: {designation: "Red Pitaya SDRlab 122-16", basis: {key: rx_console}}
         signals: [console commands, sampled echoes]
-    limits: []
+    limits:
+      - id: means-of-protection
+        what: means of patient protection from the mains that the supply provides, and to whose level the link to any computer is isolated
+        value: 2
+        unit: count
+        basis: {requirement: REQ-SAF-008, text: "two means of patient protection"}
 
   IF-06:
     title: base unit and maser module (research only)
@@ -268,13 +323,13 @@ interfaces:
     packages: [hw-base-safety, hw-maser-firmware]
     requirements: [REQ-SYS-001, REQ-SYS-007, REQ-MSR-006, REQ-MSR-007]
     carries: [port P1 at the Larmor frequency, console clock, trigger, blanking]
-    connector: to be chosen by hw-base-safety; coaxial, with no supply shared between the two units
+    connector: to be chosen by hw-base-safety; coaxial, with no supply shared between the units
     conductors:
       - id: bench-port
         kind: coaxial line
         signals: [port P1 through a transfer relay, for the bench probe only]
         limits:
-          - id: p1-impedance
+          - id: bench-port-impedance
             what: impedance of port P1
             value: 50
             unit: ohm
@@ -354,7 +409,7 @@ interfaces:
     packages: [hw-maser-module]
     requirements: [REQ-GMD-007, REQ-THM-004, REQ-RES-008]
     carries: [heat, pump light, clamping force]
-    connector: none; an adhesive bond on each side of each plate, with one rod sliding and spring-loaded
+    connector: none; an adhesive bond on each side of each plate; a rod at an end slides and is spring-loaded
     conductors: []
     limits:
       - id: plates
@@ -388,7 +443,7 @@ interfaces:
     conductors: []
     limits:
       - id: beams
-        what: pump beams, one per end
+        what: pump beams, a beam at each end
         value: 2
         unit: count
         basis: {key: pump_head_count}
@@ -423,7 +478,7 @@ interfaces:
           unit: count
           basis: {key: shim_coil_channels_count}
         driven_by: {designation: NUCLEO-H753ZI, basis: {requirement: REQ-ELE-001}}
-        signals: [one series-wound coil mode per channel]
+        signals: [a series-wound coil mode per channel]
         limits:
           - id: shim-current
             what: largest current of a shim channel, either sign
@@ -471,7 +526,7 @@ interfaces:
         kind: coaxial line through the circulator
         signals: [port P2]
         limits:
-          - id: p2-impedance
+          - id: microwave-port-impedance
             what: impedance of port P2
             value: 50
             unit: ohm
@@ -482,7 +537,7 @@ interfaces:
             unit: GHz
             basis: {key: maser_frequency_Hz}
           - id: external-q
-            what: range of the external Q with the two coupling cables
+            what: range of the external Q with the coupling cables
             value: [850, 23000]
             unit: "1"
             basis: {key: res_external_q_range}

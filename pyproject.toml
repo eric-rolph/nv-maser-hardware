@@ -41,6 +41,15 @@ hwcheck = "hwcheck.cli:main"
 package-dir = { "" = "tools" }
 packages = ["hwcheck"]
 
+[tool.hwcheck]
+# Rule files this repository cannot do without. The case of each exists
+# whether or not the file does, so "python -m hwcheck all" fails when one is
+# lost; without this a missing file would only mean that nothing is checked.
+required_files = [
+    "docs/wiring/interfaces.yaml",
+    "bom/RULES.yaml",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"

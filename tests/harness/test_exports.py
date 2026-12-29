@@ -224,4 +224,4 @@ def test_the_command_vendors_and_then_the_spec_area_passes(root, bundle, capsys,
     assert "--commit must be a git hash" in capsys.readouterr().err
     # Without --date the record carries the day of the copy.
     assert cli.main([*arguments, "--commit", COMMIT]) == 0
-    assert spec._is_date(exports.verify(root)["date"])
+    assert spec.is_date(exports.verify(root)["date"])

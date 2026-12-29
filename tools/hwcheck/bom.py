@@ -407,7 +407,7 @@ def _lint_rules(line: BomLine, cells: dict[str, str], rules: Rules, unit: str, a
         )
     if not cells["Price Date"]:
         add(line.number, "Price Date", "the price has no date (YYYY-MM-DD, the day it was read)")
-    elif not spec._is_date(cells["Price Date"]):
+    elif not spec.is_date(cells["Price Date"]):
         add(line.number, "Price Date", f"{cells['Price Date']!r} is not a date written YYYY-MM-DD")
     one_of = f"one of {', '.join(STATUSES)}"
     status = cells["Status"]

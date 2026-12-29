@@ -22,21 +22,44 @@ from . import bom, exports, interfaces, known, runner, spec
 from .core import AREAS, Case, CheckFailed, Context, find_root
 
 
-def _add_common(parser: argparse.ArgumentParser) -> None:
+def _add_common(parser: argparse.ArgumentParser, *, after_action: bool = False) -> None:
+    """The arguments every sub-command takes.
+
+    ``after_action`` is for the parser of an action such as ``spec
+    interfaces``: the same arguments are accepted behind the action too, and
+    one that is not given there leaves alone what was given before it.
+    """
+
+    def default(value):
+        return argparse.SUPPRESS if after_action else value
+
     parser.add_argument(
-        "--root", type=Path, default=None, help="repository root (default: found from here)"
+        "--root",
+        type=Path,
+        default=default(None),
+        help="repository root (default: found from here)",
     )
     parser.add_argument(
         "--require-tools",
         action="store_true",
+        default=default(False),
         help="fail, instead of skipping, when OpenSCAD, kicad-cli or PlatformIO is missing",
     )
-    parser.add_argument("--json", action="store_true", help="print the outcomes as JSON")
     parser.add_argument(
-        "-v", "--verbose", action="store_true", help="show the detail of passing cases too"
+        "--json", action="store_true", default=default(False), help="print the outcomes as JSON"
     )
     parser.add_argument(
-        "-k", dest="keyword", default=None, help="run only cases whose id contains this text"
+        "-v",
+        "--verbose",
+        action="store_true",
+        default=default(False),
+        help="show the detail of passing cases too",
+    )
+    parser.add_argument(
+        "-k",
+        dest="keyword",
+        default=default(None),
+        help="run only cases whose id contains this text",
     )
 
 
@@ -97,9 +120,11 @@ def build_parser() -> argparse.ArgumentParser:
                 default=exports.DEFAULT_SOURCE,
                 help="where the folder lives in the twin",
             )
-            actions.add_parser(
+            listing = actions.add_parser(
                 "interfaces", help=f"check {interfaces.PATH} against the design basis and list it"
             )
+            for action in (vendor, bundle, listing):
+                _add_common(action, after_action=True)
     return parser
 
 
@@ -148,7 +173,7 @@ def _run_interfaces(args: argparse.Namespace, root: Path) -> int:
         print(json.dumps(payload, indent=2, default=str))
     else:
         print(runner.format_report(outcomes, verbose=True))
-        for line in interfaces.listing(interfaces.check(root)):
+        for line in interfaces.listing(outcomes[0].data):
             print(line)
     return 0 if ok else 1
 

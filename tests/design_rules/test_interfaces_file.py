@@ -17,11 +17,121 @@ def by_id(entries):
     return {entry["id"]: entry for entry in entries}
 
 
+# What every interface holds: its conductors, then its limits (those of its
+# conductors included). A limit that is deleted, or a block that a merge
+# replaced, shows here; who adds an entry adds its name.
+CONTENT = {
+    "IF-01": (
+        ["ground-contact"],
+        [
+            "body-rf-current",
+            "contact-impedance",
+            "cover",
+            "face-temperature",
+            "face-temperature-never",
+            "face-trip",
+            "insulation-means",
+            "insulation-test",
+            "insulation-test-duration",
+            "leakage-normal",
+            "leakage-single-fault",
+            "screen-ground-points",
+            "static-field",
+        ],
+    ),
+    "IF-02": (
+        [],
+        [
+            "cassette-outline",
+            "chain-retention",
+            "chain-side-force",
+            "cube-force",
+            "cube-retention",
+            "cubes-along-field",
+            "face-to-skin",
+            "face-to-skin-tolerance",
+            "shorter-cassettes",
+        ],
+    ),
+    "IF-03": (["tank-terminals"], ["coil-current", "front-end-loss", "tank-rating"]),
+    "IF-04": (
+        ["analogue-supply", "coax", "cores", "gradient-pairs"],
+        [
+            "band",
+            "driver-voltage",
+            "ferrite-keep-out",
+            "hardware-limit",
+            "length",
+            "mass-per-length",
+            "operating-current",
+            "transmit-peak-power",
+            "transmit-source-impedance",
+        ],
+    ),
+    "IF-05": (["console-link"], ["means-of-protection"]),
+    "IF-06": (
+        ["bench-port", "clock-and-timing"],
+        ["bench-port-impedance", "keep-out", "relay-isolation", "relay-loss", "tether-reach"],
+    ),
+    "IF-07": (
+        [],
+        [
+            "air-to-shim-cubes",
+            "beam",
+            "clear-bore",
+            "free-cylinder",
+            "heat-stem",
+            "resonator-envelope",
+        ],
+    ),
+    "IF-08": ([], ["bond-area", "bond-thickness", "plates", "rod-end-angle"]),
+    "IF-09": ([], ["beam-diameter", "beams", "hole-diameter", "polarisation-angle"]),
+    "IF-10": (
+        ["interlock-report", "lock-channel", "shim-channels"],
+        ["lock-coil-resistance", "lock-current", "shim-current", "switches-per-cover"],
+    ),
+    "IF-11": (
+        ["microwave-port"],
+        ["circulator-band", "external-q", "frequency", "microwave-port-impedance"],
+    ),
+    "IF-12": ([], []),
+}
+# Numbers and designations per interface: the limits above, and the counts,
+# gauges, voltages and names that the conductors carry.
+COUNTS = {
+    "IF-01": (13, 0),
+    "IF-02": (9, 0),
+    "IF-03": (3, 0),
+    "IF-04": (15, 1),
+    "IF-05": (1, 1),
+    "IF-06": (5, 0),
+    "IF-07": (6, 0),
+    "IF-08": (4, 0),
+    "IF-09": (4, 0),
+    "IF-10": (6, 1),
+    "IF-11": (4, 0),
+    "IF-12": (0, 0),
+}
+
+
 def test_twelve_of_twelve_interfaces_are_present_and_no_number_differs(repo):
     report = interfaces.check(repo)
     assert report.problems == []
     assert (report.present, report.expected, report.differ) == (12, 12, 0)
-    assert report.numbers >= 50 and report.designations >= 3
+    counts = {ident: (numbers, names) for ident, (_, numbers, names) in report.interfaces.items()}
+    assert counts == COUNTS
+    assert (report.numbers, report.designations) == (70, 3)
+
+
+def test_every_interface_holds_its_conductors_and_limits(document):
+    """Nothing is checked in a limit that is no longer there: the content is pinned."""
+    found = {}
+    for ident, entry in document.items():
+        limits = [item["id"] for item in entry["limits"]]
+        for conductor in entry["conductors"]:
+            limits += [item["id"] for item in conductor.get("limits", [])]
+        found[ident] = (sorted(c["id"] for c in entry["conductors"]), sorted(limits))
+    assert found == CONTENT
 
 
 def test_the_tether_is_the_one_of_the_basis(document, basis):
@@ -104,10 +214,57 @@ def test_changing_any_number_of_the_file_is_found(repo, scratch_copy, document):
     assert missed == []
 
 
-def test_the_file_states_no_number_that_only_the_interface_table_holds(document):
-    """What has no key in the machine-readable basis is listed as open, without its value."""
-    assert any("tolerance" in line for line in document["IF-02"]["open"])
+def test_changing_the_unit_of_any_number_is_found(repo, document, basis):
+    """Each number is held to its unit: 600 V is not 600 A, and 0.6 A is not 0.6 mA.
+
+    Every number is tried in every other unit that the check knows. One change
+    is not a change: a count that is tied to words may be written as 'count'
+    or as '1', because the words give no unit to tell the two apart.
+    """
+    assert interfaces.check(repo).differ == 0
+    tried, missed = 0, []
+    for where, node in quantities(document):
+        for unit in spec.UNITS:
+            pure = {unit, node["unit"]} == {"1", "count"} and "requirement" in node["basis"]
+            if unit == node["unit"] or pure:
+                continue
+            tried += 1
+            if spec.quantity_problem(basis, {**node, "unit": unit}) is None:
+                missed.append(f"{where}: {node['value']} {node['unit']} -> {unit}")
+    assert missed == []
+    assert tried > 40 * interfaces.check(repo).numbers
+
+
+def test_what_only_the_interface_table_holds_is_open_and_the_rest_is_tied(document, basis):
+    """A number with no key and no requirement in the machine-readable basis is not repeated."""
     assert any("coupling cable" in line for line in document["IF-07"]["open"])
+    assert any(
+        "ground points" in line and "receive line" in line for line in document["IF-04"]["open"]
+    )
+    # The tolerance of the face distance is in the basis, as the tolerance of its requirement.
+    tolerance = by_id(document["IF-02"]["limits"])["face-to-skin-tolerance"]
+    assert tolerance["basis"] == {
+        "requirement": "REQ-PLT-004",
+        "field": "tolerance",
+        "text": basis["requirements"]["REQ-PLT-004"]["tolerance"],
+    }
+    assert (tolerance["value"], tolerance["unit"]) == (
+        0.2,
+        basis["requirements"]["REQ-PLT-004"]["unit"],
+    )
+    # Numbers that the basis states in words are tied to those words.
+    source = by_id(by_id(document["IF-04"]["conductors"])["coax"]["limits"])
+    assert source["transmit-source-impedance"]["basis"]["requirement"] == "REQ-RFC-018"
+    assert by_id(document["IF-05"]["limits"])["means-of-protection"]["value"] == 2
+    skin = by_id(document["IF-01"]["limits"])
+    assert (
+        skin["insulation-test-duration"]["value"],
+        skin["insulation-test-duration"]["unit"],
+    ) == (
+        1,
+        "min",
+    )
+    assert skin["insulation-means"]["value"] == 2 and skin["screen-ground-points"]["value"] == 1
 
 
 def limit(document, interface, ident):
@@ -165,8 +322,41 @@ def test_the_interface_numbers_fit_the_geometry_of_the_basis(document, basis):
     # IF-01: the stack behind the skin is in order: cover, wire, shield, gradient board, magnet.
     wire_front = basis["coil_wire_centre_to_skin_m"] - basis["coil_wire_diameter_m"] / 2
     shield = basis["coil_wire_centre_to_skin_m"] + basis["rf_shield_behind_coil_m"]
-    assert limit(document, "IF-01", "cover") / mm <= wire_front + 1e-9
+    clearance = wire_front - limit(document, "IF-01", "cover") / mm
+    assert clearance >= -1e-9, (
+        f"the cover reaches {-clearance * mm:.3f} mm into the coil wire: the stack of the "
+        "design basis no longer fits"
+    )
+    # As issued, the basis leaves exactly no room between wire and cover, where
+    # it places the electrostatic screen (REQ-RFC-016): reported as a basis
+    # change request. This holds the stack in order; it does not say that the
+    # screen fits. A re-issued basis that gives the screen a thickness is to be
+    # checked here for a clearance of at least that thickness.
     assert shield < basis["grad_board_behind_skin_m"] < basis["plate_face_to_skin_m"]
     assert limit(document, "IF-02", "face-to-skin") == pytest.approx(
         basis["plate_face_to_skin_m"] * mm, abs=0.05
     )
+
+
+def test_the_retention_of_the_cubes_carries_the_factor_of_the_requirement(document, basis):
+    """REQ-PLT-011: a bond holds twice the largest force, on a cube and on a chain."""
+    limits = by_id(document["IF-02"]["limits"])
+    factor = 2
+    assert spec.numbers_in(limits["cube-retention"]["basis"]["text"])[0] == factor
+    assert spec.numbers_in(limits["chain-retention"]["basis"]["text"])[0] == factor
+    for load, retention, key in (
+        ("cube-force", "cube-retention", "plate_cube_force_max_N"),
+        ("chain-side-force", "chain-retention", "plate_chain_side_force_max_N"),
+    ):
+        assert limits[load]["basis"] == {"key": key}
+        assert limits[load]["value"] == basis[key]
+        assert limits[retention]["basis"]["requirement"] == "REQ-PLT-011"
+        assert limits[retention]["basis"]["product"] is True
+        assert limits[retention]["unit"] == limits[load]["unit"] == "N"
+        # what must be held is not below the factor times the load of the model
+        assert limits[retention]["value"] >= factor * basis[key]
+        assert limits[retention]["value"] <= factor * basis[key] * 1.02
+        # the load is not worded as what must be held
+        assert "must hold" not in limits[load]["what"]
+    assert "by bonding, not by the tray wall" in document["IF-02"]["connector"]
+    assert "by bonding, not by the tray wall" in basis["requirements"]["REQ-PLT-011"]["value"]

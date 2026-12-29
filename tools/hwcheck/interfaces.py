@@ -8,11 +8,21 @@ basis. Three rules keep it there:
 
 * A number is written as ``{value, unit, basis}`` and nowhere else. ``basis``
   names the key of the design basis, or the requirement and the words of it
-  that state the number (:func:`hwcheck.spec.quantity_problem`).
+  that state the number (:func:`hwcheck.spec.quantity_problem`). The value
+  and the unit are both held to it: 600 A is not the 600 V of a key in volts.
 * A name that carries digits (a cable type, a part) is written as
-  ``{designation, basis}`` and must stand in the text it names.
+  ``{designation, basis}`` and must stand, as a whole name, in the text it
+  names.
 * Any other text holds no digits, except in the names of interfaces,
-  requirements, validation items, ports and the fields B0 and B1.
+  requirements, validation items, ports and the fields B0 and B1, and none of
+  the number words zero to twelve.
+
+The file is also held to its form: the twelve interfaces, each with its
+required entries; a conductor with ``id``, ``kind`` and ``signals``; a limit
+with ``id`` and ``what``; no identifier twice within an interface, and no key
+twice within a mapping. What the check cannot see is said in
+docs/VERIFICATION.md: a number spelt in other words (a pair, a single, both),
+and a number of the design basis that the file leaves out.
 
 ``python -m hwcheck spec interfaces`` runs the check and lists the interfaces.
 """
@@ -41,6 +51,9 @@ _LISTS = ("conductors", "limits")
 _OPTIONAL = ("open", "note")
 _QUANTITY_KEYS = {"id", "what", "value", "unit", "basis", "note"}
 _DESIGNATION_KEYS = {"designation", "basis"}
+_CONDUCTOR_TEXT = ("id", "kind", "signals")
+# Identifiers of conductors and limits: words, so that no digit stands in them.
+_ID = re.compile(r"^[a-z][a-z-]*$")
 # Names that carry digits and are no numbers.
 _NAMES = re.compile(
     r"\bIF-\d{2}\b|\bREQ-[A-Z]{3}-\d{3}\b|\bT-[VM]\d{1,2}\b|\bS\d{2}\b"
@@ -107,6 +120,12 @@ class _Walk:
                 f"{text!r} holds a number that is not tied to the design basis: write it as "
                 "{value, unit, basis}, or a name as {designation, basis}",
             )
+        elif word := spec.NUMBER_WORD.search(text):
+            self.problem(
+                where,
+                f"{text!r} holds the number word {word.group(0)!r}, which is not tied to the "
+                "design basis: write the number as {value, unit, basis}, or say it without one",
+            )
 
     def quantity(self, node: Mapping, where: str) -> None:
         self.numbers += 1
@@ -146,6 +165,65 @@ def _strings(value: Any, at_least: int) -> bool:
     )
 
 
+def _identifier(item: Mapping, where: str, seen: set[str], report: Report) -> None:
+    ident = item.get("id")
+    if not isinstance(ident, str) or not _ID.match(ident):
+        report.problems.append(f"{where}: 'id' must be lower-case letters and hyphens")
+    elif ident in seen:
+        report.problems.append(f"{where}: the id {ident!r} is used twice in this interface")
+    else:
+        seen.add(ident)
+
+
+def _limits(raw: Any, where: str, seen: set[str], report: Report) -> None:
+    """The form of a list of limits: each one a number with ``id`` and ``what``."""
+    if not isinstance(raw, list):
+        return  # reported by the caller
+    for index, item in enumerate(raw):
+        at = f"{where}[{index}]"
+        if not isinstance(item, Mapping) or "value" not in item:
+            report.problems.append(
+                f"{at}: a limit is a number, written as {{id, what, value, unit, basis}}"
+            )
+            continue
+        _identifier(item, at, seen, report)
+        if not (isinstance(item.get("what"), str) and item["what"].strip()):
+            report.problems.append(f"{at}: 'what' must say what the number limits")
+
+
+def _conductors(raw: Any, where: str, limit_ids: set[str], report: Report) -> None:
+    """The form of the conductors: ``id``, ``kind``, ``signals``, then numbers and names."""
+    if not isinstance(raw, list):
+        return  # reported by the caller
+    seen: set[str] = set()
+    for index, item in enumerate(raw):
+        at = f"{where}[{index}]"
+        if not isinstance(item, Mapping):
+            report.problems.append(
+                f"{at}: a conductor is a mapping with 'id', 'kind' and 'signals'"
+            )
+            continue
+        _identifier(item, at, seen, report)
+        if not (isinstance(item.get("kind"), str) and item["kind"].strip()):
+            report.problems.append(f"{at}: 'kind' must say what kind of conductor it is")
+        if not _strings(item.get("signals"), 1):
+            report.problems.append(f"{at}: 'signals' must list what the conductor carries")
+        for key, child in item.items():
+            if key in _CONDUCTOR_TEXT:
+                continue
+            if key == "limits":
+                if not isinstance(child, list):
+                    report.problems.append(f"{at}: 'limits' must be a list")
+                _limits(child, f"{at}.limits", limit_ids, report)
+            elif isinstance(child, (str, list)) or (
+                isinstance(child, Mapping) and not {"value", "designation"} & set(child)
+            ):
+                report.problems.append(
+                    f"{at}.{key}: must be a number {{value, unit, basis}} or a name "
+                    "{designation, basis}"
+                )
+
+
 def _interface(ident: str, entry: Any, basis: Mapping, report: Report) -> None:
     if not isinstance(entry, Mapping):
         report.problems.append(f"{ident}: must be a mapping")
@@ -158,7 +236,9 @@ def _interface(ident: str, entry: Any, basis: Mapping, report: Report) -> None:
             report.problems.append(f"{ident}: '{key}' is missing")
     if "title" in entry and not (isinstance(entry["title"], str) and entry["title"].strip()):
         report.problems.append(f"{ident}: 'title' must say what the interface joins")
-    if "between" in entry and not (_strings(entry["between"], 2) and len(entry["between"]) == 2):
+    if "between" in entry and not (
+        _strings(entry["between"], 2) and len(set(entry["between"])) == len(entry["between"]) == 2
+    ):
         report.problems.append(f"{ident}: 'between' must name the two sides")
     if "packages" in entry and not _strings(entry["packages"], 1):
         report.problems.append(f"{ident}: 'packages' must name at least one package")
@@ -178,6 +258,9 @@ def _interface(ident: str, entry: Any, basis: Mapping, report: Report) -> None:
                 report.problems.append(
                     f"{ident}: the design basis has no requirement {requirement}"
                 )
+    limit_ids: set[str] = set()
+    _conductors(entry.get("conductors"), f"{ident}.conductors", limit_ids, report)
+    _limits(entry.get("limits"), f"{ident}.limits", limit_ids, report)
     walk = _Walk(basis, report)
     for key, child in entry.items():
         if key not in ("requirements", "packages"):
@@ -196,7 +279,7 @@ def check(root: Path) -> Report:
         report.problems.append(f"{PATH} is missing")
         return report
     try:
-        doc = yaml.safe_load(path.read_bytes().decode("utf-8"))
+        doc = spec.load_yaml_unique(path.read_bytes().decode("utf-8"))
     except UnicodeDecodeError as exc:
         report.problems.append(f"{PATH} is not UTF-8 text (byte {exc.start})")
         return report
@@ -234,29 +317,29 @@ def check(root: Path) -> Report:
     return report
 
 
-def listing(report: Report) -> list[str]:
-    """One line per interface, for the command line."""
+def listing(data: Any) -> list[str]:
+    """One line per interface, for the command line, from the data of the case."""
+    found = data.get("interfaces", {}) if isinstance(data, Mapping) else {}
     return [
-        f"{ident}  {title}: {_count(numbers, 'number')}, {_count(names, 'designation')}"
-        for ident, (title, numbers, names) in report.interfaces.items()
+        f"{ident}  {entry['title']}: {_count(entry['numbers'], 'number')}, "
+        f"{_count(entry['designations'], 'designation')}"
+        for ident, entry in found.items()
     ]
 
 
 def check_case(ctx: Context) -> CaseResult:
     report = check(ctx.root)
+    data: dict[str, Any] = {
+        "interfaces": {
+            ident: {"title": title, "numbers": numbers, "designations": names}
+            for ident, (title, numbers, names) in report.interfaces.items()
+        }
+    }
     if report.problems:
         shown = [f"    {line}" for line in report.problems[:40]]
         if len(report.problems) > 40:
             shown.append(f"    ... and {len(report.problems) - 40} more")
         raise CheckFailed(
-            "\n".join([report.headline(), *shown]), data={"problems": report.problems}
+            "\n".join([report.headline(), *shown]), data={**data, "problems": report.problems}
         )
-    return CaseResult(
-        report.headline(),
-        data={
-            "interfaces": {
-                ident: {"title": title, "numbers": numbers, "designations": names}
-                for ident, (title, numbers, names) in report.interfaces.items()
-            }
-        },
-    )
+    return CaseResult(report.headline(), data=data)

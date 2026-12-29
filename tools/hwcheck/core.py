@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
@@ -180,6 +181,29 @@ def find_root(start: str | os.PathLike | None = None) -> Path:
         if (folder / "tools" / "hwcheck" / "__init__.py").is_file():
             return folder
     return Path(__file__).resolve().parents[2]
+
+
+def required_files(root: Path) -> tuple[str, ...]:
+    """The rule files that the repository declares it cannot do without.
+
+    ``pyproject.toml`` names them under ``[tool.hwcheck]`` as
+    ``required_files``. The case of such a file exists whether or not the file
+    does, and fails without it; a repository that declares none (a scratch
+    repository of the self-tests) gets a case only for the files it has.
+    """
+    path = root / "pyproject.toml"
+    if not path.is_file():
+        return ()
+    try:
+        doc = tomllib.loads(path.read_bytes().decode("utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+        raise CheckFailed(f"pyproject.toml cannot be read: {exc}") from exc
+    tool = doc.get("tool")
+    section = tool.get("hwcheck") if isinstance(tool, dict) else None
+    names = section.get("required_files", []) if isinstance(section, dict) else []
+    if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
+        raise CheckFailed("pyproject.toml: [tool.hwcheck] required_files must be a list of paths")
+    return tuple(names)
 
 
 def rel(root: Path, path: Path) -> str:
