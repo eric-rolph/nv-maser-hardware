@@ -58,7 +58,10 @@ class WrittenFile:
 
     @property
     def platform_encoding(self) -> bool:
-        """Opened as text without ``encoding=``: the locale decides the bytes."""
+        """Opened as text without ``encoding=``: the locale decides the bytes.
+
+        So does ``encoding="locale"``, which asks for the same thing by name.
+        """
         return self.text_mode is True and self.encoding in (None, "locale")
 
     def posix_bytes(self) -> bytes:
@@ -116,7 +119,17 @@ def run_generator(ctx: Context, script: Path) -> GeneratorRun:
 def _run_generator(ctx: Context, script: Path) -> GeneratorRun:
     slug = ctx.rel(script).replace("/", "__")
     record = ctx.scratch("gen", slug + ".rec") / "opens.json"
-    env = child_env({"HWCHECK_GENRUN_RECORD": str(record), "HWCHECK_ROOT": str(ctx.root)})
+    env = child_env(
+        {
+            "HWCHECK_GENRUN_RECORD": str(record),
+            # spec.load() in the generator reads the repository under test.
+            "HWCHECK_ROOT": str(ctx.root),
+            # One mode for every caller and platform: what the generator reads
+            # and writes as text is UTF-8, whether or not it says so. genrun
+            # notes where it does not, and ::byte-identical reports that.
+            "PYTHONUTF8": "1",
+        }
+    )
     if accepts_out_dir(script):
         mode = "--out-dir"
         outdir = ctx.scratch("gen", slug)

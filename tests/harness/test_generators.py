@@ -6,7 +6,7 @@ Linux, although a careless generator writes different bytes on the two.
 
 import pytest
 
-from hwcheck import cad, gen, runner
+from hwcheck import cad, gen, runner, spec
 from hwcheck.core import CheckFailed
 
 GOOD = '''
@@ -112,6 +112,57 @@ def test_a_missing_encoding_fails(make_repo, context):
         case(root, "byte-identical").execute(context(root))
 
 
+PATHLIB_NO_ENCODING = """
+    from pathlib import Path
+
+    here = Path(__file__).resolve().parent
+    (here / "part.scad").write_text("cube([1, 2, 3]);\\n// 50 \\u00b5m, 2 \\u03a9\\n", newline="\\n")
+"""
+PATHLIB_SCAD = "cube([1, 2, 3]);\n// 50 \u00b5m, 2 \u03a9\n"
+
+EXPLICIT_LOCALE = """
+    from pathlib import Path
+
+    here = Path(__file__).resolve().parent
+    with open(here / "part.scad", "w", encoding="locale", newline="\\n") as handle:
+        handle.write("cube([1, 2, 3]);\\n// second line\\n")
+"""
+
+
+@pytest.mark.parametrize("caller_mode", [None, "0", "1"])
+def test_a_missing_encoding_fails_through_pathlib_whatever_the_callers_utf8_mode(
+    make_repo, context, monkeypatch, caller_mode
+):
+    """pathlib settles a missing encoding itself, and differently in UTF-8 mode."""
+    if caller_mode is None:
+        monkeypatch.delenv("PYTHONUTF8", raising=False)
+    else:
+        monkeypatch.setenv("PYTHONUTF8", caller_mode)
+    root = make_repo(
+        {"cad/part/generate_part.py": PATHLIB_NO_ENCODING, "cad/part/part.scad": PATHLIB_SCAD}
+    )
+    ctx = context(root)
+    # The text is the committed text on every system: the generator runs in
+    # UTF-8 mode, so characters outside the machine's code page are no obstacle.
+    assert "1 file(s) reproduced (copy run)" in case(root, "content").execute(ctx).detail
+    # That its bytes would follow the locale of whoever runs it by hand is the
+    # finding of the other case, under any setting of the caller.
+    with pytest.raises(CheckFailed, match=r"part\.scad: opened in text mode without encoding="):
+        case(root, "byte-identical").execute(ctx)
+
+
+def test_an_encoding_left_to_the_locale_on_purpose_fails_too(make_repo, context):
+    root = make_repo(
+        {"cad/part/generate_part.py": EXPLICIT_LOCALE, "cad/part/part.scad": GOOD_SCAD}
+    )
+    with pytest.raises(CheckFailed, match=r"part\.scad: opened in text mode without encoding="):
+        case(root, "byte-identical").execute(context(root))
+    written = gen.WrittenFile("f.scad", b"", text_mode=True, newline="\n", encoding="locale")
+    assert written.platform_encoding
+    named = gen.WrittenFile("f.scad", b"", text_mode=True, newline="\n", encoding="utf-8")
+    assert not named.platform_encoding
+
+
 def test_a_stale_committed_file_fails_both_cases_with_a_diff(make_repo, context):
     root = make_repo(
         {
@@ -185,6 +236,44 @@ def test_every_committed_file_a_generator_writes_is_compared(make_repo, context)
         case(stale, "content").execute(ctx)
     assert "limits.json: content differs from the committed file" in str(failure.value)
     assert "table.bin: content differs from the committed file" in str(failure.value)
+
+
+READS_THE_BASIS = """
+    import argparse
+    from pathlib import Path
+
+    from hwcheck import spec
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("{option}", type=Path, default=Path(__file__).resolve().parent)
+    out = parser.parse_args().{attribute}
+    edge = spec.load().value("part.edge_mm")
+    (out / "part.scad").write_text(f"cube({{edge}});\\n", encoding="utf-8", newline="\\n")
+"""
+
+
+@pytest.mark.parametrize(
+    ("option", "attribute", "mode"),
+    [("--out-dir", "out_dir", "--out-dir run"), ("--folder", "folder", "copy run")],
+)
+def test_a_generator_reads_the_design_basis_of_the_repository_under_test(
+    make_repo, context, tmp_path, monkeypatch, option, attribute, mode
+):
+    """Under the harness spec.load() finds the checked repository, not hwcheck's own."""
+    monkeypatch.delenv("HWCHECK_ROOT", raising=False)
+    basis = tmp_path / "design_basis.yaml"
+    basis.write_text("part:\n  edge_mm: 7.25\n", encoding="utf-8", newline="\n")
+    root = make_repo(
+        {
+            "cad/part/generate_part.py": READS_THE_BASIS.format(option=option, attribute=attribute),
+            "cad/part/part.scad": "cube(7.25);\n",
+        }
+    )
+    spec.vendor(basis, commit="uncommitted", date="2026-12-29", root=root)
+    ctx = context(root)
+    assert f"1 file(s) reproduced ({mode})" in case(root, "content").execute(ctx).detail
+    case(root, "byte-identical").execute(ctx)
+    assert case(root, "spec-source").execute(ctx).detail == "imports hwcheck.spec"
 
 
 def test_a_generator_that_writes_nothing_fails(make_repo, context):

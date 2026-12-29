@@ -8,9 +8,15 @@ addition is a note, for every file opened for writing, of the mode, the
 file named by the ``HWCHECK_GENRUN_RECORD`` environment variable.
 
 Why: a file opened in text mode without ``newline=`` gets CRLF line endings
-on Windows and LF elsewhere. Run on one platform alone, the output cannot
-show that. With the note, the harness can tell on any platform that the bytes
+on Windows and LF elsewhere, and one opened without ``encoding=`` gets the
+code page of the machine. Run on one platform alone, the output cannot show
+that. With the note, the harness can tell on any platform that the bytes
 depend on the platform.
+
+The harness starts this runner in Python's UTF-8 mode (``PYTHONUTF8=1``), so
+that the text a script writes, and what it reads, is the same on every
+machine and under every setting of the caller. The note still says where the
+script named no encoding.
 """
 
 from __future__ import annotations
@@ -60,8 +66,20 @@ def main(argv: list[str] | None = None) -> None:
                 )
         return handle
 
+    real_text_encoding = io.text_encoding
+
+    def text_encoding(encoding, stacklevel=2):
+        # pathlib settles a missing encoding with io.text_encoding() before it
+        # opens the file: "locale", or "utf-8" in UTF-8 mode. Hand None on, so
+        # that the note says that the script named none. open() then chooses
+        # exactly what pathlib would have chosen.
+        if encoding is None:
+            return None
+        return real_text_encoding(encoding, stacklevel + 1)
+
     builtins.open = recording_open
     io.open = recording_open
+    io.text_encoding = text_encoding
     sys.argv = [script, *args[1:]]
     # ``python script.py`` puts the script's folder first on the import path.
     sys.path[0:0] = [os.path.dirname(script)]
@@ -78,6 +96,7 @@ def main(argv: list[str] | None = None) -> None:
     finally:
         builtins.open = real_open
         io.open = real_open
+        io.text_encoding = real_text_encoding
         if record_path:
             with real_open(record_path, "w", encoding="utf-8", newline="\n") as handle:
                 json.dump(records, handle)

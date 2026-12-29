@@ -90,6 +90,8 @@ The tests in `tests/harness/` check the harness itself, on small made-up reposit
 | `<model>::clear_path:<id>` | A straight line (or a bundle of nine lines around it, with `radius_mm`) from one point to another meets no material. Use it for an insertion path, a bore or a beam | Clearance for a shape other than a round bundle, or along a curved path |
 | `<model>::wall:<id>` | A straight probe line passes through at least the declared thickness of material | Wall thickness anywhere else |
 
+The gate runs every generator, here and under pcb, in Python's UTF-8 mode (`PYTHONUTF8=1`), whatever the shell that started it has set. What a generator reads and writes as text is then the same on every system, so `::content` gives the same verdict everywhere. A generator that names no `encoding` still fails `::byte-identical`: run by hand on a Windows machine it would write that machine's code page.
+
 The mesh checks look at the rendered solid alone. They cannot see whether a part fits its neighbours, carries its loads, or can be made by a given process.
 
 ### pcb
