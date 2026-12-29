@@ -121,3 +121,9 @@ defects:
         match: "UnknownPackageError: Could not find the package with 'sparkfun/SparkFun MLX90393 Magnetometer"
       - id: "firmware/shimming-controller::size:stm32h743vit6"
         match: "UnknownPackageError: Could not find the package with 'sparkfun/SparkFun MLX90393 Magnetometer"
+
+  - audit: "The twin's canonical config is the superseded placeholder device; the real design lives in script-only dataclasses and nothing exports it to the hardware repo"
+    source: cross-repo
+    cases:
+      - id: "spec::design-basis"
+        match: "is a placeholder without design numbers"

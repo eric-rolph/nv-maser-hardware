@@ -1,0 +1,16 @@
+# PLACEHOLDER - this is not the design basis.
+#
+# The verification harness was built before the twin had written
+# docs/design-basis/design_basis.yaml. This file stands in for it so that
+# the vendoring mechanism (hash record, loader, check) has a file to work
+# on. It holds no design number on purpose: a generator that asks it for
+# one gets a KeyError, and the case spec::design-basis fails while it is
+# here.
+#
+# Replace it as a whole, never by editing:
+#
+#   python -m hwcheck spec vendor \
+#       --from <twin>/docs/design-basis/design_basis.yaml \
+#       --commit <twin commit, or "uncommitted"> --date <YYYY-MM-DD>
+placeholder: true
+status: "No design numbers yet. Vendor the twin's design_basis.yaml to replace this file."
