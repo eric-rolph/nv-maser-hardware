@@ -1,0 +1,94 @@
+"""Helpers for the self-tests of hwcheck: throw-away repositories and tools."""
+
+from __future__ import annotations
+
+import sys
+import textwrap
+from pathlib import Path
+
+import pytest
+
+from hwcheck.core import Context, ToolMissing
+from hwcheck.pytest_plugin import require_tools
+from hwcheck.tools import ToolLocator
+
+
+def write(path: Path, content: str | bytes) -> Path:
+    """Write a file with LF line endings, creating its folder."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(content, bytes):
+        path.write_bytes(content)
+    else:
+        path.write_text(textwrap.dedent(content).lstrip("\n"), encoding="utf-8", newline="\n")
+    return path
+
+
+@pytest.fixture
+def make_repo(tmp_path):
+    """``make_repo({"cad/x/a.scad": "..."})`` -> the root of a scratch repository."""
+
+    def make(files: dict[str, str | bytes] | None = None) -> Path:
+        root = tmp_path / "repo"
+        root.mkdir(exist_ok=True)
+        for name, content in (files or {}).items():
+            write(root / name, content)
+        return root
+
+    return make
+
+
+@pytest.fixture
+def context():
+    """``context(root, openscad=[...])`` -> a Context, closed after the test.
+
+    Each tool is absent unless a command is given for it, so that a self-test
+    never depends on what is installed on the machine.
+    """
+    opened: list[Context] = []
+
+    def make(root: Path, *, require_tools: bool = False, **commands) -> Context:
+        overrides: dict[str, list[str] | None] = {"openscad": None, "kicad-cli": None, "pio": None}
+        for key, command in commands.items():
+            overrides[key.replace("_", "-")] = command
+        ctx = Context(root, require_tools=require_tools, tools=ToolLocator(overrides), jobs=2)
+        opened.append(ctx)
+        return ctx
+
+    yield make
+    for ctx in opened:
+        ctx.close()
+
+
+@pytest.fixture
+def stub_tool(tmp_path):
+    """``stub_tool("name", "python source")`` -> a command that runs that source.
+
+    Stands in for OpenSCAD, kicad-cli or PlatformIO, so the handling of their
+    output, exit codes and time limits is tested without the real programs.
+    """
+
+    def make(name: str, source: str) -> list[str]:
+        script = write(tmp_path / "stubs" / f"{name}.py", source)
+        return [sys.executable, str(script)]
+
+    return make
+
+
+@pytest.fixture
+def real_tool(request):
+    """``real_tool("openscad")`` -> the installed program's command.
+
+    The test is skipped when the program is missing, or fails under
+    ``--require-tools``, exactly as the gate treats a missing program.
+    """
+    locator = ToolLocator()
+
+    def get(key: str) -> list[str]:
+        try:
+            return locator.command(key)
+        except ToolMissing as exc:
+            if require_tools(request.config):
+                pytest.fail(f"a required tool is missing: {exc}", pytrace=False)
+            pytest.skip(str(exc))
+
+    return get

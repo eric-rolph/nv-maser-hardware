@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nv-maser-hardware-tools"
+version = "0.1.0"
+description = "Verification tooling (hwcheck) for the NV maser hardware design files"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    # mesh arithmetic (volumes, shells, ray tests) on rendered STL files
+    "numpy>=1.26",
+    # expectation files, the vendored design basis and the known-defect list
+    "PyYAML>=6.0.1",
+    # STL loading, vertex welding and face adjacency
+    "trimesh>=4.0",
+]
+
+[project.optional-dependencies]
+# Needed to run pcb/**/generate_schematic.py (SKiDL schematic-as-code).
+pcb = ["skidl>=2.0"]
+# Everything the pytest gate needs. OpenSCAD, KiCad and PlatformIO are
+# external programs and are not installed from here: see docs/VERIFICATION.md.
+dev = [
+    "pytest>=8.0",
+    "skidl>=2.0",
+]
+
+[tool.setuptools]
+package-dir = { "" = "tools" }
+packages = ["hwcheck"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["tools", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
