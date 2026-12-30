@@ -1,6 +1,6 @@
 {
  "what": "budgets of the base unit and the tether; nothing has been built, weighed or measured",
- "basis_id": "DB-2026-12-29",
+ "basis_id": "DB-2026-12-29-R1",
  "power": {
   "per_supply": {
    "console": {
@@ -223,7 +223,7 @@
   },
   "total_kg_per_m": 0.373,
   "limit_reissue_kg_per_m": 0.38,
-  "limit_vendored_basis_kg_per_m": 0.3
+  "limit_vendored_basis_kg_per_m": 0.38
  },
  "masses": {
   "items_kg": {

@@ -310,7 +310,7 @@ def test_ngspice_finds_the_tank_at_the_same_frequency(repo_context, tmp_path):
     deck = tmp_path / "tank.cir"
     measures = [{"meas": "ac fmin min_at vm(g) from=15Meg to=24Meg", "name": "fmin"}]
     deck.write_text(sim.deck(netlist, ["ac lin 9001 15Meg 24Meg"], measures), encoding="utf-8")
-    found = sim.measured(sim.simulate(repo_context, deck), "fmin")
+    found = sim.measured(sim.simulate(repo_context, deck), sim.result_name(0))
     assert found == pytest.approx(committed("probe_precision")["tank"]["tuned_Hz"], rel=2e-3)
     assert found == pytest.approx(probe_precision.F0, rel=0.01)
 

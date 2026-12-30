@@ -74,7 +74,7 @@ interfaces:
         basis: {key: safe_face_trip_K}
       - id: static-field
         what: largest static field on the skin plane
-        value: 229
+        value: 229.1
         unit: mT
         basis: {key: plate_field_on_skin_plane_max_T}
       - id: body-rf-current
@@ -152,24 +152,24 @@ interfaces:
         basis: {requirement: REQ-PLT-004, field: tolerance, text: "+-0.2"}
       - id: cube-force
         what: largest magnetic force on any cube, from the model; this is the load, and the retention below is what holds it
-        value: 106.4
+        value: 109.2
         unit: N
         basis: {key: plate_cube_force_max_N}
       - id: cube-retention
         what: force on any cube that its bond holds at least, the load with the safety factor of the requirement
-        value: 214
+        value: 218.4
         unit: N
-        basis: {requirement: REQ-PLT-011, text: "2 x 107 N on any cube", product: true}
+        basis: {key: plate_cube_retention_min_N}
       - id: chain-side-force
         what: largest sideways magnetic force on a chain of cubes along a row, from the model
-        value: 85.3
+        value: 87.22
         unit: N
         basis: {key: plate_chain_side_force_max_N}
       - id: chain-retention
         what: sideways force on such a chain that its bonds hold at least, the load with the safety factor of the requirement
-        value: 172
+        value: 174.44
         unit: N
-        basis: {requirement: REQ-PLT-011, text: "2 x 86 N sideways", product: true}
+        basis: {key: plate_chain_retention_min_N}
 
   IF-03:
     title: coil and front-end board
@@ -223,10 +223,10 @@ interfaces:
             unit: W
             basis: {key: rf_peak_power_min_W}
           - id: transmit-source-impedance
-            what: impedance of the matched source that the transmit line presents to the tank
-            value: 50
+            what: smallest and largest resistance of the source that the transmit path presents to the tank during the pulse
+            value: [45, 100]
             unit: ohm
-            basis: {requirement: REQ-RFC-018, text: "matched 50 ohm source"}
+            basis: {key: rf_source_resistance_range_ohm}
           - id: band
             what: lowest and highest Larmor frequency carried
             value: [2.19, 2.94]
@@ -285,7 +285,7 @@ interfaces:
         basis: {key: sys_tether_length_m}
       - id: mass-per-length
         what: largest mass of the tether per metre
-        value: 0.30
+        value: 0.38
         unit: kg/m
         basis: {key: sys_tether_mass_per_length_max_kg_per_m}
       - id: ferrite-keep-out
@@ -371,14 +371,19 @@ interfaces:
     limits:
       - id: free-cylinder
         what: smallest free diameter in the magnet for the resonator
-        value: 21.4
+        value: 23.4
         unit: mm
         basis: {key: res_free_cylinder_in_magnet_min_m}
       - id: air-to-shim-cubes
-        what: air between the resonator module and the shim cubes
+        what: air between the centred resonator module and the shim cubes
         value: 1.7
         unit: mm
-        basis: {requirement: REQ-RES-013, text: "1.7 mm of air to the shim cubes"}
+        basis: {key: res_air_to_shim_cubes_nominal_m}
+      - id: air-to-shim-cubes-at-tilt
+        what: air that the can and the stems keep to the shim cubes when tilted over the insert range, from the model
+        value: 0.992
+        unit: mm
+        basis: {key: res_insert_air_at_tilt_model_m}
       - id: resonator-envelope
         what: diameter and length of the resonator module without its stems
         value: [20, 20]
@@ -396,7 +401,7 @@ interfaces:
         basis: {key: pump_beam_diameter_m}
       - id: heat-stem
         what: outside diameter of the heat stem at each end
-        value: 20
+        value: 16.4
         unit: mm
         basis: {key: therm_stem_m, index: 0}
     open:
@@ -537,7 +542,7 @@ interfaces:
             basis: {key: maser_frequency_Hz}
           - id: external-q
             what: range of the external Q with the coupling cables
-            value: [850, 23000]
+            value: [650, 36000]
             unit: "1"
             basis: {key: res_external_q_range}
           - id: circulator-band

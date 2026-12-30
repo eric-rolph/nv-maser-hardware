@@ -77,6 +77,7 @@ CONTENT = {
         [],
         [
             "air-to-shim-cubes",
+            "air-to-shim-cubes-at-tilt",
             "beam",
             "clear-bore",
             "free-cylinder",
@@ -105,7 +106,7 @@ COUNTS = {
     "IF-04": (15, 1),
     "IF-05": (1, 1),
     "IF-06": (5, 0),
-    "IF-07": (6, 0),
+    "IF-07": (7, 0),
     "IF-08": (4, 0),
     "IF-09": (4, 0),
     "IF-10": (6, 1),
@@ -120,7 +121,7 @@ def test_twelve_of_twelve_interfaces_are_present_and_no_number_differs(repo):
     assert (report.present, report.expected, report.differ) == (12, 12, 0)
     counts = {ident: (numbers, names) for ident, (_, numbers, names) in report.interfaces.items()}
     assert counts == COUNTS
-    assert (report.numbers, report.designations) == (70, 3)
+    assert (report.numbers, report.designations) == (71, 3)
 
 
 def test_every_interface_holds_its_conductors_and_limits(document):
@@ -254,7 +255,8 @@ def test_what_only_the_interface_table_holds_is_open_and_the_rest_is_tied(docume
     )
     # Numbers that the basis states in words are tied to those words.
     source = by_id(by_id(document["IF-04"]["conductors"])["coax"]["limits"])
-    assert source["transmit-source-impedance"]["basis"]["requirement"] == "REQ-RFC-018"
+    assert source["transmit-source-impedance"]["basis"] == {"key": "rf_source_resistance_range_ohm"}
+    assert source["transmit-source-impedance"]["value"] == basis["rf_source_resistance_range_ohm"]
     assert by_id(document["IF-05"]["limits"])["means-of-protection"]["value"] == 2
     skin = by_id(document["IF-01"]["limits"])
     assert (
@@ -299,13 +301,13 @@ def test_the_interface_numbers_fit_the_geometry_of_the_basis(document, basis):
         - basis["res_module_envelope_m"][0] / 2
     )
     assert limit(document, "IF-07", "air-to-shim-cubes") == pytest.approx(air * mm, abs=0.05)
-    # ... and the module, its free cylinder and the bore nest in that order.
-    assert (
-        basis["res_module_envelope_m"][0]
-        < basis["res_free_cylinder_in_magnet_min_m"]
-        < 2 * basis["shim_tray_radius_m"] - basis["shim_cube_edge_m"]
-        < basis["mag_clear_bore_m"]
-    )
+    # ... and the module, its free cylinder and the bore nest in that order. The
+    # free cylinder that the basis asks for is the whole space between the
+    # cubes: equal is allowed, and nothing is left for a tolerance.
+    between_the_cubes = 2 * basis["shim_tray_radius_m"] - basis["shim_cube_edge_m"]
+    assert basis["res_module_envelope_m"][0] < basis["res_free_cylinder_in_magnet_min_m"]
+    assert basis["res_free_cylinder_in_magnet_min_m"] <= between_the_cubes + 1e-9
+    assert between_the_cubes < basis["mag_clear_bore_m"]
     # IF-09: the beam passes the hole of the end plate.
     assert limit(document, "IF-09", "beam-diameter") < limit(document, "IF-09", "hole-diameter")
     # IF-10: the lock channel can drive the coil over its range, within its power.
@@ -341,17 +343,21 @@ def test_the_interface_numbers_fit_the_geometry_of_the_basis(document, basis):
 def test_the_retention_of_the_cubes_carries_the_factor_of_the_requirement(document, basis):
     """REQ-PLT-011: a bond holds twice the largest force, on a cube and on a chain."""
     limits = by_id(document["IF-02"]["limits"])
-    factor = 2
-    assert spec.numbers_in(limits["cube-retention"]["basis"]["text"])[0] == factor
-    assert spec.numbers_in(limits["chain-retention"]["basis"]["text"])[0] == factor
-    for load, retention, key in (
-        ("cube-force", "cube-retention", "plate_cube_force_max_N"),
-        ("chain-side-force", "chain-retention", "plate_chain_side_force_max_N"),
+    factor = basis["plate_retention_safety_factor"]
+    assert factor == 2
+    for load, retention, key, held in (
+        ("cube-force", "cube-retention", "plate_cube_force_max_N", "plate_cube_retention_min_N"),
+        (
+            "chain-side-force",
+            "chain-retention",
+            "plate_chain_side_force_max_N",
+            "plate_chain_retention_min_N",
+        ),
     ):
         assert limits[load]["basis"] == {"key": key}
         assert limits[load]["value"] == basis[key]
-        assert limits[retention]["basis"]["requirement"] == "REQ-PLT-011"
-        assert limits[retention]["basis"]["product"] is True
+        assert limits[retention]["basis"] == {"key": held}
+        assert held in basis["requirements"]["REQ-PLT-011"]["keys"]
         assert limits[retention]["unit"] == limits[load]["unit"] == "N"
         # what must be held is not below the factor times the load of the model
         assert limits[retention]["value"] >= factor * basis[key]
