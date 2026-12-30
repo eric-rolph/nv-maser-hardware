@@ -32,16 +32,17 @@ PINS = {"CN11": _CN11, "CN12": _CN12}
 if any(len(names) != 2 * ROWS for names in PINS.values()):
     raise ValueError("a morpho connector has 70 pins")
 
+# The read-backs of the shim channels are assigned from left to right, so that their tracks do not cross.
 # signal of the board: (processor pin, connector, pin of the connector, function, direction seen from the processor)
 SIGNALS: dict[str, tuple[str, str, int, str, str]] = {
-    "ADC_1": ("PF6", "CN11", 9, "ADC3_INP8", "in"),
-    "ADC_2": ("PF7", "CN11", 11, "ADC3_INP3", "in"),
-    "ADC_3": ("PF8", "CN11", 54, "ADC3_INP7", "in"),
-    "ADC_4": ("PF9", "CN11", 56, "ADC3_INP2", "in"),
-    "ADC_5": ("PC0", "CN11", 38, "ADC3_INP10", "in"),
-    "ADC_6": ("PC2", "CN11", 35, "ADC3_INP0", "in"),
-    "ADC_7": ("PC3", "CN11", 37, "ADC3_INP1", "in"),
-    "ADC_8": ("PA0", "CN11", 28, "ADC1_INP16", "in"),
+    "ADC_1": ("PF9", "CN11", 56, "ADC3_INP2", "in"),
+    "ADC_2": ("PF8", "CN11", 54, "ADC3_INP7", "in"),
+    "ADC_3": ("PC0", "CN11", 38, "ADC3_INP10", "in"),
+    "ADC_4": ("PC3", "CN11", 37, "ADC3_INP1", "in"),
+    "ADC_5": ("PC2", "CN11", 35, "ADC3_INP0", "in"),
+    "ADC_6": ("PA0", "CN11", 28, "ADC1_INP16", "in"),
+    "ADC_7": ("PF7", "CN11", 11, "ADC3_INP3", "in"),
+    "ADC_8": ("PF6", "CN11", 9, "ADC3_INP8", "in"),
     "ADC_9": ("PF10", "CN12", 42, "ADC3_INP6", "in"),
     "ADC_VREF": ("PF5", "CN12", 36, "ADC3_INP4", "in"),
     "ADC_DISC": ("PA3", "CN12", 37, "ADC1_INP15", "in"),
@@ -55,6 +56,7 @@ SIGNALS: dict[str, tuple[str, str, int, str, str]] = {
     "TRIP_MCU": ("PG3", "CN11", 44, "GPIO", "in"),
     "FAULT_N": ("PD7", "CN11", 45, "GPIO", "in"),
     "ILK_MCU": ("PG1", "CN11", 58, "GPIO", "in"),
+    "GATE_MCU": ("PG0", "CN11", 59, "GPIO", "out"),
 }
 for _name, (_pin, _connector, _number, *_rest) in SIGNALS.items():
     if PINS[_connector][_number - 1] != _pin:

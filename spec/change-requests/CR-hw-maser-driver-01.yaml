@@ -1,0 +1,23 @@
+id: CR-hw-maser-driver-01
+package: hw-maser-driver
+date: 2026-12-29
+kind: basis
+target: shim_coil_power_max_W
+title: Eight series-wound shim modes take 1.31 W at their limit, not 0.41 W
+finding: >-
+  REQ-SHM-002 asks for eight series-wound modes of 0.25 A and states 0.41 W with every loop
+  at its limit. That figure is the sum over 18 separate loops that each stay within 0.25 A.
+  Wound as eight modes in series, with a peak of 20 turns of 0.2 mm wire per loop, the
+  windings have 2.2 to 3.6 ohm each, and all eight at 0.25 A take 1.31 W.
+evidence:
+  - where: "pcb/maser-driver/coil_loads.json, shim"
+    shows: "resistance of the eight modes 2.64, 2.48, 3.59, 2.67, 2.17, 2.80, 2.23, 2.40 ohm; sum times 0.0625 A2 = 1.31 W"
+  - where: "twin branch of vp-magnet, commit fb309b6, studies/validation/S15_magnet_xa/results.json, requirement row REQ-SHM-002"
+    shows: "1.3126 W against the limit 0.41 W, passed false"
+proposal: >-
+  Set shim_coil_power_max_W to 1.4 (1.31 W at 20 degC with 5 % for the winding), keep the
+  typical value to be read from S15, and say in REQ-SHM-002 that it is the sum over the
+  eight series modes. The driver board supplies it. The heat goes into the coil former
+  inside the bore and has to be looked at there (hw-maser-magnet, S16).
+touches: [REQ-SHM-002]
+status: open

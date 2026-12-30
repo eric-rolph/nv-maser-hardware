@@ -469,7 +469,7 @@ interfaces:
     packages: [hw-maser-driver, hw-maser-magnet, hw-maser-firmware]
     requirements: [REQ-ELE-001, REQ-ELE-006, REQ-SHM-002, REQ-LCK-001, REQ-LAS-002]
     carries: [shim currents, lock current, report of the interlock chain]
-    connector: to be chosen by hw-maser-driver; non-magnetic within the stray field of the magnet
+    connector: screw terminals on the driver board, a pair for each channel (docs/wiring/maser-controller.md); at the coil former non-magnetic, within the stray field of the magnet
     conductors:
       - id: shim-channels
         kind: current channel with sense-resistor read-back

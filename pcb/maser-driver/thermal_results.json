@@ -1,0 +1,80 @@
+{
+  "study": "temperatures of the driver board at full output",
+  "evidence": "model with estimated heat transfer coefficients",
+  "command": "python pcb/maser-driver/thermal.py",
+  "inputs": {
+    "air_C": 40.0,
+    "faces_W_per_m2K": {
+      "still air": 10.0,
+      "moving air": 25.0
+    },
+    "copper_m": 7e-05,
+    "cell_m": 0.0005,
+    "junction_to_case_K_per_W": 6.25
+  },
+  "validation": {
+    "rod_against_closed_form_relative": -0.00158
+  },
+  "results": [
+    {
+      "case": "all channels at their limits, all positive",
+      "air": "still air",
+      "heat_W": 10.56,
+      "heat_balance_error": -3.331e-10,
+      "board_max_C": 107.2,
+      "board_mean_rise_K": 21.28,
+      "junction_max_C": 116.3,
+      "junction_lock_C": 116.3
+    },
+    {
+      "case": "all channels at their limits, all positive",
+      "air": "moving air",
+      "heat_W": 10.56,
+      "heat_balance_error": -1.912e-08,
+      "board_max_C": 81.44,
+      "board_mean_rise_K": 8.51,
+      "junction_max_C": 90.62,
+      "junction_lock_C": 90.62
+    },
+    {
+      "case": "all channels at their limits, signs alternating",
+      "air": "still air",
+      "heat_W": 10.56,
+      "heat_balance_error": -4.673e-10,
+      "board_max_C": 97.52,
+      "board_mean_rise_K": 21.28,
+      "junction_max_C": 106.7,
+      "junction_lock_C": 106.7
+    },
+    {
+      "case": "all channels at their limits, signs alternating",
+      "air": "moving air",
+      "heat_W": 10.56,
+      "heat_balance_error": 3.171e-08,
+      "board_max_C": 74.67,
+      "board_mean_rise_K": 8.51,
+      "junction_max_C": 83.89,
+      "junction_lock_C": 83.89
+    },
+    {
+      "case": "shims at 0.4 of their limit, lock at half",
+      "air": "still air",
+      "heat_W": 5.012,
+      "heat_balance_error": -6.52e-10,
+      "board_max_C": 75.17,
+      "board_mean_rise_K": 10.1,
+      "junction_max_C": 82.1,
+      "junction_lock_C": 82.1
+    },
+    {
+      "case": "shims at 0.4 of their limit, lock at half",
+      "air": "moving air",
+      "heat_W": 5.012,
+      "heat_balance_error": 2.743e-08,
+      "board_max_C": 62.88,
+      "board_mean_rise_K": 4.04,
+      "junction_max_C": 69.83,
+      "junction_lock_C": 69.83
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Every part that the board places is bought by the parts list of the unit.
+bom:
+  file: bom/maser-module/driver.csv
+erc:
+  fail_on: [error, exclusion]
+drc:
+  fail_on: [error, exclusion]

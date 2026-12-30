@@ -69,8 +69,8 @@ def wqfn16() -> fp.Footprint:
 
 def vssop10() -> fp.Footprint:
     return fp.gullwing(
-        "VSSOP-10_P0p5", 10, pitch=0.5, row=2.1, pad_width=1.5, pad_height=0.35, body=(3.0, 3.0),
-        source=f"{_KICAD}: Package_SO.pretty, MSOP-10_3x3mm_P0.5mm",
+        "VSSOP-10_P0p5", 10, pitch=0.5, row=2.1, pad_width=1.5, pad_height=0.28, body=(3.0, 3.0),
+        source=f"{_KICAD}: Package_SO.pretty, MSOP-10_3x3mm_P0.5mm (pads 0.28 mm wide, for a gap of 0.22 mm)",
     )  # fmt: skip
 
 
@@ -189,15 +189,15 @@ def morpho(connector: str) -> symbols.Symbol:
 
 # value in ohm -> part number of the 0.1 % thin-film chips in 0603 (25 ppm/K)
 PRECISION = {
-    2320.0: "ERA-3AEB2321V",
-    2740.0: "ERA-3AEB2741V",
-    10e3: "ERA-3AEB103V",
-    20e3: "ERA-3AEB203V",
-    64.9e3: "ERA-3AEB6492V",
-    75e3: "ERA-3AEB753V",
+    2320.0: "RT0603BRD072K32L",
+    2740.0: "RT0603BRD072K74L",
+    10e3: "RT0603BRD0710KL",
+    20e3: "RT0603BRD0720KL",
+    64.9e3: "RT0603BRD0764K9L",
+    75e3: "RT0603BRD0775KL",
 }
 SENSE = {1.0: "CRM2512-FX-1R00ELF", 0.5: "CRM2512-FX-R500ELF"}
-EMITTER = {1.5: "RC1206FR-071R5L", 0.68: "RL1206FR-070R68L"}
+EMITTER = {1.5: "RC2010FK-071R5L", 0.68: "RL2010FK-070R68L"}
 
 
 def _e96(value: float) -> str:
@@ -211,12 +211,12 @@ def _e96(value: float) -> str:
 
 
 CAPACITOR = {  # value -> (size, part number), all 50 V or 25 V, X7R or C0G
-    "150p": ("0603", "CL10C151JB8NNNC"),
+    "330p": ("0603", "CL10C331JB8NNNC"),
     "1n": ("0603", "CL10B102KB8NNNC"),
     "2.2n": ("0603", "CL10B222KB8NNNC"),
     "3.3n": ("0603", "CL10B332KB8NNNC"),
     "10n": ("0603", "CL10B103KB8NNNC"),
-    "100n": ("0603", "CL10B104KB8NNNC"),
+    "100n": ("0603", "CC0603KRX7R9BB104"),
     "220n": ("0603", "CL10B224KA8NNNC"),
     "1u": ("0603", "CL10B105KA8NNNC"),
     "10u": ("1206", "CL31B106KAHNNNE"),
@@ -236,7 +236,7 @@ class Builder:
         elif kind == "sense":
             mpn, size = SENSE[value], "2512"
         elif kind == "emitter":
-            mpn, size = EMITTER[value], "1206"
+            mpn, size = EMITTER[value], "2010"
         elif kind == "link":
             mpn, size = "RC1206JR-070RL", "1206"
         else:
@@ -430,7 +430,7 @@ def interfaces(b: Builder) -> None:
     """Converters, discriminator input, modulation output, interlock report, supply and connectors."""
     # converters: the versions M wake at mid-scale with their references on
     outputs = {"2": 1, "3": 2, "4": 3, "5": 4, "8": 5, "9": 6, "10": 7, "11": 8}
-    b.ic("U1", DAC8, "DAC80508M", wqfn16(), "DAC80508MRTER", {
+    b.ic("U1", DAC8, "DAC80508M", wqfn16(), "DAC80508MRTET", {
         "16": "V3V3", "13": "SPI_SCK", "14": "SPI_MOSI", "15": "SPI_MISO", "12": "CS_SHIM",
         "7": "VP5", "1": "VREF", "6": "GND", "17": "GND", **{pin: f"DAC_{n}" for pin, n in outputs.items()},
     })  # fmt: skip
@@ -447,14 +447,15 @@ def interfaces(b: Builder) -> None:
     b.r("R20", 10e3, "V3V3", "CS_LOCK")
     b.r("R21", 10e3, "VREF", "ADC_VREF")
     b.cap("C18", "10n", "ADC_VREF", "GND")
-    # discriminator: +-5 V at 100 kohm becomes 1.24 V -+ 1.2 V at the processor
+    # discriminator: 0 to 10 V at 100 kohm (detector module, docs/wiring/maser-detect.md)
+    # becomes 2.70 V down to 0.30 V at the processor; low-pass at 20 kHz
     opamp(b, "U4", {
         "2": "DI", "3": "DB", "1": "DO", "4": "VN5", "8": "VP5", "5": "MI", "6": "MO", "7": "MO",
     })  # fmt: skip
     b.r("R22", 100e3, "DISC", "DI")
     b.r("R23", 24e3, "DI", "DO")
-    b.cap("C19", "150p", "DI", "DO")
-    b.r("R24", 15e3, "VREF", "DB")
+    b.cap("C19", "330p", "DI", "DO")
+    b.r("R24", 1.5e3, "VREF", "DB")
     b.r("R25", 10e3, "DB", "GND")
     b.r("R26", 1e3, "DO", "ADC_DISC")
     b.cap("C20", "1n", "ADC_DISC", "GND")
@@ -467,6 +468,8 @@ def interfaces(b: Builder) -> None:
     b.r("R28", 47.0, "MO", "MOD")
     b.cap("C22", "100n", "VP5", "GND")
     b.cap("C23", "100n", "VN5", "GND")
+    # gate: switches the microwave drive of the lock off during the echoes of a maser experiment
+    b.r("R33", 47.0, "GATE_MCU", "GATE")
     # report of the laser interlock chain: a contact or an open collector to ground
     b.r("R29", 4.7e3, "V3V3", "ILK")
     b.r("R30", 1e3, "ILK", "ILK_MCU")
@@ -492,6 +495,7 @@ def interfaces(b: Builder) -> None:
     b.ic("J3", header(3), "SUPPLY", terminal(3), "1935174", {"1": "VP5_IN", "2": "GND", "3": "VN5_IN"})
     b.ic("J4", symbols.coax(), "DISC IN", fp.coax_vertical(), "132134", {"1": "DISC", "2": "GND"})
     b.ic("J5", symbols.coax(), "MOD OUT", fp.coax_vertical(), "132134", {"1": "MOD", "2": "GND"})
+    b.ic("J7", symbols.coax(), "GATE OUT", fp.coax_vertical(), "132134", {"1": "GATE", "2": "GND"})
     b.ic("J6", header(2), "INTERLOCK", terminal(2), "1935161", {"1": "ILK", "2": "GND"})
     for n in range(1, p.CHANNELS + 1):
         name = "LOCK" if n == p.LOCK_CHANNEL else f"SHIM {n}"

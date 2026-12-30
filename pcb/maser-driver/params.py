@@ -62,7 +62,7 @@ RAIL_TOLERANCE = 0.05  # the supply has to stay within this share of the rail
 
 # Tolerances (data sheets): the thin-film chips, the sense resistor, converter and reference.
 TOLERANCE_PRECISION = 0.001
-TOLERANCE_SENSE = 0.005
+TOLERANCE_SENSE = 0.01  # taken out by the calibration of the channel, see DESIGN.md
 DAC_ERROR = 0.001  # total unadjusted error of the DAC80508, of full scale
 REFERENCE_ERROR = 0.001  # 2.4975 to 2.5025 V
 

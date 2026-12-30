@@ -1,0 +1,22 @@
+id: CR-hw-maser-driver-02
+package: hw-maser-driver
+date: 2026-12-29
+kind: basis
+target: lock_coil_time_constant_max_s
+title: The time constant of the lock pair is 2.1 ms, above the limit of 2 ms
+finding: >-
+  REQ-LCK-001 allows 2 ms for L/R of the lock pair. The 1.85 ms of the memo rest on 5.4 mH
+  from a formula that leaves out the coupling of the two coils. With the coupling and a
+  round winding bundle of 60 % copper the pair has 6.2 mH, which gives 2.1 ms at 2.9 ohm.
+  The shape of the bundle is an estimate, so the true value may lie some 10 % to either side.
+evidence:
+  - where: "pcb/maser-driver/coil_loads.json, lock"
+    shows: "inductance 6.20 mH against 5.4 mH of the memo; resistance 2.90 ohm"
+  - where: "tests/boards/test_maser_driver.py::test_phase_margin_of_the_lock_channel_with_its_inductance_30_per_cent_off"
+    shows: "the driver stage controls the current with 82 degrees of phase margin or more from 4.3 to 8.1 mH, crossover 1.3 to 4.3 kHz"
+proposal: >-
+  Set lock_coil_time_constant_max_s to 0.0025. The limit was meant to keep the coil out of
+  the lock loop of 3 to 10 Hz; the stage drives current, not voltage, so the time constant
+  of the coil does not enter that loop. No change of the coil is asked for.
+touches: [REQ-LCK-001]
+status: open

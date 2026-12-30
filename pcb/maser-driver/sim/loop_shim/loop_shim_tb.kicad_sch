@@ -2497,7 +2497,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "ERA-3AEB103V"
+		(property "MPN" "RT0603BRD0710KL"
 			(at 38.1 87.63 0)
 			(effects
 				(font
@@ -2615,7 +2615,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "ERA-3AEB103V"
+		(property "MPN" "RT0603BRD0710KL"
 			(at 96.52 87.63 0)
 			(effects
 				(font
@@ -2733,7 +2733,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "ERA-3AEB103V"
+		(property "MPN" "RT0603BRD0710KL"
 			(at 154.94 87.63 0)
 			(effects
 				(font
@@ -2851,7 +2851,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "ERA-3AEB103V"
+		(property "MPN" "RT0603BRD0710KL"
 			(at 213.36 87.63 0)
 			(effects
 				(font
@@ -3441,7 +3441,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "CL10B104KB8NNNC"
+		(property "MPN" "CC0603KRX7R9BB104"
 			(at 154.94 128.27 0)
 			(effects
 				(font
@@ -3559,7 +3559,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "CL10B104KB8NNNC"
+		(property "MPN" "CC0603KRX7R9BB104"
 			(at 213.36 128.27 0)
 			(effects
 				(font
@@ -3677,7 +3677,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "CL10B104KB8NNNC"
+		(property "MPN" "CC0603KRX7R9BB104"
 			(at 271.78 128.27 0)
 			(effects
 				(font
@@ -3795,7 +3795,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "CL10B104KB8NNNC"
+		(property "MPN" "CC0603KRX7R9BB104"
 			(at 330.2 128.27 0)
 			(effects
 				(font
@@ -3913,7 +3913,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "ERA-3AEB203V"
+		(property "MPN" "RT0603BRD0720KL"
 			(at 38.1 168.91 0)
 			(effects
 				(font
@@ -4031,7 +4031,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "ERA-3AEB203V"
+		(property "MPN" "RT0603BRD0720KL"
 			(at 96.52 168.91 0)
 			(effects
 				(font
@@ -4149,7 +4149,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "ERA-3AEB2321V"
+		(property "MPN" "RT0603BRD072K32L"
 			(at 154.94 168.91 0)
 			(effects
 				(font
@@ -5503,7 +5503,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "RC1206FR-071R5L"
+		(property "MPN" "RC2010FK-071R5L"
 			(at 330.2 214.63 0)
 			(effects
 				(font
@@ -5621,7 +5621,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "RC1206FR-071R5L"
+		(property "MPN" "RC2010FK-071R5L"
 			(at 38.1 255.27 0)
 			(effects
 				(font
@@ -6575,7 +6575,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "ERA-3AEB103V"
+		(property "MPN" "RT0603BRD0710KL"
 			(at 96.52 300.99 0)
 			(effects
 				(font
@@ -6693,7 +6693,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "ERA-3AEB753V"
+		(property "MPN" "RT0603BRD0775KL"
 			(at 154.94 300.99 0)
 			(effects
 				(font
@@ -6811,7 +6811,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "ERA-3AEB103V"
+		(property "MPN" "RT0603BRD0710KL"
 			(at 213.36 300.99 0)
 			(effects
 				(font
@@ -6929,7 +6929,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "ERA-3AEB103V"
+		(property "MPN" "RT0603BRD0710KL"
 			(at 271.78 300.99 0)
 			(effects
 				(font
@@ -7873,7 +7873,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "CL10B104KB8NNNC"
+		(property "MPN" "CC0603KRX7R9BB104"
 			(at 38.1 382.27 0)
 			(effects
 				(font
@@ -8421,7 +8421,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "CL10B104KB8NNNC"
+		(property "MPN" "CC0603KRX7R9BB104"
 			(at 154.94 382.27 0)
 			(effects
 				(font
@@ -8539,7 +8539,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "CL10B104KB8NNNC"
+		(property "MPN" "CC0603KRX7R9BB104"
 			(at 213.36 382.27 0)
 			(effects
 				(font

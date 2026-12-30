@@ -1,0 +1,22 @@
+id: CR-hw-maser-driver-03
+package: hw-maser-driver
+date: 2026-12-29
+kind: basis
+target: REQ-ELE-001
+title: The rails and the limits of the driver board have no key in the basis
+finding: >-
+  The rebuild plan holds this board to limits "from the linear rails of the basis", but the
+  basis has no key for the rails: +-5 V stands only in the memo on the system. The limits of
+  the plan (10 uA per count, 1.3 W per shim stage, 2.0 W in the lock stage, 45 degrees of
+  phase margin, 1 mA while disabled, 10 ms to flag a fault) are in no key either, so the
+  case ::sim cannot hold them and a test of the board does.
+evidence:
+  - where: "pcb/maser-driver/_pending_basis.yaml, driver_linear_rail_V"
+    shows: "5.0 V, read from research/system.md of the twin (decision D13)"
+  - where: "pcb/maser-driver/params.py, PLAN"
+    shows: "the eight limits of section 6.26 of the plan, typed there with that source"
+proposal: >-
+  Add ele_driver_linear_rail_V 5.0, and one key per limit of the plan if they are to stay
+  requirements. The board meets all of them, so nothing has to be relaxed.
+touches: [REQ-ELE-001]
+status: open
