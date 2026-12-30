@@ -4,7 +4,7 @@ density_g_cm3: 2.70
 process: cnc-metal
 tolerance_mm: 0.2
 min_wall_mm: 3.0
-min_feature_mm: 3.4
+min_feature_mm: 2.5
 outputs: [drawing, step]
 critical:
   - id: width
@@ -30,8 +30,8 @@ expect:
   bodies: 1
   enclosed_voids: 0
   bounding_box_mm: [400.00, 150.00, 3.00]
-  mass_g: [481.12, 485.95]
-  volume_cm3: [178.19, 179.98]
+  mass_g: [481.63, 486.47]
+  volume_cm3: [178.38, 180.17]
   walls:
     - id: deck
       from: [100.0, 75.0, -1.0]

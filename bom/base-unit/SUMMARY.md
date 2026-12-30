@@ -55,9 +55,9 @@ before it is ordered, and the totals below include it as it stands.
 | `gradient-amp.csv` | 21 | Electrolytic capacitor 100 uF 35 V | Nichicon | UCD1V101MCL6GS | 3 | 0.00 USD | 2026-12-29 |
 | `gradient-amp.csv` | 22 | Tantalum capacitor 22 uF 25 V | KEMET | T495C226K025ATE275 | 2 | 0.00 USD | 2026-12-29 |
 | `gradient-amp.csv` | 23 | Ceramic capacitor 10 uF 35 V | Murata | GRM21BR6YA106ME43L | 50 | 0.00 USD | 2026-12-29 |
-| `gradient-amp.csv` | 24 | Nylon spacer M4, 12 mm | Keystone | 25522 | 5 | 0.00 USD | 2026-12-29 |
-| `gradient-amp.csv` | 25 | Nylon nut M4 | Wuerth Elektronik | 732-12638-ND | 5 | 0.00 USD | 2026-12-29 |
-| `gradient-amp.csv` | 26 | ADDED: tantalum capacitor 4.7 uF 50 V, case C, for C20 and C22 | KEMET | T491C475K050AT | 2 | 0.00 USD | 2026-12-29 |
+| `gradient-amp.csv` | 24 | Nylon spacer M4, 12 mm | to be read | 36-25522-ND | 5 | 0.00 USD | 2026-12-29 |
+| `gradient-amp.csv` | 25 | Nylon nut M4 | to be read | 732-12638-ND | 5 | 0.00 USD | 2026-12-29 |
+| `gradient-amp.csv` | 26 | ADDED: tantalum capacitor 4.7 uF 50 V, case C (6032), for C20 and C22 | to be chosen | TANTALUM-4U7-50V-C | 2 | 0.00 USD | 2026-12-29 |
 | `gradient-amp.csv` | 27 | ADDED: resistor 487 ohm 1 %, 0805, current limit of each output device | Yageo | RC0805FR-07487RL | 4 | 0.00 USD | 2026-12-29 |
 | `gradient-amp.csv` | 28 | ADDED: set of chip capacitors, 0805, C0G and X7R, values in pcb/gradient-amp/README.md | Custom | GPA-CHIP-C | 1 | 0.00 USD | 2026-12-29 |
 | `gradient-amp.csv` | 29 | ADDED: set of chip resistors, 0805, 1 %, values in pcb/gradient-amp/README.md | Custom | GPA-CHIP-R | 1 | 0.00 USD | 2026-12-29 |
@@ -74,7 +74,7 @@ before it is ordered, and the totals below include it as it stands.
 | `tether.csv` | 5 | Tubular braid 12.7 mm, tinned copper, per metre | Techflex | MBN0.50SV | 3 | 5.34 USD | 2026-12-29 |
 | `tether.csv` | 6 | Jacket, tube 14.5 x 16 mm, soft PVC or polyurethane, per metre | to be chosen | TUBE-14.5X16 | 2 | 0.00 USD | 2026-12-29 |
 | `tether.csv` | 7 | SMA plug, crimped, for RG400 | Amphenol RF | 132195 | 3 | 4.01 USD | 2026-12-29 |
-| `tether.csv` | 8 | Plug of the signal cores at the base unit, 16 contacts, 3 mm pitch | Molex | 43025-1600 | 1 | 0.00 USD | 2026-12-29 |
+| `tether.csv` | 8 | Plug of the signal cores at the base unit, 16 contacts, 3 mm pitch | to be chosen | PLUG-16-3MM | 1 | 0.00 USD | 2026-12-29 |
 
 ## Totals
 

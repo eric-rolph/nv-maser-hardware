@@ -113,20 +113,17 @@ def deck_plate():
         slab(p.DECK_W, p.DECK_D, t),
         [
             *(hole(on_deck(h), 4.5, t) for h in p.POST_XY),
-            *(hole(on_deck(h), 4.3, t) for h in p.gradient_board_holes()),
-            *(hole(on_deck(h), 3.4, t) for name in ("safety_board", "gain_board") for h in p.reserved_board_holes(name)),
+            *(hole(on_deck(h), p.TAP_M4, t) for h in p.gradient_board_holes()),
+            *(hole(on_deck(h), p.TAP_M3, t) for name in ("safety_board", "gain_board") for h in p.reserved_board_holes(name)),
             *(hole(on_deck(h), 4.5, t) for h in p.console_box_holes()),
         ],
     )
 
 
-THREAD_M4 = 3.3  # tapping drill
-
-
 def deck_post():
     length = p.DECK_STANDOFF
     body = bd.Pos(0, 0, length / 2) * bd.Cylinder(p.POST_D / 2, length)
-    return cut(body, [bd.Pos(0, 0, z) * bd.Cylinder(THREAD_M4 / 2, 24.0) for z in (0.0, length)])
+    return cut(body, [bd.Pos(0, 0, z) * bd.Cylinder(p.TAP_M4 / 2, 24.0) for z in (0.0, length)])
 
 
 def _bore(axis_z):
@@ -143,8 +140,8 @@ def tether_clamp_base():
     tools = [_bore(height + p.CLAMP_GAP / 2)]
     for side in (-1, 1):
         x = width / 2 + side * p.CLAMP_SCREW_X
-        tools.append(bd.Pos(x, 6.0, panel_z) * bd.Rot(90, 0, 0) * bd.Cylinder(THREAD_M4 / 2, 12.0))
-        tools.append(bd.Pos(x, 22.0, height - 7.0) * bd.Cylinder(THREAD_M4 / 2, 14.0))
+        tools.append(bd.Pos(x, 6.0, panel_z) * bd.Rot(90, 0, 0) * bd.Cylinder(p.TAP_M4 / 2, 12.0))
+        tools.append(bd.Pos(x, 22.0, height - 7.0) * bd.Cylinder(p.TAP_M4 / 2, 14.0))
     return cut(body, tools)
 
 
@@ -277,11 +274,12 @@ def draw_deck(solid):
                 datum="A", method="caliper", what="outer posts, across", offset_mm=-16.0)  # fmt: skip
     for line in (
         "Hole centres from A / B, +-0.2 mm. Deburr both faces. Not painted, not anodised: the deck is the signal ground.",
+        "The studs of the spacers end 2.5 mm deep in the tapped holes: the RF module and the console box lie flat under the deck.",
         "No conductor from the deck to protective earth. The holes of the RF module are drilled to the drawing that comes with it.",
         places("posts, dia 4.5", posts),
-        places("gradient amplifier, dia 4.3", [on_deck(h) for h in p.gradient_board_holes()]),
-        places("safety board, dia 3.4", [on_deck(h) for h in p.reserved_board_holes("safety_board")]),
-        places("gain board, dia 3.4", [on_deck(h) for h in p.reserved_board_holes("gain_board")]),
+        places("gradient amplifier, dia 3.3, tapped M4", [on_deck(h) for h in p.gradient_board_holes()]),
+        places("safety board, dia 2.5, tapped M3", [on_deck(h) for h in p.reserved_board_holes("safety_board")]),
+        places("gain board, dia 2.5, tapped M3", [on_deck(h) for h in p.reserved_board_holes("gain_board")]),
         places("console box, dia 4.5 (drill the box through these)", [on_deck(h) for h in p.console_box_holes()]),
     ):
         s.note(line)

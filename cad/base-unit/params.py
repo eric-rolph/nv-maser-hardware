@@ -15,6 +15,7 @@ import yaml
 from hwcheck import spec
 
 HERE = Path(__file__).resolve().parent
+FIRST_ISSUE = "DB-2026-12-29"
 
 
 @functools.lru_cache(maxsize=1)
@@ -23,12 +24,15 @@ def _pending() -> dict:
 
 
 def pending(key: str):
-    """A number of the design basis: from the vendored copy if it has the key, else from ``_pending_basis.yaml``."""
-    basis = spec.load()
-    entry = _pending()[key]
-    if key in basis and entry["state"] != "reissue":
-        return basis.value(key)
-    return entry["value"]
+    """A number that the first issue of the design basis lacks or has superseded.
+
+    It comes from ``_pending_basis.yaml`` while the first issue is vendored, and from
+    the vendored basis as soon as a later issue holds the key.
+    """
+    vendored = spec.load()
+    if vendored["basis_id"] != FIRST_ISSUE and key in vendored:
+        return vendored.value(key)
+    return _pending()[key]["value"]
 
 
 def basis(key: str):
@@ -163,6 +167,7 @@ def console_box_holes() -> list[tuple[float, float]]:
     return [(x + i, y + j) for i in (20.0, CONSOLE_BOX[0] - 20.0) for j in (20.0, CONSOLE_BOX[1] - 20.0)]
 
 
+TAP_M4, TAP_M3 = 3.3, 2.5  # tapping drills
 POST_D, POST_XY = 12.0, [(14.0, 53.0), (207.6, 53.0), (401.0, 53.0), (14.0, 193.0), (207.6, 193.0), (401.0, 193.0)]
 PLATE_FIXING_XY = [(20.0, 25.0), (395.0, 25.0), (157.0, 343.0), (285.0, 330.0), (20.0, 530.0), (395.0, 530.0)]
 

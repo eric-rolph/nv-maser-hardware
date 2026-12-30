@@ -24,9 +24,9 @@ A bought aluminium enclosure of 4 rack units (Hammond RM4U1922VBK, 422 x 178 x 5
 - **the mounting plate stands on protective earth.** It carries the transformer and the four linear supplies, whose cases are class I, and the two capacitors;
 - **the deck is the floating signal ground.** It stands on six plastic posts, 70 mm above the plate. The console in its shield box and the RF module hang under it; the gradient amplifier and the two boards of `hw-base-safety` stand on it.
 
-The clamp of the tether is plastic and stands behind the front panel, so the braid does not touch the earthed panel. Service: with the top cover off, the boards on the deck are free; with four screws of the posts out, the deck lifts with everything on it; the terminals of the two rear supplies face the back panel, 12 mm or more in front of the mains inlet.
+The clamp of the tether is plastic and stands behind the front panel, so the braid does not touch the earthed panel. Service: with the top cover off, the boards on the deck are free; with the six screws of the posts out, the deck lifts with everything on it; the terminals of the two rear supplies face the back panel, 12 mm or more in front of the mains inlet.
 
-**Room kept for `hw-base-safety`.** Trip board 100 x 125 mm and gain board 78 x 125 mm, 45 mm high above their spacers, each with four M3 holes 4 mm inside its corners (`params.reserved_board_holes`); a hole of 16.2 mm for a reset button, one of 22.3 mm for the stop button and three of 8 mm for lamps in the front panel; three insulated ports of 16 mm in the rear panel for IF-06, closed with plugs until they are used.
+**Room kept for `hw-base-safety`.** Trip board 100 x 125 mm and gain board 78 x 125 mm, 45 mm high above their spacers, each on spacers in four tapped M3 holes 4 mm inside its corners (`params.reserved_board_holes`); a hole of 16.2 mm for a reset button, one of 22.3 mm for the stop button and three of 8 mm for lamps in the front panel; three insulated ports of 16 mm in the rear panel for IF-06, closed with plugs until they are used.
 
 **There is no fan.** The average power is 46 W; the outer faces alone keep the box about 10 K above the room (estimate), and the covers are vented. At the highest estimate of the power, 111 W, it would be 24 K.
 

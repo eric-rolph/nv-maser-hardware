@@ -11,7 +11,7 @@ It checks the vendored design basis, the interfaces between the units, the rules
 > [!IMPORTANT]
 > **A green gate does not mean the design works.** It means the files are consistent with themselves, with what they declare and with the design basis. Nothing in this repository has been built or measured.
 >
-> **The repository holds no drawing, board, firmware or parts list of the device today.** The designs of the retired concept were removed on 2026-12-29, because they described a device that the design basis no longer builds. New designs arrive unit by unit in later packages; each folder names the package that owns it ([Layout and owners](#layout-and-owners)). Until then most areas of the gate have nothing to check and say so. What exists are small made-up examples of every route under `tests/fixtures/`, on which the gate tests itself and which a design package can copy.
+> **The designs of the device arrive unit by unit; the base unit has its drawings, wiring pages and parts lists.** The designs of the retired concept were removed on 2026-12-29, because they described a device that the design basis no longer builds. Each folder names the package that owns it ([Layout and owners](#layout-and-owners)). An area of the gate with nothing to check says so. Beside the designs there are small made-up examples of every route under `tests/fixtures/`, on which the gate tests itself and which a design package can copy.
 
 ## Set up
 
@@ -95,7 +95,7 @@ The design basis has three units, and the repository is laid out by unit. Every 
 | Unit | Drawings | Boards | Firmware and software | Parts lists |
 |---|---|---|---|---|
 | Head | `cad/head`, `cad/head-magnet` | `pcb/head-frontend`, `pcb/tank-card`, `pcb/gradient-board`, `pcb/e-screen` | – | `bom/head` |
-| Base unit | – | `pcb/base-safety`, `pcb/base-gain` | `software/console` | `bom/base-unit` |
+| Base unit | `cad/base-unit` | `pcb/base-safety`, `pcb/base-gain`, `pcb/gradient-amp` | `software/console` | `bom/base-unit` |
 | Maser research module | `cad/maser-magnet`, `cad/maser-resonator`, `cad/maser-optics`, `cad/maser-enclosure` | `pcb/maser-driver`, `pcb/maser-interlock` | `firmware/maser-controller` | `bom/maser-module` |
 | All units | `cad/test-fixtures`, `cad/assemblies`, `cad/_lib` | `pcb/_lib` | – | `bom/test-equipment` |
 
@@ -813,8 +813,8 @@ The design basis names this gate as its validation item S24 and assigns twelve r
 | REQ-SHM-007, Hall sensors | No Hall sensor in a design file or on a parts list of a unit | – until designs exist |
 | REQ-ELE-001, shim and lock controller | The channels and currents of IF-10 are those of the basis; no Hall array | driver board, and firmware that builds in CI for the board named |
 | REQ-RCV-005, REQ-ELE-002, front end in the head | No switching converter on a parts list of the head | the board itself |
-| REQ-RCV-009, console | The console of IF-05 is the one the basis names | the parts list and wiring of the base unit |
-| REQ-SAF-008, supply and data link | IF-05 carries the number of means of patient protection, tied to the words of the requirement | the supply and link chosen, and the bench test T-V13 |
+| REQ-RCV-009, console | The console of IF-05 is the one the basis names; the parts list and the wiring page of the base unit name it (`tests/base_unit`) | the board itself |
+| REQ-SAF-008, supply and data link | IF-05 carries the number of means of patient protection, tied to the words of the requirement; `docs/wiring/supplies.md` names the parts | the certificate of the transformer, and the bench test T-V13 |
 | REQ-LAS-002, interlocks | The switch count of IF-10 is that of the basis | the interlock board |
 | REQ-ELE-005, microwave chain | The port and the circulator band of IF-11 are those of the basis | the bought modules, with verified lines |
 | REQ-ELE-006, independent trips | – | the two boards that act without a processor |
