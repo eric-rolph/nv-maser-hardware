@@ -1,16 +1,13 @@
 """The numbers in the wiring pages are those of the committed results."""
 
-import pytest
+from detect_support import REPO, committed  # isort: skip - it sets the path of the scripts
 
 
-@pytest.fixture
-def page(detect_dir):
-    return lambda name: (detect_dir.parents[1] / "docs" / "wiring" / name).read_text(
-        encoding="utf-8"
-    )
+def page(name: str) -> str:
+    return (REPO / "docs" / "wiring" / name).read_text(encoding="utf-8")
 
 
-def test_maser_detect(page, committed):
+def test_maser_detect():
     text, d = page("maser-detect.md"), committed("detection_budget")
     drawn, width = d["discriminator"]["drawn"], d["line_width"]
     for words in (
@@ -29,7 +26,7 @@ def test_maser_detect(page, committed):
         assert words in text, words
 
 
-def test_microwave_chain(page, committed):
+def test_microwave_chain():
     text, d = page("microwave-chain.md"), committed("level_plan")
     ten, five = d["levels"]["10 mm and deeper"], d["levels"]["5 mm"]
     leak = d["local_oscillator_leak"]
@@ -48,7 +45,7 @@ def test_microwave_chain(page, committed):
         assert words in text, words
 
 
-def test_micro_probe(page, committed):
+def test_micro_probe():
     text, d = page("micro-probe.md"), committed("probe_precision")
     tank = d["tank"]
     for words in (

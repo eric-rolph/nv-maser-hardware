@@ -1,5 +1,6 @@
 """The collector lets the light reach the detector and lets none out."""
 
+import detect_support  # noqa: F401  # isort: skip - it sets the path of the scripts
 import detect_params as params
 import numpy as np
 import pytest

@@ -5,6 +5,7 @@ design basis, that the models agree with a closed form or a second method, and t
 committed results are those of the scripts as they are now.
 """
 
+from detect_support import DETECT, REPO, committed  # isort: skip - it sets the path of the scripts
 import math
 import shutil
 
@@ -40,7 +41,7 @@ def flat(node, path=""):
 @pytest.mark.parametrize(
     "module", [detection_budget, probe_precision, level_plan], ids=lambda m: m.__name__
 )
-def test_the_committed_results_are_those_of_the_script(committed, module):
+def test_the_committed_results_are_those_of_the_script(module):
     """Full run, same seed: every number within 0.5 % (5 % where it is a sampled error)."""
     now = dict(flat(rounded(module.run())))
     then = dict(
@@ -68,19 +69,19 @@ def test_the_pending_numbers_are_those_of_the_reissue_once_it_is_vendored(basis)
 # --- detection of the spin line ---------------------------------------------------------
 
 
-def test_the_collection_model_agrees_with_the_closed_form_of_two_discs(committed):
+def test_the_collection_model_agrees_with_the_closed_form_of_two_discs():
     found = committed("detection_budget")["collection"]
     assert abs(found["validation_error"]) < 0.005
     # and the closed form with a textbook case: equal discs one radius apart
     assert detection_budget.discs_closed_form(1.0, 1.0, 1.0) == pytest.approx(0.381966, abs=1e-6)
 
 
-def test_the_noise_formula_agrees_with_a_simulated_photon_count(committed):
+def test_the_noise_formula_agrees_with_a_simulated_photon_count():
     found = committed("detection_budget")["validation_lock_in"]
     assert abs(found["error"]) < 0.03
 
 
-def test_the_light_on_the_detector_is_more_than_the_lock_was_designed_with(committed):
+def test_the_light_on_the_detector_is_more_than_the_lock_was_designed_with():
     """10 uW is the collected power behind the noise estimate of the twin's magnet memo."""
     doc = committed("detection_budget")
     assert doc["power_on_detector_W"] == pytest.approx(159e-6, rel=0.02)
@@ -89,7 +90,7 @@ def test_the_light_on_the_detector_is_more_than_the_lock_was_designed_with(commi
     assert doc["green_leak_on_detector_W"] < 1e-3 * doc["power_on_detector_W"]
 
 
-def test_the_discriminator_meets_req_lck_003_over_the_band_of_collection(basis, committed):
+def test_the_discriminator_meets_req_lck_003_over_the_band_of_collection(basis):
     limit = basis.value("lock_discriminator_noise_max_T_per_rtHz")
     band = committed("detection_budget")["discriminator"]
     for case in band.values():
@@ -106,7 +107,7 @@ def test_an_update_holds_whole_periods_of_the_modulation():
     assert params.MODULATION_HZ < params.PARTS["synthesiser"]["external_fm_max_Hz"]
 
 
-def test_the_line_width_is_resolved_as_req_shm_004_asks(committed):
+def test_the_line_width_is_resolved_as_req_shm_004_asks():
     """A change of 5 % is at least three times the error of a difference of two spectra."""
     width = committed("detection_budget")["line_width"]
     assert width["asked_change"] == 0.05
@@ -124,12 +125,12 @@ def test_the_probe_frequency_is_that_of_the_working_field(basis):
     assert probe_precision.F0 == pytest.approx(line, rel=1e-4)
 
 
-def test_the_precision_model_agrees_with_simulated_echoes(committed):
+def test_the_precision_model_agrees_with_simulated_echoes():
     for case in committed("probe_precision")["precision"].values():
         assert abs(case["simulated_against_bound"]) < 0.06
 
 
-def test_the_probe_meets_the_map_noise_of_req_shm_003_within_ten_seconds(basis, committed):
+def test_the_probe_meets_the_map_noise_of_req_shm_003_within_ten_seconds(basis):
     doc = committed("probe_precision")
     limit = basis.value("shim_map_noise_max_T")
     assert doc["assumed"]["time_per_point_s"] <= 10.0
@@ -138,19 +139,19 @@ def test_the_probe_meets_the_map_noise_of_req_shm_003_within_ten_seconds(basis, 
         assert case["precision_per_point_T"] < limit / 2
 
 
-def test_a_map_without_returning_to_the_centre_would_fail(committed):
+def test_a_map_without_returning_to_the_centre_would_fail():
     """The drift of the magnet is what the procedure has to take out."""
     drift = committed("probe_precision")["drift"]
     assert drift["drift_during_map_T"] > 10 * committed("probe_precision")["limit_T"]
     assert probe_precision.drift(15.0, 125)["left_after_correction_rms_T"] > 5e-7
 
 
-def test_the_position_budget_is_inside_req_shm_003(basis, committed):
+def test_the_position_budget_is_inside_req_shm_003(basis):
     position = committed("probe_precision")["position"]
     assert position["total_rms_m"] < basis.value("shim_map_position_error_max_m")
 
 
-def test_the_inductance_formula_agrees_with_the_sum_over_rings(committed):
+def test_the_inductance_formula_agrees_with_the_sum_over_rings():
     """Second method: ten circular turns, self and mutual inductance by elliptic integrals."""
     p = params.PROBE
     radius, wire = (p["capillary_od"] + p["wire"]) / 2e3, p["wire"] / 1e3
@@ -178,7 +179,7 @@ def test_the_inductance_formula_agrees_with_the_sum_over_rings(committed):
     assert probe_precision.coil()["inductance_coil_H"] == pytest.approx(total, rel=0.06)
 
 
-def test_the_tank_is_tuned_within_one_percent_as_drawn_and_after_the_choice_of_c3(committed):
+def test_the_tank_is_tuned_within_one_percent_as_drawn_and_after_the_choice_of_c3():
     tank = committed("probe_precision")["tank"]
     assert abs(tank["tuned_error"]) < 0.01
     assert tank["tuned_error_after_trim_max"] < 0.01
@@ -187,7 +188,7 @@ def test_the_tank_is_tuned_within_one_percent_as_drawn_and_after_the_choice_of_c
         assert 33e-12 < corner["third_chip_F"] < 150e-12  # the range of chips that is bought
 
 
-def test_ngspice_finds_the_tank_at_the_same_frequency(repo_context, tmp_path, committed):
+def test_ngspice_finds_the_tank_at_the_same_frequency(repo_context, tmp_path):
     """The drawn tank in the circuit simulator, against the model that chose its values."""
     c, tank = probe_precision.coil(), probe_precision.TANK
     netlist = "\n".join(
@@ -212,8 +213,8 @@ def test_ngspice_finds_the_tank_at_the_same_frequency(repo_context, tmp_path, co
 
 
 @pytest.fixture
-def repo_context(request, repo_root):
-    with Context(repo_root) as ctx:
+def repo_context(request):
+    with Context(REPO) as ctx:
         try:
             ctx.tools.command("ngspice")
         except Exception as exc:  # the gate's own rule: blocked, or failed under --require-tools
@@ -223,15 +224,10 @@ def repo_context(request, repo_root):
         yield ctx
 
 
-@pytest.fixture(scope="session")
-def repo_root(detect_dir):
-    return detect_dir.parents[1]
-
-
 # --- microwave chain --------------------------------------------------------------------
 
 
-def test_the_input_of_the_maser_stays_below_echo_and_compression(committed):
+def test_the_input_of_the_maser_stays_below_echo_and_compression():
     """REQ-MSR-008: 10 dB or more below the echo of the imaging protocol."""
     doc = committed("level_plan")
     for station in doc["levels"].values():
@@ -245,7 +241,7 @@ def test_the_relay_at_p1_is_that_of_req_msr_006():
     assert relay["isolation_dB"] >= params.basis("msr_relay_isolation_min_dB")
 
 
-def test_one_oscillator_drives_both_mixers_within_the_range_of_the_modules(committed):
+def test_one_oscillator_drives_both_mixers_within_the_range_of_the_modules():
     """REQ-MSR-007 and REQ-ELE-005."""
     lo, parts = committed("level_plan")["local_oscillator"], params.PARTS
     assert lo["source_dBm"] < lo["source_max_dBm"]
@@ -264,18 +260,18 @@ def test_friis_and_the_sum_of_levels():
     assert [row["level_dBm"] for row in rows] == [-93.0, -73.0]
 
 
-def test_the_leak_of_the_oscillator_must_be_nulled(committed):
+def test_the_leak_of_the_oscillator_must_be_nulled():
     """Without the null the carrier takes more than a tenth of the inversion: a design rule."""
     leak = committed("level_plan")["local_oscillator_leak"]["at_larmor_offset"]
     assert all(row["inversion_lost_fraction"] > 0.1 for row in leak.values())
     assert all(row["carrier_null_for_1_percent_dB"] < 25 for row in leak.values())
 
 
-def test_the_scripts_write_their_results_where_they_are_told(tmp_path, detect_dir):
+def test_the_scripts_write_their_results_where_they_are_told(tmp_path):
     import subprocess
     import sys
 
-    script = detect_dir / "analysis" / "level_plan.py"
+    script = DETECT / "analysis" / "level_plan.py"
     subprocess.run(
         [sys.executable, str(script), "--quick", "--out-dir", str(tmp_path)],
         check=True,
