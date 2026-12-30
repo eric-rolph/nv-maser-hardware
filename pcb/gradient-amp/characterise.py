@@ -123,7 +123,7 @@ def check_method() -> dict:
     }
 
 
-def case(axis: str, temperature_c: float, damp_f: float) -> dict:
+def case(axis: str, temperature_c: float, damp_f: float, supply_v: float = channel.SUPPLY_V) -> dict:
     basis = spec.load()
     target = basis.value("grad_current_operating_max_A")
     current = target * 1.0125
@@ -131,7 +131,7 @@ def case(axis: str, temperature_c: float, damp_f: float) -> dict:
     circuit = channel.circuit(
         "case", "case", load_r=resistance, load_l=inductance,
         dac_v=channel.V_REFERENCE - current / channel.amperes_per_volt(),
-        width_s=basis.value("grad_pulse_length_s"), damp_f=damp_f,
+        width_s=basis.value("grad_pulse_length_s"), damp_f=damp_f, supply_v=supply_v,
     )  # fmt: skip
     got = simulate(
         netlist(circuit),
@@ -154,6 +154,7 @@ def case(axis: str, temperature_c: float, damp_f: float) -> dict:
     return {
         "axis": axis,
         "copper_C": temperature_c,
+        "supply_V": round(supply_v, 2),
         "damping_capacitor_F": damp_f,
         "load_ohm": round(resistance, 4),
         "load_H": float(f"{inductance:.4g}"),
@@ -192,6 +193,10 @@ def results() -> dict:
         for damp in (channel.C_DAMP, published)
     ]
     cases += [case("y", 20.0, channel.C_DAMP * f) for f in (0.95, 1.05)]
+    # Both channels on the edge at once pull the rail down by what cad/base-unit/budget.json gives.
+    budget = json.loads((ROOT / "cad/base-unit/budget.json").read_text(encoding="utf-8"))
+    sag = budget["pulses"]["gradient_rail_sag_at_the_end_of_the_edge_V"]
+    cases += [case(axis, 60.0, channel.C_DAMP, channel.SUPPLY_V - sag) for axis in ("x", "y")]
     method = {k: float(f"{v:.5g}") for k, v in check_method().items()}
     return {
         "what": "one channel of the GPA-FHDO design, as changed by this package, into the gradient board and the tether pair",

@@ -1,0 +1,25 @@
+id: CR-hw-base-unit-02
+package: hw-base-unit
+date: 2026-12-29
+kind: basis
+target: REQ-SYS-006
+title: Limit of the average power, and where the peak is measured
+finding: >-
+  With linear supplies, which keep every converter away from the receiver, the base unit
+  takes 46 W on average at the nominal estimates and up to 111 W at the high ones (console
+  at the 2 A of its data sheet, gradients at the r.m.s. limit, RF at 2.5 % duty). The 50 W of
+  the requirement come from an estimate with switching supplies. The peak of 600 W does not
+  say where it is measured: at the rails the pulses take 698 W together, at the mains the
+  base unit never takes more than 219 VA, because capacitors give the pulses and the supplies
+  limit their current.
+evidence:
+  - where: "cad/base-unit/budget.json, power and pulses"
+    shows: "average 27, 46 and 111 W; largest from the mains 219 VA; both pulsed rails at once 698 W"
+  - where: "nv-maser-twin, studies/validation/S25_budgets, REQ-SYS-006 (branch advance/pkg-vp-env at 9622b04)"
+    shows: "634 W with coincident pulses on a 20 V rail without capacitors: not met there"
+proposal: >-
+  Write: average from the mains 120 W at most, 50 W in normal use; peak from the mains,
+  measured over one period of the mains, 300 VA at most, the pulses being supplied from
+  capacitors in the base unit; the sum of the pulses at the rails is not limited.
+touches: [REQ-SYS-006]
+status: open
