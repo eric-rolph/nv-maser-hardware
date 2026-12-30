@@ -839,12 +839,12 @@ git add --renormalize .
 
 ## CI
 
-[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on `ubuntu-latest`: on a push to `main`, on every pull request, and when started by hand for any other branch (*Actions*, *CI*, *Run workflow*). It installs OpenSCAD and ngspice from Ubuntu's archive, KiCad from the KiCad project's package archive and PlatformIO with pip, creates the environment with uv as above (with the kernel), and runs `python -m pytest -q --require-tools`.
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on Ubuntu 24.04: on a push to `main`, on every pull request, and when started by hand for any other branch (*Actions*, *CI*, *Run workflow*). It installs OpenSCAD and ngspice from Ubuntu's archive, KiCad from the KiCad project's package archive and PlatformIO with pip, creates the environment with uv as above (with the kernel), and runs `python -m pytest -q --require-tools`.
 
 The job has a time limit of 30 minutes. The gate itself took about 3 to 12 minutes on the development machine with every program present (Windows, one process), depending on what else ran there: 3 minutes 13 seconds on a quiet machine and 12 minutes 14 seconds on a busy one with 968 tests, 6 minutes 28 seconds with the 1050 tests of today: the tests of the harness, which run the real programs on the fixtures, are nearly all of it, and the fixtures render and export in seconds. The limit leaves room for the installation of the programs, which was not measured, and has to be raised when designs with long renders arrive: a model that needs more than its `render_timeout_s` (default 300 s) fails its own case first.
 
 > [!NOTE]
-> The workflow has not run on GitHub yet. The steps that create the environment and run the gate are commands that were run on a development machine, with all programs and the kernel, on Windows. The `apt` step that installs OpenSCAD, KiCad and ngspice was run nowhere: the package and archive names of OpenSCAD and KiCad were checked on the vendors' pages, and that of ngspice is the name Ubuntu's archive uses. Whether the kernel installs on the runner, whether KiCad's exports are the same bytes there as on Windows, and the behaviour of the programs on the runner are unverified until the first run. If an export differs there, `tests/harness/test_regen.py` and the comparison of the committed fabrication set say so.
+> The first run on GitHub, on 2026-12-29, installed KiCad 9 without a message, and thirteen tests failed. The workflow therefore names its Ubuntu version and stops when KiCad is not version 10. The tests that compare our footprints with KiCad's own library are skipped there, because that library is not installed. If an export differs on the runner, `tests/harness/test_regen.py` and the comparison of the committed fabrication set say so.
 
 ## What this gate covers of the design basis
 

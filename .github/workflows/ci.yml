@@ -2,22 +2,23 @@
 # every external tool required. See docs/VERIFICATION.md.
 #
 # Sources for the install steps (checked 2026-12-29):
-#   runner image   ubuntu-latest is Ubuntu 26.04 (actions/runner-images); it
+#   runner image   Ubuntu 24.04, named on purpose. ubuntu-latest (26.04) asks
+#                  the KiCad archive for its "amd64v3" builds, which hold the
+#                  libraries but not the program, and then takes KiCad 9 from
+#                  Ubuntu without a message (first run, 2026-12-29). The image
 #                  ships git, gcc/g++ and pipx, but none of the three tools.
 #   OpenSCAD       "sudo apt-get install openscad" (openscad.org downloads
-#                  page); Ubuntu 26.04 universe has openscad 2021.01-11.
+#                  page); Ubuntu's universe has 2021.01.
 #   ngspice        the circuit simulator of the testbenches, Ubuntu's package
 #                  "ngspice" (the program; the gate also finds KiCad's shared
-#                  library). The package name was not checked on a runner.
+#                  library).
 #   build123d      the solid-modelling kernel, installed by pip with the
-#                  group "dev" of pyproject.toml. Whether its wheels install
-#                  on the runner is unverified until the first run.
+#                  group "dev" of pyproject.toml.
 #   KiCad          PPA kicad/kicad-10.0-releases (kicad.org download page for
-#                  Ubuntu); it publishes 10.0.9 for Ubuntu 26.04.
+#                  Ubuntu); it publishes 10.0.9 for Ubuntu 24.04.
 #   add-apt-repository
-#                  comes with software-properties-common 0.120, Ubuntu 26.04
-#                  main (packages.ubuntu.com); the image's software list does
-#                  not name it, so the step installs it first.
+#                  comes with software-properties-common, which the step
+#                  installs first.
 #   PlatformIO     "pip install --upgrade platformio" (PlatformIO's GitHub
 #                  Actions guide), with its download cache kept between runs.
 name: CI
@@ -40,7 +41,7 @@ concurrency:
 jobs:
   gate:
     name: Verification gate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # The gate took 3 to 12 minutes on the development machine with every program
     # present (docs/VERIFICATION.md, CI); the rest is room for the
     # installation, which was not measured. Raise it when long renders arrive.
@@ -82,6 +83,7 @@ jobs:
         run: |
           openscad --version
           kicad-cli version
+          kicad-cli version | grep -q '^10\.' || { echo '::error::the boards need KiCad 10'; exit 1; }
           pio --version
           ngspice --version
           .venv/bin/python -c "import build123d; print('build123d', build123d.__version__)"

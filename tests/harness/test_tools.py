@@ -1,5 +1,6 @@
 """Finding the external programs through their environment variables and PATH."""
 
+import ctypes.util
 import os
 import sys
 
@@ -11,12 +12,13 @@ from hwcheck.tools import TOOLS, ToolLocator
 
 @pytest.fixture
 def no_tools(monkeypatch, tmp_path):
-    """An environment with no tool variable set and an empty PATH."""
+    """An environment with no tool variable, an empty PATH and no library the system knows."""
     for spec in TOOLS.values():
         monkeypatch.delenv(spec.env_var, raising=False)
     empty = tmp_path / "empty-path"
     empty.mkdir()
     monkeypatch.setenv("PATH", str(empty))
+    monkeypatch.setattr(ctypes.util, "find_library", lambda name: None)
     return empty
 
 
