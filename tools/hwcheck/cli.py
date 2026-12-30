@@ -152,7 +152,11 @@ def _run_regen(args: argparse.Namespace, root: Path) -> int:
         print("error: give --all, or one or more folders", file=sys.stderr)
         return 2
     with Context(root) as ctx:
-        report = regen.run(ctx, check=args.check, only=args.paths or None)
+        try:
+            report = regen.run(ctx, check=args.check, only=args.paths or None)
+        except regen.SelectionError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
     if args.json:
         print(json.dumps({**report.as_dict(), "exit_code": report.exit_code(args.check)}, indent=2))
     else:

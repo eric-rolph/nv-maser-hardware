@@ -17,8 +17,9 @@ commit what it changed.
 
 What is written: every file a generator writes, except a mesh (``.stl``) or
 a netlist (``.net``) that is not already committed: those are made for a
-check and not kept. A STEP file is replaced only when its solid changed,
-not for a time stamp or a last digit.
+check and not kept. A STEP file is kept only when its data are those of the
+new one up to digits below a millionth of a millimetre; every other
+difference replaces it.
 
 A generator or an export that needs a program which is missing is reported
 as blocked, and the exit code is 2: the tree may be out of date.
@@ -76,24 +77,42 @@ def boards(root: Path) -> list[Path]:
     return sorted({*pcb.boards(root), *fixtures}, key=lambda p: p.relative_to(root).as_posix())
 
 
-def _selected(root: Path, paths: list[Path], only: list[str] | None) -> list[Path]:
-    if not only:
+class SelectionError(ValueError):
+    """An argument names nothing that can be regenerated."""
+
+
+def selection(root: Path, only: list[str]) -> list[Path]:
+    """The folders (or files) that the arguments name, below ``root``; raises :class:`SelectionError`.
+
+    Every argument must exist and hold a generator or a board: a mistyped
+    folder must not read as "nothing changed".
+    """
+    root = root.resolve()
+    known = [path.resolve() for path in (*generators(root), *boards(root))]
+    found = []
+    for given in only:
+        target = (root / given.replace("\\", "/")).resolve()
+        if target != root and root not in target.parents:
+            raise SelectionError(f"{given}: lies outside the repository")
+        if not target.exists():
+            raise SelectionError(f"{given}: no such folder in the repository")
+        if not any(target == path or target in path.parents for path in known):
+            raise SelectionError(f"{given}: holds no generator and no board, nothing to regenerate")
+        found.append(target)
+    return found
+
+
+def _selected(paths: list[Path], targets: list[Path] | None) -> list[Path]:
+    if targets is None:
         return paths
-    return [
-        p
-        for p in paths
-        if any(p.relative_to(root).as_posix().startswith(prefix.rstrip("/")) for prefix in only)
-    ]
+    return [p for p in paths if any(t == p.resolve() or t in p.resolve().parents for t in targets)]
 
 
-def _same(ctx: Context, committed: Path, written: gen.WrittenFile, scratch: Path) -> bool:
+def _same(committed: Path, written: gen.WrittenFile) -> bool:
     """True when the committed file already holds what the generator wrote."""
     data = committed.read_bytes()
     if committed.suffix.lower() in brep.STEP_SUFFIXES:
-        if data == written.data:
-            return True
-        ctx.tools.command(brep.KERNEL)
-        return brep.same_solid(committed, scratch)
+        return data == written.data or brep.same_step_text(data, written.data)
     if written.text_mode is False:
         return data == written.data
     return data.replace(b"\r\n", b"\n") == written.posix_bytes().replace(b"\r\n", b"\n")
@@ -109,7 +128,7 @@ def _regenerate(ctx: Context, script: Path, check: bool) -> list[str]:
         target = script.parent / name
         if name.lower().endswith(NOT_KEPT) and not target.is_file():
             continue
-        if target.is_file() and _same(ctx, target, written, run.outdir / name):
+        if target.is_file() and _same(target, written):
             continue
         changed.append(ctx.rel(script.parent) + "/" + name)
         if not check:
@@ -122,7 +141,8 @@ def _regenerate(ctx: Context, script: Path, check: bool) -> list[str]:
 def run(ctx: Context, *, check: bool = False, only: list[str] | None = None) -> Report:
     """Regenerate everything (or what lies under the paths of ``only``)."""
     root, report = ctx.root, Report()
-    scripts = _selected(root, generators(root), only)
+    targets = selection(root, only) if only else None
+    scripts = _selected(generators(root), targets)
     report.generators = len(scripts)
 
     def one(script: Path):
@@ -143,7 +163,7 @@ def run(ctx: Context, *, check: bool = False, only: list[str] | None = None) -> 
             report.failed.append(f"{ctx.rel(script)}: {result}")
         else:
             report.changed += result
-    for board in _selected(root, boards(root), only):
+    for board in _selected(boards(root), targets):
         report.boards += 1
         try:
             if check:

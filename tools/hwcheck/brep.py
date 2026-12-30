@@ -17,9 +17,19 @@ its cases are named after the STEP file: ``cad/<folder>/<model>.step::step``.
 The case ``<model>::step`` exists for every model of a machined process and
 for every model that declares the output ``step``. It holds that the STEP
 file is there, that the kernel reads exactly one solid from it, and that this
-solid is the one the generator makes now: its volume is that of the mesh
-within 0.1 %, and its size and its centre of mass are those of the mesh. A
-STEP file that was left behind by an older generator is found by that.
+solid is the one the generator makes now. That is held in two ways:
+
+* against the mesh of the mesh checks: volume within 0.1 %, size and centre
+  of mass. Alone this does not see a change that keeps all three, such as a
+  symmetric pair of holes moved apart;
+* against the STEP file that the generator writes in this run: every face and
+  every edge of one stands in the other, with its kind, its area or length
+  and its centre (:func:`feature_differences`). A moved hole is found by that,
+  however symmetric the part.
+
+``regen`` keeps a committed STEP file only when the text of its data is that
+of the new one, up to digits below a millionth of a millimetre
+(:func:`same_step_text`). Any other difference rewrites the file.
 
 Without the kernel the case is *blocked*: a skip with the reason, and a
 failure under ``--require-tools``. It is never counted as passed.
@@ -42,6 +52,13 @@ STEP_SUFFIXES = (".step", ".stp")
 MESH_SUFFIX = ".stl"
 # The volume of the STEP solid and of the mesh may differ by this fraction.
 VOLUME_TOLERANCE = 1e-3
+# Two STEP files of one solid may differ by this in a number of their text:
+# the last digits of the arithmetic of two systems. Millimetres, or a
+# component of a unit vector.
+STEP_NOISE = 1e-6
+# Two faces or edges are the same when their centres lie within this distance
+# (mm) and their areas or lengths agree to this (mm2 or mm, and as a fraction).
+FEATURE_TOLERANCE = 1e-4
 # A generator uses the kernel when its source imports one of these.
 _USES_KERNEL = re.compile(
     r"^\s*(?:from|import)\s+(?:build123d\b|cadlib\.brep\b|cadlib\s+import\s+[^\n]*\bbrep\b)",
@@ -59,6 +76,8 @@ class Solid:
     bbox_max: tuple[float, float, float]
     centre_of_mass: tuple[float, float, float]
     faces: int
+    # (kind, area in mm2 or length in mm, centre) of every face and every edge.
+    features: tuple[tuple[str, float, tuple[float, float, float]], ...] = ()
 
     @property
     def size_mm(self) -> tuple[float, float, float]:
@@ -110,6 +129,89 @@ def read_step(path: Path) -> Solid:
         bbox_max=(float(box.max.X), float(box.max.Y), float(box.max.Z)),
         centre_of_mass=(float(centre.X), float(centre.Y), float(centre.Z)),
         faces=len(shape.faces()),
+        features=tuple(_features(shape)),
+    )
+
+
+def _features(shape) -> list[tuple[str, float, tuple[float, float, float]]]:
+    import build123d as bd
+
+    found = []
+    for what, items, size in (
+        ("face", shape.faces(), lambda item: item.area),
+        ("edge", shape.edges(), lambda item: item.length),
+    ):
+        for item in items:
+            centre = item.center(bd.CenterOf.MASS)
+            found.append(
+                (
+                    f"{item.geom_type.name.lower()} {what}",
+                    float(size(item)),
+                    (float(centre.X), float(centre.Y), float(centre.Z)),
+                )
+            )
+    return found
+
+
+def feature_differences(committed: Solid, now: Solid) -> list[str]:
+    """The faces and edges of one solid that the other does not have (empty: the same solid)."""
+
+    def same(a, b) -> bool:
+        return (
+            a[0] == b[0]
+            and abs(a[1] - b[1]) <= FEATURE_TOLERANCE * max(1.0, a[1])
+            and all(abs(x - y) <= FEATURE_TOLERANCE for x, y in zip(a[2], b[2], strict=True))
+        )
+
+    missing, left = [], list(committed.features)
+    for wanted in now.features:
+        match = next((index for index, item in enumerate(left) if same(item, wanted)), None)
+        if match is None:
+            missing.append(wanted)
+        else:
+            left.pop(match)
+
+    def line(item, where: str) -> str:
+        unit = "mm2" if item[0].endswith("face") else "mm"
+        at = ", ".join(f"{round(v, 3) + 0.0:.3f}" for v in item[2])
+        return f"    {item[0]} of {item[1]:.3f} {unit} at ({at}): only in {where}"
+
+    lines = [line(item, "the committed file") for item in left]
+    lines += [line(item, "the model as generated now") for item in missing]
+    return lines
+
+
+_STEP_NUMBER = re.compile(r"(?<![A-Za-z0-9_#])[-+]?\d+\.\d*(?:[eE][-+]?\d+)?")
+_STEP_STRING = re.compile(r"'(?:[^']|'')*'")
+
+
+def same_step_text(one: bytes, other: bytes) -> bool:
+    """True when two STEP files hold the same data, up to the noise of the last digits.
+
+    The header (time stamp, name and version of the writer) is left out. The
+    rest must be the same text, with every real number within
+    :data:`STEP_NOISE` of its counterpart. So a file that this function calls
+    the same describes the same solid to a millionth of a millimetre; two
+    files of one solid that list its faces in another order are not the same
+    to it, which costs a rewrite and hides nothing.
+    """
+    texts = []
+    for data in (one, other):
+        body = "".join(data.decode("latin-1").split("DATA;", 1)[1:])
+        if not body:
+            return False
+        texts.append("".join(body.split()))
+    shapes = [
+        _STEP_NUMBER.sub("0.", _STEP_STRING.sub(lambda m: m.group(0).replace(".", "!"), text))
+        for text in texts
+    ]
+    if shapes[0] != shapes[1]:
+        return False
+    numbers = [
+        [float(n) for n in _STEP_NUMBER.findall(_STEP_STRING.sub("''", text))] for text in texts
+    ]
+    return len(numbers[0]) == len(numbers[1]) and all(
+        abs(a - b) <= STEP_NOISE for a, b in zip(*numbers, strict=True)
     )
 
 
@@ -179,6 +281,31 @@ def differences(step: Solid, report, render_tolerance_mm: float) -> list[str]:
     return found
 
 
+def _stale(ctx: Context, model: Path, path: Path, step: Solid) -> list[str]:
+    """How the committed STEP file differs from the one that a generator writes in this run."""
+    from . import drawing  # local import: drawing imports modules that import this one
+
+    found = drawing.written_by(ctx, model.parent, path.name)
+    if found is None:
+        return [
+            "no generator of this folder writes it. A STEP file that is not regenerated cannot "
+            "follow the model: export it with cadlib.brep.export from the generator of the part"
+        ]
+    script, written = found
+    if same_step_text(path.read_bytes(), written.data):
+        return []
+    fresh = ctx.scratch("brep", ctx.rel(model).replace("/", "__") + ".now") / path.name
+    fresh.write_bytes(written.data)
+    lines = feature_differences(step, read_step(fresh))
+    if not lines:
+        return []
+    shown = lines[:12] + ([f"    ... and {len(lines) - 12} more"] if len(lines) > 12 else [])
+    return [
+        f"is not the solid that {script.name} writes now: a feature has changed since. "
+        "Regenerate it (python -m hwcheck regen --all) and commit it\n" + "\n".join(shown)
+    ]
+
+
 def check(ctx: Context, model: Path) -> CaseResult:
     from . import cad  # local import: cad imports this module
 
@@ -214,6 +341,8 @@ def check(ctx: Context, model: Path) -> CaseResult:
                 f"its centre of mass lies {moved:.3f} mm from that of the model as generated "
                 "now: a feature has moved since the STEP file was written"
             )
+    if not found and rules.PROCESSES[declared.process].made:
+        found += _stale(ctx, model, path, step)
     if found:
         raise CheckFailed("\n".join(f"{path.name}: {problem}" for problem in found))
     return CaseResult(
@@ -221,27 +350,6 @@ def check(ctx: Context, model: Path) -> CaseResult:
         f"({(step.volume_mm3 / report.volume_mm3 - 1.0) * 100.0:+.3f} % against the mesh)",
         data={"volume_cm3": round(step.volume_mm3 / 1000.0, 6), "faces": step.faces},
     )
-
-
-def same_solid(one: Path, other: Path) -> bool:
-    """True when two STEP files hold the same solid, whatever their bytes.
-
-    A STEP file carries a time stamp, and the last digits of a coordinate may
-    differ between two systems. Two files are the same when solids, faces,
-    volume, size and centre of mass agree to a part in a million.
-    """
-    a, b = read_step(one), read_step(other)
-    if (a.solids, a.faces) != (b.solids, b.faces):
-        return False
-    scale = max(max(a.size_mm, default=0.0), max(b.size_mm, default=0.0), 1e-9)
-    pairs = [(a.volume_mm3, b.volume_mm3, max(a.volume_mm3, b.volume_mm3, 1e-9))]
-    for first, second in (
-        (a.bbox_min, b.bbox_min),
-        (a.bbox_max, b.bbox_max),
-        (a.centre_of_mass, b.centre_of_mass),
-    ):
-        pairs += [(x, y, scale) for x, y in zip(first, second, strict=True)]
-    return all(abs(x - y) <= 1e-6 * reference for x, y, reference in pairs)
 
 
 def made_by_kernel(declared: expectations.Expectation) -> bool:

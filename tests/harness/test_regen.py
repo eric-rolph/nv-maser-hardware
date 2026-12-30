@@ -90,6 +90,63 @@ def test_a_folder_limits_what_is_run(repo, capsys):
     assert (repo / "cad/part/part.scad").read_text(encoding="utf-8") == "stale\n"
 
 
+def test_a_folder_does_not_select_its_neighbour_of_a_longer_name(make_repo, capsys):
+    """cad/head-magnet belongs to another package than cad/head."""
+    root = make_repo(
+        {
+            f"cad/{name}/generate_part.py": GENERATOR.replace("SIZE", "3")
+            for name in ("head", "head-magnet")
+        }
+    )
+    for given in ("cad/head", "cad/head/", "./cad/head", "cad\\head", str(root / "cad/head")):
+        assert run(root, given, "--check") == 1
+        out = capsys.readouterr().out
+        assert "would change: cad/head/part.scad" in out and "head-magnet" not in out, given
+    assert run(root, "cad/head/generate_part.py") == 0
+    assert not (root / "cad/head-magnet/part.scad").exists()
+
+
+@pytest.mark.parametrize(
+    ("given", "problem"),
+    [
+        ("cad/haed", "cad/haed: no such folder in the repository"),
+        ("docs", "docs: holds no generator and no board"),
+        ("..", "..: lies outside the repository"),
+    ],
+)
+def test_a_folder_that_selects_nothing_is_an_error_and_not_an_up_to_date_tree(
+    repo, capsys, given, problem
+):
+    (repo / "docs").mkdir()
+    assert run(repo, "cad/part", given) == 2
+    printed = capsys.readouterr()
+    assert problem in printed.err and "0 changed files" not in printed.out
+
+
+def test_a_blocked_generator_alone_makes_the_exit_code_two(repo, context):
+    (repo / "cad/other/generate_other.py").write_text("import build123d\n", encoding="utf-8")
+    for check in (False, True):
+        report = regen.run(context(repo), check=check)
+        assert report.failed == [] and len(report.blocked) == 1
+        assert report.exit_code(check=check) == 2
+
+
+def test_an_edited_file_of_a_fabrication_set_is_reported_and_exported_again(
+    make_repo, with_basis, copy_fixture, context, real_tool
+):
+    root = with_basis(make_repo())
+    copy_fixture(root, "boards/rc_lowpass", "pcb/rc_lowpass")
+    ctx = context(root, kicad_cli=real_tool("kicad-cli"))
+    gerber = root / "pcb/rc_lowpass/fab/rc_lowpass-F_Cu.gtl"
+    exported = gerber.read_bytes()
+    gerber.write_bytes(exported.replace(b"D02*", b"D03*", 1))
+    assert gerber.read_bytes() != exported
+    assert regen.run(ctx, check=True).changed == ["pcb/rc_lowpass/fab/rc_lowpass-F_Cu.gtl"]
+    assert gerber.read_bytes() != exported  # --check writes nothing
+    assert regen.run(ctx).changed == ["pcb/rc_lowpass/fab/rc_lowpass-F_Cu.gtl"]
+    assert gerber.read_bytes() == exported
+
+
 def test_all_or_a_folder_must_be_given(repo, capsys):
     assert run(repo) == 2
     assert run(repo, "--all", "cad/part") == 2

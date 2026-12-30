@@ -9,7 +9,7 @@ import math
 
 import pytest
 
-from hwcheck import brep, cad, runner
+from hwcheck import brep, cad, cli, runner
 from hwcheck.core import ToolMissing
 from hwcheck.pytest_plugin import require_tools
 from hwcheck.tools import ToolLocator
@@ -95,11 +95,30 @@ def test_a_step_file_whose_volume_is_one_per_cent_off_is_not_the_current_model(
     assert "(-1.00 %, allowed 0.1 %): the STEP file is not the current model" in outcome.detail
 
 
-def test_a_step_file_within_a_twentieth_of_a_per_cent_is_the_current_model(plate, context, kernel):
+def test_a_bore_that_changed_within_the_tolerance_of_the_mesh_is_found_by_its_faces(
+    plate, context, kernel
+):
+    """0.05 % of volume is within what the mesh may be off, but the bore is 8.03 mm and not 8.00 mm."""
     radius = math.sqrt(16.0 + 0.0005 * VOLUME_MM3 / (math.pi * 6.0))
     write_step(kernel, plate / "cad/plate/plate.step", bore_radius=radius)
     outcome = outcomes(plate, context(plate, build123d=["python"]), only={"step"})["step"]
-    assert outcome.status == runner.PASS, outcome.detail
+    assert outcome.status == runner.FAIL
+    assert "is not the solid that generate_plate.py writes now" in outcome.detail
+    assert "cylinder face of 150.796 mm2 at (20.000, 12.000, 3.000)" in outcome.detail
+
+
+def test_the_mesh_may_differ_from_the_solid_by_a_tenth_of_a_per_cent_and_no_more():
+    from types import SimpleNamespace
+
+    def step(volume, size=(10.0, 10.0, 10.0)):
+        return brep.Solid(1, volume, (0.0, 0.0, 0.0), size, (5.0, 5.0, 5.0), 6)
+
+    mesh = SimpleNamespace(volume_mm3=1000.0, size_mm=(10.0, 10.0, 10.0))
+    assert brep.differences(step(1000.9), mesh, 0.01) == []
+    assert "+0.11 %" in brep.differences(step(1001.1), mesh, 0.01)[0]
+    # Equal volume and centre, but longer and thinner.
+    (found,) = brep.differences(step(1000.0, (10.0, 10.02, 10.0)), mesh, 0.01)
+    assert "its size is 10.000 x 10.020 x 10.000 mm" in found
 
 
 def test_a_step_file_with_a_moved_feature_is_found_by_its_centre_of_mass(plate, context, kernel):
@@ -200,8 +219,122 @@ def test_two_step_files_of_one_solid_are_the_same_whatever_their_time_stamp(kern
     kernel.export_step(box, str(other), timestamp="2002-02-02T00:00:00")
     kernel.export_step(kernel.Box(10.0, 20.0, 30.001), str(third))
     assert one.read_bytes() != other.read_bytes()
-    assert brep.same_solid(one, other)
-    assert not brep.same_solid(one, third)
+    assert brep.same_step_text(one.read_bytes(), other.read_bytes())
+    assert not brep.same_step_text(one.read_bytes(), third.read_bytes())
+    assert brep.feature_differences(brep.read_step(one), brep.read_step(other)) == []
+    assert brep.feature_differences(brep.read_step(one), brep.read_step(third)) != []
+
+
+def test_only_the_noise_of_the_last_digits_makes_two_step_texts_the_same():
+    head = b"ISO-10303-21;\nHEADER;\nFILE_NAME('a','DATE');\nENDSEC;\n"
+    data = b"DATA;\n#1 = PRODUCT('part 1.0','');\n#2 = CARTESIAN_POINT('',(20.,1.E-17,-3.5));\nENDSEC;\n"
+
+    def same(old: bytes, new: bytes) -> bool:
+        assert old in head + data
+        return brep.same_step_text(head + data, (head + data).replace(old, new))
+
+    assert same(b"DATE", b"2026-12-29T00:00:00")  # the header is left out
+    assert same(b"20.,", b"20.0000000001,") and same(b"1.E-17", b"-2.E-16")
+    assert same(b"(20.,1.E-17", b"(20.,\n  1.E-17")  # a line broken elsewhere
+    assert not same(b"20.,", b"20.00001,")
+    assert not same(b"part 1.0", b"part 1.1") and not same(b"#2 =", b"#3 =")
+    assert not same(b"CARTESIAN_POINT", b"DIRECTION") and not same(b",-3.5)", b")")
+    assert not brep.same_step_text(b"no data", b"no data")
+
+
+HOLES = '''
+    """A plate of 60 x 24 x 6 mm with two holes of 6 mm, PITCH mm apart about its middle."""
+    import argparse
+    from pathlib import Path
+
+    import build123d as bd
+    from cadlib import brep, drawing
+    from hwcheck import spec
+
+    PITCH = 20.0
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out-dir", type=Path, default=Path(__file__).resolve().parent)
+    out = parser.parse_args().out_dir
+    solid = bd.Box(60.0, 24.0, 6.0)
+    for side in (-1, 1):
+        solid -= bd.Pos(side * PITCH / 2, 0.0, 0.0) * bd.Cylinder(3.0, 6.0)
+    brep.export(solid, out, "holes")
+    sheet = drawing.Sheet(part="holes", title="Test plate", material="PEEK", process="cnc-plastic",
+                          tolerance_mm=0.1, basis_id=spec.load()["basis_id"])
+    top = sheet.view("top", at=(80.0, 110.0))
+    top.dimension("pitch", (-PITCH / 2, 0.0), (PITCH / 2, 0.0), nominal_mm=PITCH, tolerance_mm=0.05,
+                  datum="A", method="caliper", what="pitch of the holes")
+    sheet.write(out / "holes.drawing.svg")
+'''
+HOLES_EXPECT = """
+    material: PEEK
+    density_g_cm3: 1.3
+    process: cnc-plastic
+    tolerance_mm: 0.1
+    min_wall_mm: 6.0
+    min_feature_mm: 6.0
+    outputs: [drawing, step]
+    critical:
+      - {id: pitch, what: pitch of the holes, nominal_mm: 20.0, tolerance_mm: 0.05, datum: A, method: caliper}
+    expect:
+      watertight: true
+      bodies: 1
+      enclosed_voids: 0
+      bounding_box_mm: [60.0, 24.0, 6.0]
+      mass_g: [10.0, 11.0]
+    bom: {waived: test part}
+"""
+
+
+def test_a_symmetric_pair_of_holes_moved_apart_makes_the_step_file_stale(
+    kernel, make_repo, with_basis, context, capsys
+):
+    """Volume, size and centre of mass stay: only the holes themselves show the change."""
+    root = with_basis(
+        make_repo(
+            {"cad/holes/generate_holes.py": HOLES, "cad/holes/holes.expect.yaml": HOLES_EXPECT}
+        )
+    )
+    assert cli.main(["regen", "--root", str(root), "--all"]) == 0
+    step = root / "cad/holes/holes.step"
+    stale = step.read_bytes()
+
+    def case():
+        found = next(c for c in cad.collect(root) if c.id.endswith("holes.step::step"))
+        return runner.evaluate(found, context(root, build123d=["python"]), {})
+
+    assert case().status == runner.PASS
+    for name in ("generate_holes.py", "holes.expect.yaml"):
+        path = root / "cad/holes" / name
+        text = path.read_text(encoding="utf-8")
+        assert text.count("20.0") == 1
+        path.write_text(text.replace("20.0", "40.0"), encoding="utf-8", newline="\n")
+    outcome = case()
+    assert outcome.status == runner.FAIL
+    assert "is not the solid that generate_holes.py writes now" in outcome.detail
+    assert "at (-10.000, 0.000, 0.000): only in the committed file" in outcome.detail
+    assert "at (-20.000, 0.000, 0.000): only in the model as generated now" in outcome.detail
+    capsys.readouterr()
+    assert cli.main(["regen", "--root", str(root), "--all", "--check"]) == 1
+    assert "would change: cad/holes/holes.step" in capsys.readouterr().out
+    assert cli.main(["regen", "--root", str(root), "--all"]) == 0
+    assert step.read_bytes() != stale and case().status == runner.PASS
+
+
+def test_a_step_file_that_no_generator_writes_fails(plate, context, kernel):
+    """The mesh comes from the generator and agrees; the STEP file itself is nobody's output."""
+    generator = plate / "cad/plate/generate_plate.py"
+    text = generator.read_text(encoding="utf-8")
+    old = 'brep.export(plate, out, "plate")'
+    assert old in text
+    generator.write_text(
+        text.replace(old, old + '\n    (out / "plate.step").unlink()'),
+        encoding="utf-8",
+        newline="\n",
+    )
+    outcome = outcomes(plate, context(plate, build123d=["python"]), only={"step"})["step"]
+    assert outcome.status == runner.FAIL
+    assert "plate.step: no generator of this folder writes it" in outcome.detail
 
 
 def test_the_library_writes_the_same_step_file_twice_and_a_fine_mesh(kernel, tmp_path):
