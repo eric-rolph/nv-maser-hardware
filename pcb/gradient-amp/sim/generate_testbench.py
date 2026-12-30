@@ -1,6 +1,6 @@
 """Write the testbench of one gradient channel at the operating current.
 
-The channel of ``../channel.py`` drives the winding along the more resistive axis
+The channel of ``../gradient_channel.py`` drives the winding along the more resistive axis
 (Gy, copper at 60 C) and the pair of the tether from 0 to just above the operating
 current of the design basis. ``hwcheck.yaml`` holds what must be measured.
 
@@ -14,7 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
-import channel  # noqa: E402  (../channel.py)
+import gradient_channel as channel  # noqa: E402
 from hwcheck import spec  # noqa: E402
 from pcblib import writer  # noqa: E402
 

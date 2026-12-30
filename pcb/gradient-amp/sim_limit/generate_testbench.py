@@ -15,7 +15,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
-import channel  # noqa: E402  (../channel.py)
+import gradient_channel as channel  # noqa: E402
 from hwcheck import spec  # noqa: E402
 from pcblib import writer  # noqa: E402
 

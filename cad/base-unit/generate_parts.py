@@ -1,7 +1,7 @@
 """The made parts of the base unit: panels, plates, posts and the clamp of the tether.
 
 Seven parts, each as a STEP file and a dimensioned drawing. Every size comes from
-``params.py``, where the source of each stands: the enclosure and the bought modules
+``base_unit_params.py``, where the source of each stands: the enclosure and the bought modules
 have the sizes of their data sheets, and nothing here is a design number of the device.
 The title block names the design basis (``hwcheck.spec``).
 
@@ -12,7 +12,7 @@ import argparse
 from pathlib import Path
 
 import build123d as bd
-import params as p
+import base_unit_params as p
 from cadlib import brep, drawing
 from hwcheck import spec
 

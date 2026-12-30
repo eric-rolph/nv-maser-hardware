@@ -1,9 +1,9 @@
 """Characterise one gradient channel: rise time, overshoot, stability margin, dissipation, limit.
 
-    python pcb/gradient-amp/characterise.py            write results.json beside this file (about 20 s)
-    python pcb/gradient-amp/characterise.py --quick    two cases, print only
+    python pcb/gradient-amp/gradient_characterise.py            write results.json beside this file (about 20 s)
+    python pcb/gradient-amp/gradient_characterise.py --quick    two cases, print only
 
-It needs ngspice (docs/VERIFICATION.md, "Set up"). The circuit is that of channel.py, the
+It needs ngspice (docs/VERIFICATION.md, "Set up"). The circuit is that of gradient_channel.py, the
 one that the gate simulates in sim/ and sim_limit/; here it runs over both windings, two
 temperatures, the published and the chosen damping capacitor and their tolerances.
 
@@ -30,7 +30,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-import channel  # noqa: E402
+import gradient_channel as channel  # noqa: E402
 from hwcheck import spec  # noqa: E402
 from hwcheck.tools import ToolLocator, is_library  # noqa: E402
 

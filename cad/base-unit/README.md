@@ -11,7 +11,7 @@ Owner package: `hw-base-unit`
 
 | File | Holds |
 |---|---|
-| `params.py` | the parameter library: sizes of the bought modules with their sources, places in the enclosure, features of the made parts |
+| `base_unit_params.py` | the parameter library: sizes of the bought modules with their sources, places in the enclosure, features of the made parts |
 | `_pending_basis.yaml` | numbers that the vendored design basis does not hold yet, each with its future key and its source |
 | `generate_parts.py` | `front_panel`, `rear_panel`, `mounting_plate`, `deck_plate`, `deck_post`, `tether_clamp_base`, `tether_clamp_cap`: STEP file and drawing |
 | `generate_envelopes.py` | outlines of the bought modules for the assembly (`cad/assemblies/base_unit`) |
@@ -26,7 +26,7 @@ A bought aluminium enclosure of 4 rack units (Hammond RM4U1922VBK, 422 x 178 x 5
 
 The clamp of the tether is plastic and stands behind the front panel, so the braid does not touch the earthed panel. Service: with the top cover off, the boards on the deck are free; with the six screws of the posts out, the deck lifts with everything on it; the terminals of the two rear supplies face the back panel, 12 mm or more in front of the mains inlet.
 
-**Room kept for `hw-base-safety`.** Trip board 100 x 125 mm and gain board 78 x 125 mm, 45 mm high above their spacers, each on spacers in four tapped M3 holes 4 mm inside its corners (`params.reserved_board_holes`); a hole of 16.2 mm for a reset button, one of 22.3 mm for the stop button and three of 8 mm for lamps in the front panel; three insulated ports of 16 mm in the rear panel for IF-06, closed with plugs until they are used.
+**Room kept for `hw-base-safety`.** Trip board 100 x 125 mm and gain board 78 x 125 mm, 45 mm high above their spacers, each on spacers in four tapped M3 holes 4 mm inside its corners (`base_unit_params.reserved_board_holes`); a hole of 16.2 mm for a reset button, one of 22.3 mm for the stop button and three of 8 mm for lamps in the front panel; three insulated ports of 16 mm in the rear panel for IF-06, closed with plugs until they are used.
 
 **There is no fan.** The average power is 46 W; the outer faces alone keep the box about 10 K above the room (estimate), and the covers are vented. At the highest estimate of the power, 111 W, it would be 24 K.
 

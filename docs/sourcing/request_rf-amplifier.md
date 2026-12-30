@@ -31,7 +31,7 @@ Values with a key come from the design basis; those marked (R1) stand in its re-
 | Load | survives any load, open and short included, for the full pulse | the head may be unplugged |
 | Supply | one rail of 48 V; 10 mF stand beside the module; average current below 0.5 A; state the current gated off and gated on without drive | `cad/base-unit/budget.json` |
 | Converters | none inside; else state each frequency and whether it stops while gated off | REQ-EMI-005 |
-| Mechanics | module of 201 x 120 x 60 mm at most, mounted on a plate, cooled by it; RF ground may be the case; no fan | `cad/base-unit/params.py` |
+| Mechanics | module of 201 x 120 x 60 mm at most, mounted on a plate, cooled by it; RF ground may be the case; no fan | `cad/base-unit/base_unit_params.py` |
 | Connectors | state them; SMA or BNC wanted | - |
 
 ## Quantity

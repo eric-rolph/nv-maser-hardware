@@ -14,9 +14,9 @@ The amplifier is the published GPA-FHDO, four channels, of which the base unit f
 | File | Holds |
 |---|---|
 | `manifest.json`, `check_upstream.py` | every file of the pinned commit that a builder needs (Gerber and drill files, parts list, schematic, layout, licences, guide) with its hash; the script checks GitHub or a clone |
-| `channel.py` | one channel as a circuit, read from page `GPA_dortmund_2` of the schematic, with the changes below |
+| `gradient_channel.py` | one channel as a circuit, read from page `GPA_dortmund_2` of the schematic, with the changes below |
 | `sim/`, `sim_limit/` | the two testbenches that the gate runs: the operating current, and a command beyond the hardware limit |
-| `characterise.py`, `results.json` | rise time, overshoot, phase margin and dissipation over both windings, two temperatures, the rail as it sags and the tolerance of the damping capacitor |
+| `gradient_characterise.py`, `results.json` | rise time, overshoot, phase margin and dissipation over both windings, two temperatures, the rail as it sags and the tolerance of the damping capacitor |
 
 `bom/base-unit/gradient-amp.csv` has every line of the published parts list with a status, and the added parts.
 

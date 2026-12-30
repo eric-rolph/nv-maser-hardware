@@ -1,7 +1,7 @@
 """Envelopes of the bought modules of the base unit, for the assembly.
 
 Each is the outline of a bought part as its data sheet gives it, not a drawing to make
-it from. Sizes and their sources stand in ``params.py``.
+it from. Sizes and their sources stand in ``base_unit_params.py``.
 
     python generate_envelopes.py [--out-dir <folder>]
 """
@@ -9,7 +9,7 @@ it from. Sizes and their sources stand in ``params.py``.
 import argparse
 from pathlib import Path
 
-import params as p
+import base_unit_params as p
 from hwcheck import spec
 
 HERE = Path(__file__).resolve().parent
@@ -71,7 +71,7 @@ def main() -> None:
     out = parser.parse_args().out_dir
     basis_id = spec.load()["basis_id"]
     for name, (what, body) in models().items():
-        text = f"// {what}.\n// Written by generate_envelopes.py; sizes in params.py. Design basis {basis_id}.\n{body}\n"
+        text = f"// {what}.\n// Written by generate_envelopes.py; sizes in base_unit_params.py. Design basis {basis_id}.\n{body}\n"
         (out / f"{name}.scad").write_text(text, encoding="utf-8", newline="\n")
 
 

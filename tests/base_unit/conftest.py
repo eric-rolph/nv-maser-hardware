@@ -6,6 +6,7 @@ import csv
 import importlib.util
 import json
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -14,21 +15,33 @@ from hwcheck.pytest_plugin import require_tools
 from hwcheck.tools import ToolLocator
 
 FOLDERS = ("cad/base-unit", "pcb/gradient-amp")
+# Scripts whose own name another package may use too; they are loaded under a longer one.
+SCRIPTS = ("generate_budget", "check_upstream")
 
 
 def _load(repo, path: str):
-    """Import a file of the repository under its own name."""
+    """Import a file of this package, and refuse another module that has its name."""
     for folder in FOLDERS:
         if str(repo / folder) not in sys.path:
             sys.path.insert(0, str(repo / folder))
-    name = path.rsplit("/", 1)[1].removesuffix(".py")
+    stem = path.rsplit("/", 1)[1].removesuffix(".py")
+    name = f"base_unit_script_{stem}" if stem in SCRIPTS else stem
     if name in sys.modules:
-        return sys.modules[name]
+        module = sys.modules[name]
+        if Path(module.__file__).resolve() != (repo / path).resolve():
+            raise ImportError(f"{name} is already loaded from {module.__file__}, not from {path}")
+        return module
     module_spec = importlib.util.spec_from_file_location(name, repo / path)
     module = importlib.util.module_from_spec(module_spec)
     sys.modules[name] = module
     module_spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture(scope="session")
+def load(repo):
+    """``load("cad/base-unit/base_unit_params.py")`` -> the module of that file."""
+    return lambda path: _load(repo, path)
 
 
 @pytest.fixture(scope="session")
@@ -38,17 +51,17 @@ def basis(repo):
 
 @pytest.fixture(scope="session")
 def params(repo):
-    return _load(repo, "cad/base-unit/params.py")
+    return _load(repo, "cad/base-unit/base_unit_params.py")
 
 
 @pytest.fixture(scope="session")
 def channel(repo, params):
-    return _load(repo, "pcb/gradient-amp/channel.py")
+    return _load(repo, "pcb/gradient-amp/gradient_channel.py")
 
 
 @pytest.fixture(scope="session")
 def characterise(repo, channel):
-    return _load(repo, "pcb/gradient-amp/characterise.py")
+    return _load(repo, "pcb/gradient-amp/gradient_characterise.py")
 
 
 @pytest.fixture(scope="session")

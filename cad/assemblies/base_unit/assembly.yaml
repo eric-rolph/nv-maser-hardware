@@ -2,7 +2,7 @@
 #
 # Coordinates: x to the right, y from the front panel to the back, z up, millimetres;
 # origin at the inner lower front left corner of the enclosure. The places are those of
-# cad/base-unit/params.py; tests/base_unit/test_base_unit_cad.py compares every one of
+# cad/base-unit/base_unit_params.py; tests/base_unit/test_base_unit_cad.py compares every one of
 # them with that file. The rear panel stands 0.02 mm off, so that rounding in the meshes
 # does not count as shared volume. Cables, screws and the capacitor straps are not drawn.
 what: the base unit with its panels, plates and bought modules

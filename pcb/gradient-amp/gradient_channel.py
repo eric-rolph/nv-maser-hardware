@@ -25,7 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "cad" / "base-unit"))
 
-import params  # noqa: E402  (the parameter library of the base unit)
+import base_unit_params as params  # noqa: E402  (the parameter library of the base unit)
 from pcblib import symbols, writer  # noqa: E402
 
 SUPPLY_V = params.GRADIENT_RAIL_V

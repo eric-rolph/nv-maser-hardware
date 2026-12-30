@@ -12,7 +12,7 @@ import json
 import math
 from pathlib import Path
 
-import params as p
+import base_unit_params as p
 from hwcheck import spec
 
 HERE = Path(__file__).resolve().parent

@@ -1,7 +1,7 @@
 # Numbers of the base unit that the vendored design basis (spec/design_basis.yaml,
 # first issue) does not hold yet. Each has its value in SI units, the key it will
 # have, and the file it was read from. Generators read them from here through
-# params.py; the close-out package replaces them by keys once the basis is
+# base_unit_params.py; the close-out package replaces them by keys once the basis is
 # vendored again. Nothing here has been measured.
 #
 # 'state' is one of

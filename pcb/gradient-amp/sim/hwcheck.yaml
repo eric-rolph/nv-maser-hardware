@@ -3,7 +3,7 @@
 # current of the source V5. 'reach-operating-current' is the time from the step until
 # the load first carries the operating current, so it contains the whole edge and not
 # only its middle 80 %. The phase margin has no key in the vendored basis yet; it is
-# computed by ../loop_gain.py and held by tests/base_unit/test_gradient_amp.py.
+# computed by ../gradient_characterise.py and held by tests/base_unit/test_gradient_amp.py.
 sim:
   channel_tb.kicad_sch:
     analyses:
