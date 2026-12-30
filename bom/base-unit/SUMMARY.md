@@ -62,7 +62,7 @@ before it is ordered, and the totals below include it as it stands.
 | `gradient-amp.csv` | 29 | ADDED: set of chip resistors, 0805, 1 %, values in pcb/gradient-amp/README.md | Custom | GPA-CHIP-R | 1 | 0.00 USD | 2026-12-29 |
 | `rf-amplifier.csv` | 2 | RF power amplifier module, 0.1 to 30 MHz, 250 W pulsed, gated | Tomco Technologies | BTM00250-AlphaS | 1 | 0.00 USD | 2026-12-29 |
 | `rf-amplifier.csv` | 3 | BRING-UP ONLY: RF amplifier 30 W, 0.1 to 200 MHz, 24 V | Mini-Circuits | LZY-22+ | 1 | 2769.31 USD | 2026-12-29 |
-| `supplies.csv` | 8 | Inrush limiter 10 ohm 8 A | Ametherm | SL2210008 | 1 | 5.49 USD | 2026-12-29 |
+| `supplies.csv` | 8 | Inrush limiter 10 ohm 8 A | Ametherm | SL2210008 | 1 | 0.00 USD | 2026-12-29 |
 | `supplies.csv` | 9 | Mains inlet with two-pole switch and two-pole fuse drawer | Schurter | KM00.1105.11 | 1 | 0.00 USD | 2026-12-29 |
 | `supplies.csv` | 10 | Fuse 5 x 20 mm, time lag, 2 A 250 V, both poles of the mains | Littelfuse | 0218002.MXP | 2 | 0.20 USD | 2026-12-29 |
 | `tether.csv` | 2 | Coaxial line RG400, silver-plated copper, per metre | Huber+Suhner | RG_400_/U | 8 | 17.34 GBP | 2026-12-29 |
@@ -80,9 +80,9 @@ before it is ordered, and the totals below include it as it stands.
 | `enclosure.csv` | 12 | 4 | 8 | 12 | 0.00 | 0.00 | 31.83 |
 | `gradient-amp.csv` | 28 | 25 | 3 | 28 | 164.89 | 0.00 | 0.00 |
 | `rf-amplifier.csv` | 2 | 2 | 0 | 2 | 2769.31 | 0.00 | 0.00 |
-| `supplies.csv` | 9 | 9 | 0 | 3 | 1506.41 | 0.00 | 0.00 |
+| `supplies.csv` | 9 | 9 | 0 | 3 | 1500.92 | 0.00 | 0.00 |
 | `tether.csv` | 7 | 7 | 0 | 6 | 33.72 | 0.00 | 138.72 |
-| **All files of this unit** | 62 | 50 | 12 | 53 | **4474.33** | **1062.72** | **189.60** |
+| **All files of this unit** | 62 | 50 | 12 | 53 | **4468.84** | **1062.72** | **189.60** |
 
 ## Lines by status
 
