@@ -4,5 +4,5 @@ Part,Manufacturer,MPN,Qty,Source,Unit Price,Currency,Price Date,Status,Notes
 "Wire AWG 26, silver-plated copper, PTFE, per metre, ten signal and three supply cores",Allied Wire and Cable,M22759/11-26,34,Allied Wire and Cable,0,USD,2026-12-29,unverified,1.9 lb per 1000 ft at most by the specification; no price shown
 "Tubular braid 12.7 mm, tinned copper, per metre",Techflex,MBN0.50SV,3,Zoro,5.34,USD,2026-12-29,unverified,"price from a search result, the vendor page was not opened (81.39 USD for 50 ft); 3.5 lb per 100 ft"
 "Jacket, tube 14.5 x 16 mm, soft PVC or polyurethane, per metre",to be chosen,TUBE-14.5X16,2,to be chosen,0,USD,2026-12-29,unverified,no part found yet; mass estimated at 43 g per metre
-"SMA plug, crimped, for RG400",Amphenol RF,132195,3,Octopart listing,4.01,USD,2026-12-29,unverified,"price from a search result, the vendor page was not opened"
+"SMA plug, crimped, for RG400",Amphenol RF,132195,3,RF Parts Company,5.90,USD,2026-12-29,verified-page,https://www.rfparts.com/132195.html ; lead time in stock
 "Plug of the signal cores at the base unit, 16 contacts, 3 mm pitch",to be chosen,PLUG-16-3MM,1,to be chosen,0,USD,2026-12-29,unverified,"chosen together with the safety board of hw-base-safety, which carries its socket"

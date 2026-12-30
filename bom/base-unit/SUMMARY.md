@@ -10,16 +10,15 @@ price is as good as the status of its line: `verified-page` was read on the
 vendor's page on the price date, `quotation` comes from a written quotation
 that the notes name, and `unverified` was not checked by anybody.
 
-## Unverified lines (57)
+## Unverified lines (53)
 
-**57 of the 62 lines of this unit are unverified.** Nobody has
+**53 of the 62 lines of this unit are unverified.** Nobody has
 checked the part number or the price of these lines. Each one has to be verified
 before it is ordered, and the totals below include it as it stands.
 
 | File | Line | Part | Manufacturer | MPN | Qty | Unit price | Price date |
 |---|---:|---|---|---|---:|---:|---|
 | `console.csv` | 2 | Console board with case and power adapter: software radio with two 16 bit inputs and two outputs | Red Pitaya | IZD0021 | 1 | 947.72 EUR | 2026-12-29 |
-| `console.csv` | 3 | Shield box of the console, die-cast aluminium, 187.5 x 119.5 x 56 mm | Hammond | 1590D | 1 | 17.42 USD | 2026-12-29 |
 | `console.csv` | 5 | Adapter board between the console and the network cable of the gradient amplifier | Custom | GPA-RP-ADAPTER | 1 | 0.00 USD | 2026-12-29 |
 | `enclosure.csv` | 2 | Enclosure 4U, 16.60 x 7.00 x 22.00 in, aluminium, vented covers | Hammond | RM4U1922VBK | 1 | 0.00 USD | 2026-12-29 |
 | `enclosure.csv` | 3 | Panel of the enclosure, 16.60 x 7.00 in, to be machined | Hammond | RM4U19BKFP | 2 | 0.00 USD | 2026-12-29 |
@@ -63,8 +62,6 @@ before it is ordered, and the totals below include it as it stands.
 | `gradient-amp.csv` | 29 | ADDED: set of chip resistors, 0805, 1 %, values in pcb/gradient-amp/README.md | Custom | GPA-CHIP-R | 1 | 0.00 USD | 2026-12-29 |
 | `rf-amplifier.csv` | 2 | RF power amplifier module, 0.1 to 30 MHz, 250 W pulsed, gated | Tomco Technologies | BTM00250-AlphaS | 1 | 0.00 USD | 2026-12-29 |
 | `rf-amplifier.csv` | 3 | BRING-UP ONLY: RF amplifier 30 W, 0.1 to 200 MHz, 24 V | Mini-Circuits | LZY-22+ | 1 | 2769.31 USD | 2026-12-29 |
-| `supplies.csv` | 2 | Isolating transformer 250 VA, 120 V to 2 x 120 V, 4 kV, listed to UL 60601-1 | Triad Magnetics | VPM240-1040 | 1 | 353.60 USD | 2026-12-29 |
-| `supplies.csv` | 7 | Electrolytic capacitor 10 mF 75 V, screw terminals: bank of each pulsed rail | Cornell Dubilier | CGS103U075V3C | 2 | 85.00 USD | 2026-12-29 |
 | `supplies.csv` | 8 | Inrush limiter 10 ohm 8 A | Ametherm | SL2210008 | 1 | 5.49 USD | 2026-12-29 |
 | `supplies.csv` | 9 | Mains inlet with two-pole switch and two-pole fuse drawer | Schurter | KM00.1105.11 | 1 | 0.00 USD | 2026-12-29 |
 | `supplies.csv` | 10 | Fuse 5 x 20 mm, time lag, 2 A 250 V, both poles of the mains | Littelfuse | 0218002.MXP | 2 | 0.20 USD | 2026-12-29 |
@@ -73,28 +70,27 @@ before it is ordered, and the totals below include it as it stands.
 | `tether.csv` | 4 | Wire AWG 26, silver-plated copper, PTFE, per metre, ten signal and three supply cores | Allied Wire and Cable | M22759/11-26 | 34 | 0.00 USD | 2026-12-29 |
 | `tether.csv` | 5 | Tubular braid 12.7 mm, tinned copper, per metre | Techflex | MBN0.50SV | 3 | 5.34 USD | 2026-12-29 |
 | `tether.csv` | 6 | Jacket, tube 14.5 x 16 mm, soft PVC or polyurethane, per metre | to be chosen | TUBE-14.5X16 | 2 | 0.00 USD | 2026-12-29 |
-| `tether.csv` | 7 | SMA plug, crimped, for RG400 | Amphenol RF | 132195 | 3 | 4.01 USD | 2026-12-29 |
 | `tether.csv` | 8 | Plug of the signal cores at the base unit, 16 contacts, 3 mm pitch | to be chosen | PLUG-16-3MM | 1 | 0.00 USD | 2026-12-29 |
 
 ## Totals
 
 | File | Lines | Bought | Made | Unverified | Total USD | Total EUR | Total GBP |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `console.csv` | 4 | 3 | 1 | 3 | 17.42 | 1062.72 | 0.00 |
+| `console.csv` | 4 | 3 | 1 | 2 | 0.00 | 1062.72 | 19.05 |
 | `enclosure.csv` | 12 | 4 | 8 | 12 | 0.00 | 0.00 | 31.83 |
 | `gradient-amp.csv` | 28 | 25 | 3 | 28 | 164.89 | 0.00 | 0.00 |
 | `rf-amplifier.csv` | 2 | 2 | 0 | 2 | 2769.31 | 0.00 | 0.00 |
-| `supplies.csv` | 9 | 9 | 0 | 5 | 1734.49 | 0.00 | 0.00 |
-| `tether.csv` | 7 | 7 | 0 | 7 | 28.05 | 0.00 | 138.72 |
-| **All files of this unit** | 62 | 50 | 12 | 57 | **4714.16** | **1062.72** | **170.55** |
+| `supplies.csv` | 9 | 9 | 0 | 3 | 1506.41 | 0.00 | 0.00 |
+| `tether.csv` | 7 | 7 | 0 | 6 | 33.72 | 0.00 | 138.72 |
+| **All files of this unit** | 62 | 50 | 12 | 53 | **4474.33** | **1062.72** | **189.60** |
 
 ## Lines by status
 
 | Status | Lines |
 |---|---:|
-| verified-page | 5 |
+| verified-page | 9 |
 | quotation | 0 |
-| unverified | 57 |
+| unverified | 53 |
 
 ## Dates of the prices
 
