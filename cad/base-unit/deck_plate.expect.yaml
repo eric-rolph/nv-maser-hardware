@@ -1,0 +1,44 @@
+# Deck of the base unit, the floating signal ground. Origin at its front left corner, z up.
+material: aluminium 5052-H32 or 6061-T6
+density_g_cm3: 2.70
+process: cnc-metal
+tolerance_mm: 0.2
+min_wall_mm: 3.0
+min_feature_mm: 2.5
+outputs: [drawing, step]
+critical:
+  - id: width
+    what: width over the two side edges
+    nominal_mm: 400.0
+    tolerance_mm: 0.5
+    datum: A
+    method: caliper
+  - id: height
+    what: height over the lower and the upper edge
+    nominal_mm: 150.0
+    tolerance_mm: 0.5
+    datum: B
+    method: caliper
+  - id: post-pitch
+    what: outer posts, across
+    nominal_mm: 387.0
+    tolerance_mm: 0.2
+    datum: A
+    method: caliper
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [400.00, 150.00, 3.00]
+  mass_g: [481.63, 486.47]
+  volume_cm3: [178.38, 180.17]
+  walls:
+    - id: deck
+      from: [100.0, 75.0, -1.0]
+      to: [100.0, 75.0, 5.0]
+      min_mm: 3.0
+      why: the deck carries the RF module and the boards
+bom:
+  - file: bom/base-unit/enclosure.csv
+    mpn: BASE-DECK-R1
+    min_qty: 1

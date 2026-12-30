@@ -1,0 +1,62 @@
+# Front panel of the base unit. Origin at its lower left corner, z = 3.2 is the outside.
+material: aluminium 5052-H32 or 6061-T6
+density_g_cm3: 2.70
+process: cnc-metal
+tolerance_mm: 0.2
+min_wall_mm: 3.2
+min_feature_mm: 4.5
+outputs: [drawing, step]
+critical:
+  - id: width
+    what: width over the two side edges
+    nominal_mm: 421.64
+    tolerance_mm: 0.2
+    datum: A
+    method: caliper
+  - id: height
+    what: height over the lower and the upper edge
+    nominal_mm: 177.8
+    tolerance_mm: 0.2
+    datum: B
+    method: caliper
+  - id: tether-hole
+    what: hole for the tether, 5 mm of air all round
+    nominal_mm: 26.0
+    tolerance_mm: [0.0, 0.3]
+    datum: A
+    method: caliper
+  - id: stop-hole
+    what: hole for the stop button
+    nominal_mm: 22.3
+    tolerance_mm: [0.0, 0.4]
+    datum: A
+    method: pin gauge
+  - id: lamp-hole
+    what: holes for the three lamps
+    nominal_mm: 8.0
+    tolerance_mm: [0.0, 0.15]
+    datum: A
+    method: pin gauge
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [421.64, 177.80, 3.20]
+  mass_g: [633.22, 639.58]
+  volume_cm3: [234.53, 236.88]
+  clear_paths:
+    - id: tether
+      from: [303.2, 119.6, -2.0]
+      to: [303.2, 119.6, 6.0]
+      radius_mm: 12.9
+      why: the tether passes with air all round it
+  walls:
+    - id: panel
+      from: [200.0, 40.0, -1.0]
+      to: [200.0, 40.0, 5.0]
+      min_mm: 3.2
+      why: the panel carries the clamp of the tether
+bom:
+  - file: bom/base-unit/enclosure.csv
+    mpn: BASE-FRONT-R1
+    min_qty: 1

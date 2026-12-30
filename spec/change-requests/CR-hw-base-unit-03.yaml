@@ -1,0 +1,22 @@
+id: CR-hw-base-unit-03
+package: hw-base-unit
+date: 2026-12-29
+kind: basis
+target: REQ-GRD-003
+title: The 20 V of the gradient driver need a definition, and the rail has to be 28 V
+finding: >-
+  REQ-GRD-003 asks 20 V or more and does not say where. The published amplifier needs up to
+  9.4 V of head room at 8 A and 1.6 V for its shunt, so a rail of 20 V leaves 9 V for the load,
+  and the winding across B0 at 60 C with the tether needs 13.7 V at 8.1 A before any edge. The
+  edge of 30 us holds down to a rail of 26.5 V. The base unit uses 28 V.
+evidence:
+  - where: "pcb/gradient-amp/results.json, cases"
+    shows: "8 A after 25 to 27.5 us at 28 V and at the sagged 27.3 V, with 470 pF; after 58 to 60 us with the published 1 nF"
+  - where: "tests/base_unit/test_gradient_amp.py::test_the_edge_fails_on_a_lower_rail"
+    shows: "at 26.0 V the operating current is reached only after more than 30 us"
+proposal: >-
+  Replace "20 V or more" by "supply rail of 28 V for the GPA-FHDO design (26.5 V at least
+  during the edge)", key grad_driver_supply_min_V 26.5, and define the rise as the time from
+  the command to the operating current.
+touches: [REQ-GRD-003]
+status: open

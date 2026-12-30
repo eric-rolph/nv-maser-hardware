@@ -1,0 +1,16 @@
+# Envelope of a bought part, from its data sheet; the density 1.0 stands for no statement about its mass.
+material: bought push button
+density_g_cm3: 1.00
+process: bought
+tolerance_mm: 1.0
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [22.00, 22.00, 29.20]
+  mass_g: [11.04, 11.15]
+  volume_cm3: [11.04, 11.15]
+bom:
+  - file: bom/base-unit/enclosure.csv
+    mpn: 84-5220.0020
+    min_qty: 1

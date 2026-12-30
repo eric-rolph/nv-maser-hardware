@@ -1,0 +1,84 @@
+# The base unit as it is put together: enclosure, panels, plates and the bought modules.
+#
+# Coordinates: x to the right, y from the front panel to the back, z up, millimetres;
+# origin at the inner lower front left corner of the enclosure. The places are those of
+# cad/base-unit/base_unit_params.py; tests/base_unit/test_base_unit_cad.py compares every one of
+# them with that file. The rear panel stands 0.02 mm off, so that rounding in the meshes
+# does not count as shared volume. Cables, screws and the capacitor straps are not drawn.
+what: the base unit with its panels, plates and bought modules
+parts:
+  - {id: enclosure, model: cad/base-unit/enclosure_shell.scad, at: [0, 0, 0]}
+  - {id: front-panel, model: cad/base-unit/front_panel.step, at: [-3.2, 0, -1.6], turn: [90, 0, 0]}
+  - {id: rear-panel, model: cad/base-unit/rear_panel.step, at: [-3.2, 555.62, -1.6], turn: [90, 0, 0]}
+  - {id: mounting-plate, model: cad/base-unit/mounting_plate.step, at: [7.62, 8.5, 6.0]}
+  - {id: deck, model: cad/base-unit/deck_plate.step, at: [7.62, 48.0, 79.0]}
+  - {id: post-1, model: cad/base-unit/deck_post.step, at: [14.0, 53.0, 9.0]}
+  - {id: post-2, model: cad/base-unit/deck_post.step, at: [207.6, 53.0, 9.0]}
+  - {id: post-3, model: cad/base-unit/deck_post.step, at: [401.0, 53.0, 9.0]}
+  - {id: post-4, model: cad/base-unit/deck_post.step, at: [14.0, 193.0, 9.0]}
+  - {id: post-5, model: cad/base-unit/deck_post.step, at: [207.6, 193.0, 9.0]}
+  - {id: post-6, model: cad/base-unit/deck_post.step, at: [401.0, 193.0, 9.0]}
+  - {id: supply-gradient, model: cad/base-unit/supply_g5.scad, at: [145.05, 487.29, 9.0], turn: [0, 0, 180]}
+  - {id: supply-rf, model: cad/base-unit/supply_g5.scad, at: [279.05, 487.29, 9.0], turn: [0, 0, 180]}
+  - {id: supply-console, model: cad/base-unit/supply_g5.scad, at: [15.0, 227.0, 9.0]}
+  - {id: supply-analogue, model: cad/base-unit/supply_eb20.scad, at: [300.0, 209.0, 9.0]}
+  - {id: transformer, model: cad/base-unit/transformer.scad, at: [344.5, 418.0, 9.0]}
+  - {id: transformer-buck, model: cad/base-unit/transformer_buck.scad, at: [300.0, 289.5, 9.0]}
+  - {id: capacitor-gradient, model: cad/base-unit/capacitor.scad, at: [165.0, 237.0, 35.4]}
+  - {id: capacitor-rf, model: cad/base-unit/capacitor.scad, at: [165.0, 301.0, 35.4]}
+  - {id: console-box, model: cad/base-unit/console_box.scad, at: [214.0, 60.5, 23.0]}
+  - {id: rf-module, model: cad/base-unit/rf_module.scad, at: [10.5, 60.5, 40.9]}
+  - {id: gradient-amp, model: cad/base-unit/gradient_amp.scad, at: [12.0, 60.0, 92.0]}
+  - {id: safety-board, model: cad/base-unit/safety_board.scad, at: [219.0, 62.0, 92.0]}
+  - {id: gain-board, model: cad/base-unit/gain_board.scad, at: [324.0, 62.0, 92.0]}
+  - {id: isolator, model: cad/base-unit/isolator.scad, at: [290.0, 487.4, 23.5]}
+  - {id: mains-inlet, model: cad/base-unit/mains_inlet.scad, at: [331.1, 519.6, 36.6]}
+  - {id: stop-button, model: cad/base-unit/stop_button.scad, at: [60.0, -3.2, 128.0], turn: [-90, 0, 0]}
+  - {id: clamp-base, model: cad/base-unit/tether_clamp_base.step, at: [272.0, 0, 95.25]}
+  - {id: clamp-cap, model: cad/base-unit/tether_clamp_cap.step, at: [272.0, 0, 118.75]}
+interference: all
+clearances:
+  - id: deck-to-earthed-plate
+    between: [deck, mounting-plate]
+    min_mm: 69.0
+    why: the deck is the floating signal ground and the plate stands on protective earth
+  - id: console-box-to-earthed-plate
+    between: [console-box, mounting-plate]
+    min_mm: 8.0
+    why: the console box hangs under the deck and carries the signal ground
+  - id: rf-module-to-earthed-plate
+    between: [rf-module, mounting-plate]
+    min_mm: 8.0
+    why: the RF module hangs under the deck and carries the signal ground
+  - id: deck-to-enclosure
+    between: [deck, enclosure]
+    min_mm: 7.0
+    why: signal ground to the earthed side walls
+  - id: deck-to-mains-terminals
+    between: [deck, supply-console]
+    min_mm: 8.0
+    why: the terminal strip of the supply carries the isolated mains voltage
+  - id: gradient-amplifier-to-cover
+    between: [gradient-amp, enclosure]
+    min_mm: 8.0
+    why: air over the heat sinks, and signal ground to the earthed cover
+  - id: transformer-to-supply
+    between: [transformer, supply-rf]
+    min_mm: 3.0
+    why: air between the transformer and its neighbour, and room for its leads
+  - id: transformers-apart
+    between: [transformer, transformer-buck]
+    min_mm: 10.0
+    why: room for the leads of both, which are joined between them
+  - id: supply-terminals-to-inlet
+    between: [supply-rf, mains-inlet]
+    min_mm: 20.0
+    why: a hand and a screwdriver reach the terminals from the back
+  - id: stop-button-to-boards
+    between: [stop-button, gradient-amp]
+    min_mm: 20.0
+    why: the wires of the stop button bend in front of the gradient amplifier
+  - id: clamp-to-boards
+    between: [clamp-base, safety-board]
+    min_mm: 25.0
+    why: the conductors of the tether fan out behind the clamp

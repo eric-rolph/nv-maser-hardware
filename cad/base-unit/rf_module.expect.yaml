@@ -1,0 +1,16 @@
+# Envelope of a bought part, from its data sheet; the density 1.0 stands for no statement about its mass.
+material: bought module
+density_g_cm3: 1.00
+process: bought
+tolerance_mm: 2.0
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [200.66, 119.38, 38.10]
+  mass_g: [908.11, 917.24]
+  volume_cm3: [908.11, 917.24]
+bom:
+  - file: bom/base-unit/rf-amplifier.csv
+    mpn: BTM00250-AlphaS
+    min_qty: 1

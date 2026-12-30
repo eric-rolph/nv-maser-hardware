@@ -1,0 +1,19 @@
+# What one gradient channel must show when its command is above the hardware limit: the
+# current of the load never exceeds the limit of the design basis, on the edge and at the
+# end of the pulse, in either direction. The current of the load is that of the source V5.
+sim:
+  limit_tb.kicad_sch:
+    board: {waived: "the board is the published GPA-FHDO; its schematic stays in its own repository, pinned by ../manifest.json, and the values of the channel come from ../gradient_channel.py"}
+    analyses:
+      - "tran 0.1u 400u"
+      - "let iload=abs(i(v5))"
+    measures:
+      - id: peak-current
+        meas: "tran ipeak max iload"
+        requirement: REQ-GRD-004
+        max: {value: 10, unit: A, basis: {key: grad_current_hardware_limit_A}}
+      - id: current-in-limit
+        meas: "tran iheld find iload at=310u"
+        requirement: REQ-GRD-004
+        min: {value: 8, unit: A, basis: {key: grad_current_operating_max_A}}
+        max: {value: 10, unit: A, basis: {key: grad_current_hardware_limit_A}}

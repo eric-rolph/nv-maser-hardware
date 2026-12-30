@@ -1,0 +1,16 @@
+# Envelope of a bought part, from its data sheet; the density 1.0 stands for no statement about its mass.
+material: aluminium, bought
+density_g_cm3: 1.00
+process: bought
+tolerance_mm: 0.8
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [421.64, 552.40, 177.80]
+  mass_g: [1355.79, 1369.41]
+  volume_cm3: [1355.79, 1369.41]
+bom:
+  - file: bom/base-unit/enclosure.csv
+    mpn: RM4U1922VBK
+    min_qty: 1

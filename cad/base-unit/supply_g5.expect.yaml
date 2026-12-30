@@ -1,0 +1,16 @@
+# Envelope of a bought part, from its data sheet; the density 1.0 stands for no statement about its mass.
+material: bought supply
+density_g_cm3: 1.00
+process: bought
+tolerance_mm: 1.0
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [130.05, 149.10, 87.38]
+  mass_g: [1568.19, 1583.95]
+  volume_cm3: [1568.19, 1583.95]
+bom:
+  - file: bom/base-unit/supplies.csv
+    mpn: B28G110
+    min_qty: 1

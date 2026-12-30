@@ -1,0 +1,8 @@
+Part,Manufacturer,MPN,Qty,Source,Unit Price,Currency,Price Date,Status,Notes
+"Coaxial line RG400, silver-plated copper, per metre",Huber+Suhner,RG_400_/U,8,RS Components,17.34,GBP,2026-12-29,unverified,"three lines of 2.6 m; price from a search result, the vendor page was not opened (reel of 100 m at 1733.60 GBP); 64 g per metre"
+"Wire AWG 18, silver-plated copper, PTFE, per metre, for two twisted pairs",Allied Wire and Cable,M22759/11-18,11,Allied Wire and Cable,0,USD,2026-12-29,unverified,https://www.awcwire.com/product/m22759_11-18 gives 8 lb per 1000 ft; no price shown
+"Wire AWG 26, silver-plated copper, PTFE, per metre, ten signal and three supply cores",Allied Wire and Cable,M22759/11-26,34,Allied Wire and Cable,0,USD,2026-12-29,unverified,1.9 lb per 1000 ft at most by the specification; no price shown
+"Tubular braid 12.7 mm, tinned copper, per metre",Techflex,MBN0.50SV,3,Zoro,5.34,USD,2026-12-29,unverified,"price from a search result, the vendor page was not opened (81.39 USD for 50 ft); 3.5 lb per 100 ft"
+"Jacket, tube 14.5 x 16 mm, soft PVC or polyurethane, per metre",to be chosen,TUBE-14.5X16,2,to be chosen,0,USD,2026-12-29,unverified,no part found yet; mass estimated at 43 g per metre
+"SMA plug, crimped, for RG400",Amphenol RF,132195,3,RF Parts Company,5.90,USD,2026-12-29,verified-page,https://www.rfparts.com/132195.html ; lead time in stock
+"Plug of the signal cores at the base unit, 16 contacts, 3 mm pitch",to be chosen,PLUG-16-3MM,1,to be chosen,0,USD,2026-12-29,unverified,"chosen together with the safety board of hw-base-safety, which carries its socket"

@@ -5,7 +5,7 @@ Owner packages: by file, see the table.
 | | |
 |---|---|
 | Unit | base unit |
-| State | empty: no file of the table exists yet |
+| State | the lists of `hw-base-unit` exist: `console.csv`, `gradient-amp.csv`, `rf-amplifier.csv`, `supplies.csv`, `enclosure.csv`, `tether.csv`; those of `hw-base-safety` do not yet |
 | Requirements to meet | REQ-SYS-006, REQ-RCV-009, REQ-ELE-003, REQ-SAF-008 |
 
 | File | Owner package | Holds |

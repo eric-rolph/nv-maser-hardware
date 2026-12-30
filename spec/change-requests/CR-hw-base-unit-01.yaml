@@ -1,0 +1,24 @@
+id: CR-hw-base-unit-01
+package: hw-base-unit
+date: 2026-12-29
+kind: basis
+target: REQ-EMI-005
+title: The console the basis names cannot meet the converter rule
+finding: >-
+  REQ-EMI-005 allows no harmonic of a switching converter inside f0 +- 100 kHz unless the
+  converter is blanked during acquisition. REQ-RCV-009 names the console, whose board makes
+  its rails with switching converters. A converter of about 200 kHz has a harmonic inside the
+  keep-out of every station, any converter below 200 kHz must have one, and the console cannot
+  be blanked while it receives. The two requirements contradict each other.
+evidence:
+  - where: "cad/base-unit/budget.json, converters, console board"
+    shows: "harmonics at 2.2, 2.4, 2.6 and 3.0 MHz lie inside 100 kHz of the stations at 2.186, 2.441, 2.697 and 2.937 MHz"
+  - where: "github.com/pavel-demin/red-pitaya-notes, issue 1059, comment of 2022-08-20"
+    shows: "a user finds considerable fields of 200 kHz on the board with a near-field probe, and spurs that move with the input voltage; the maker states no frequency"
+proposal: >-
+  Keep the rule for every other converter. For the console state a level instead of a
+  frequency: with both inputs closed with 50 ohm and the gain of the station set, no line
+  inside the slice bandwidth of a station adds more than 5 % to the noise amplitude of the
+  terminated receiver, at one supply voltage between 4.8 and 5.2 V. Test it in T-V7.
+touches: [REQ-EMI-005, REQ-RCV-009]
+status: open

@@ -206,7 +206,7 @@ interfaces:
     packages: [hw-base-unit, hw-base-safety, hw-head-electronics]
     requirements: [REQ-SYS-004, REQ-SYS-005, REQ-RFC-008, REQ-RFC-018, REQ-GRD-003, REQ-GRD-004, REQ-ELE-006]
     carries: [transmit pulse, echo after the preamplifier, interference reference, gradient current, control and sensor lines, analogue supply]
-    connector: to be chosen by hw-base-unit; a braid over all conductors, non-magnetic at the head end
+    connector: fixed to the head without a connector; at the base unit coaxial SMA plugs, Mini-Fit plugs for the gradient pairs and a plug for the cores, all inside the enclosure behind a plastic clamp (docs/wiring/tether.md); a braid over all conductors, joined to the signal ground and never to the earthed panel
     conductors:
       - id: coax
         kind: coaxial line
@@ -294,7 +294,6 @@ interfaces:
         unit: m
         basis: {key: sys_tether_ferrite_keepout_m}
     open:
-      - which of the cores carries which line, and their returns, is decided by hw-base-unit
       - the supply voltage of the gradient pairs stands in the interface table of the design basis; here it is the smallest driver voltage
       - the number of ground points in the head and the impedance of the receive line stand in the interface table of the design basis only, with no key and no requirement in its machine-readable file
 
@@ -304,7 +303,7 @@ interfaces:
     packages: [hw-base-unit]
     requirements: [REQ-RCV-009, REQ-SAF-008]
     carries: [console commands and data over a network link]
-    connector: to be chosen by hw-base-unit; a network link isolated to the level of the supply, which an ordinary network port is not
+    connector: network jack of a passive isolator behind the rear panel (docs/wiring/console.md); the link is isolated to the level of the supply, which an ordinary network port is not
     conductors:
       - id: console-link
         kind: isolated network link

@@ -1,0 +1,56 @@
+# Lower half of the clamp of the tether. The face at y = 0 stands against the front panel.
+material: polyoxymethylene (POM-C), natural
+density_g_cm3: 1.41
+process: cnc-plastic
+tolerance_mm: 0.1
+min_wall_mm: 1.0
+min_feature_mm: 3.3
+outputs: [drawing, step]
+critical:
+  - id: width
+    what: width over the two side edges
+    nominal_mm: 56.0
+    tolerance_mm: 0.1
+    datum: A
+    method: caliper
+  - id: height
+    what: height over the lower and the upper edge
+    nominal_mm: 22.0
+    tolerance_mm: 0.1
+    datum: B
+    method: caliper
+  - id: bore
+    what: "bore for the tether, both halves on a 1.5 mm shim"
+    nominal_mm: 15.5
+    tolerance_mm: 0.1
+    datum: A
+    method: pin gauge
+  - id: depth
+    what: depth from the face at the panel
+    nominal_mm: 30.0
+    tolerance_mm: 0.1
+    datum: C
+    method: caliper
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [56.00, 30.00, 22.00]
+  mass_g: [47.75, 48.23]
+  volume_cm3: [33.86, 34.2]
+  clear_paths:
+    - id: tether
+      from: [28.0, -5.0, 22.75]
+      to: [28.0, 35.0, 22.75]
+      radius_mm: 7.6
+      why: the tether lies in the groove
+  walls:
+    - id: floor
+      from: [28.0, 15.0, -1.0]
+      to: [28.0, 15.0, 20.0]
+      min_mm: 14.9
+      why: plastic between the tether and the screws
+bom:
+  - file: bom/base-unit/enclosure.csv
+    mpn: BASE-CLAMP-LOW-R1
+    min_qty: 1
