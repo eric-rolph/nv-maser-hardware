@@ -15,7 +15,7 @@ def page(repo):
     return lambda name: (repo / name).read_text(encoding="utf-8")
 
 
-def test_the_request_for_the_rf_amplifier_has_every_field_of_the_requirement(page, basis):
+def test_the_request_for_the_rf_amplifier_has_every_field_of_the_requirement(page, basis, params):
     text = page("docs/sourcing/request_rf-amplifier.md")
     fields = set(re.findall(r"^\| ([A-Z][^|]*?) \|", text, flags=re.MULTILINE))
     assert {
@@ -23,7 +23,17 @@ def test_the_request_for_the_rf_amplifier_has_every_field_of_the_requirement(pag
         "Output impedance while driven", "Output impedance after the drive ends", "Phase-reversed segment",
         "Start of the pulse", "Blanking", "Noise at the output, gated off", "Gate", "Load", "Supply", "Converters",
     } <= fields  # fmt: skip
-    assert "2.0 to 3.0 MHz" in text and "70 dB or more" in text and "up to 60 us" in text
+    low, high = (f / 1e6 for f in params.pending("ele_rf_frequency_range_Hz"))
+    assert f"| Frequency | {low:.1f} to {high:.1f} MHz;" in text
+    assert f"| Blanking | {params.pending('ele_rf_blanking_min_dB'):.0f} dB or more" in text
+    assert f"| Pulse length | up to {params.pending('ele_rf_pulse_length_max_s') * 1e6:.0f} us" in text
+    low, high = params.pending("rf_source_resistance_range_ohm")
+    assert f"| Output impedance while driven | between {low:.0f} and {high:.0f} ohm" in text
+    held = params.pending("rf_source_stated_time_after_pulse_s") * 1e6
+    assert f"| Output impedance after the drive ends | the same, for {held:.0f} us" in text
+    assert f"| Duty | up to {params.pending('rf_duty_with_damping_fraction') * 100:.1f} %" in text
+    assert f"more than {params.pending('rf_peak_power_max_W'):.0f} W at the coil" in text
+    assert f"{params.pending('rf_power_at_amplifier_connector_W'):.0f} W or more at the connector" in text
     assert basis.value("rf_peak_power_min_W") <= 110.0
 
 
@@ -68,6 +78,13 @@ def test_the_interfaces_of_the_base_unit_are_decided(repo):
     for ident in ("IF-04", "IF-05"):
         assert "to be chosen" not in doc["interfaces"][ident]["connector"], ident
         assert "hw-base-unit" in spec.PACKAGES and "hw-base-unit" in doc["interfaces"][ident]["packages"]
+
+
+def test_a_claim_nobody_read_at_its_source_is_not_in_a_verified_line(lines):
+    row = next(row for row in lines("console") if row["MPN"] == "MED MI 1005")
+    assert row["Status"] == "verified-page"
+    assert "patient" not in row["Part"]
+    assert "two means of patient protection" in row["Notes"] and "UNVERIFIED" in row["Notes"]
 
 
 def test_open_lines_are_counted_in_the_summary(page, lines):

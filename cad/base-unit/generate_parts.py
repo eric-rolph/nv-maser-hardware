@@ -101,6 +101,7 @@ def mounting_plate():
             *(hole(on_plate(h), 3.2, t) for h in p.analogue_supply_holes()),
             *(window(on_plate(h), (12.0, 4.0), t) for h in p.strap_slots()),
             hole(on_plate(p.PLACES["transformer"]), 8.5, t),
+            *(hole(on_plate(h), 4.5, t) for h in p.bucking_transformer_holes()),
             *(hole(on_plate(h), 4.5, t) for h in p.POST_XY),
             *(hole(on_plate(h), 4.5, t) for h in p.PLATE_FIXING_XY),
         ],
@@ -256,7 +257,8 @@ def draw_plate(solid):
         places("  and", supplies[6:]),
         places("analogue supply, 4-40, dia 3.2", [on_plate(h) for h in p.analogue_supply_holes()]),
         places("strap slots, 12 x 4 along A", [on_plate(h) for h in p.strap_slots()]),
-        places("transformer, dia 8.5", [on_plate(p.PLACES["transformer"])]),
+        places("transformer, dia 8.5", [on_plate(p.PLACES["transformer"])])
+        + ";  " + places("small transformer, dia 4.5", [on_plate(h) for h in p.bucking_transformer_holes()]),
         places("posts, dia 4.5", [on_plate(h) for h in p.POST_XY]),
         places("fixing to the enclosure, dia 4.5", [on_plate(h) for h in p.PLATE_FIXING_XY]),
     ):

@@ -23,6 +23,7 @@ parts:
   - {id: supply-console, model: cad/base-unit/supply_g5.scad, at: [15.0, 227.0, 9.0]}
   - {id: supply-analogue, model: cad/base-unit/supply_eb20.scad, at: [300.0, 209.0, 9.0]}
   - {id: transformer, model: cad/base-unit/transformer.scad, at: [344.5, 418.0, 9.0]}
+  - {id: transformer-buck, model: cad/base-unit/transformer_buck.scad, at: [300.0, 289.5, 9.0]}
   - {id: capacitor-gradient, model: cad/base-unit/capacitor.scad, at: [165.0, 237.0, 35.4]}
   - {id: capacitor-rf, model: cad/base-unit/capacitor.scad, at: [165.0, 301.0, 35.4]}
   - {id: console-box, model: cad/base-unit/console_box.scad, at: [214.0, 60.5, 23.0]}
@@ -65,6 +66,10 @@ clearances:
     between: [transformer, supply-rf]
     min_mm: 3.0
     why: air between the transformer and its neighbour, and room for its leads
+  - id: transformers-apart
+    between: [transformer, transformer-buck]
+    min_mm: 10.0
+    why: room for the leads of both, which are joined between them
   - id: supply-terminals-to-inlet
     between: [supply-rf, mains-inlet]
     min_mm: 20.0

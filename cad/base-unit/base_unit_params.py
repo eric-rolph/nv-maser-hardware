@@ -84,6 +84,8 @@ G5_HOLES = (4.5 * INCH, 3.0 * INCH, 1.0 * INCH)  # across, along, first pair beh
 EB20 = (3.53 * INCH, 2.53 * INCH, 2.43 * INCH)  # Acopian case EB-20, same source
 EB20_HOLES = (3.20 * INCH, 2.20 * INCH)  # 4-40
 TOROID_D, TOROID_H = 123.0, 60.0  # Triad VPM240-1040, series data sheet of 2019-06-03
+BUCK = (3.312 * INCH, 2.00 * INCH, 1.937 * INCH)  # Triad F-16X, data sheet of 2023-04-28
+BUCK_HOLES = 2.812 * INCH  # apart, along the length; 0.187 in
 CONSOLE_BOX = (187.5, 119.5, 56.0)  # Hammond 1590D
 RF_MODULE = (7.9 * INCH, 4.7 * INCH, 1.5 * INCH)  # Tomco BTM00250-AlphaS as a dealer lists it: UNVERIFIED
 GRADIENT_BOARD = (200.0, 130.0)  # outline in the job file of CAMOutputs 1.2
@@ -103,6 +105,7 @@ PLACES = {
     "supply_console": (15.0, 227.0, _Z),
     "supply_analogue": (300.0, 209.0, _Z),
     "transformer": (344.5, 418.0, _Z),  # its axis
+    "transformer_buck": (300.0, 289.5, _Z),
     "capacitor_gradient": (165.0, 237.0, _Z + CAPACITOR_D / 2 + 1.0),  # its axis, from its end
     "capacitor_rf": (165.0, 301.0, _Z + CAPACITOR_D / 2 + 1.0),
     "console_box": (214.0, 60.5, DECK_Z - CONSOLE_BOX[2]),
@@ -133,6 +136,12 @@ def analogue_supply_holes() -> list[tuple[float, float]]:
     across, along = EB20_HOLES
     x, y = x + (EB20[0] - across) / 2, y + (EB20[1] - along) / 2
     return [(x + i * across, y + j * along) for i in (0, 1) for j in (0, 1)]
+
+
+def bucking_transformer_holes() -> list[tuple[float, float]]:
+    """The two holes of the feet of the small transformer, taken as centred on its outline."""
+    x, y, _z = PLACES["transformer_buck"]
+    return [(x + (BUCK[0] + side * BUCK_HOLES) / 2, y + BUCK[1] / 2) for side in (-1, 1)]
 
 
 def strap_slots() -> list[tuple[float, float]]:

@@ -30,6 +30,8 @@ values:
   ele_rf_pulse_length_max_s: {value: 6.0e-05, state: reissue, source: reissue}
   ele_rf_blanking_min_dB: {value: 70.0, state: reissue, source: reissue}
   rx_stability_phase_margin_min_rad: {value: 0.785398163, state: reissue, source: reissue}  # of the receiver; the plan asks the same 45 degrees of the gradient amplifier
+  rf_duty_model_fraction: {value: [0.004331, 0.004256, 0.005384, 0.01047], state: reissue, source: reissue}  # passive protocols, by station
+  grad_rms_current_normal_use_model_A: {value: 0.2079, state: reissue, source: reissue}  # one pulse per repetition at the 10 mm station
   grad_rms_current_limit_A: {value: 1.0, state: reissue, source: reissue}
   grad_trip_time_max_s: {value: 0.5, state: reissue, source: reissue}
   safe_tether_pull_N: {value: 60.0, state: reissue, source: reissue}

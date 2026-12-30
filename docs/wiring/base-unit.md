@@ -4,7 +4,7 @@ Owner package: `hw-base-unit`. Interfaces IF-04 and IF-05 of [interfaces.yaml](i
 
 ```
  REAR PANEL                                                                 FRONT PANEL
- mains -> inlet -> NTC -> transformer -> 120 V floating
+ mains -> inlet -> NTC -> transformer -> bucking transformer -> 118 V floating
                                      |-> B28G110 28 V --+-- 10 mF -> gradient amplifier ==G1..G4==> tether
                                      |-> B48GT60 48 V --+-- 10 mF -> [relay of the trip board] -> RF module
                                      |-> B5G210   5 V ----------> console
@@ -23,7 +23,7 @@ Owner package: `hw-base-unit`. Interfaces IF-04 and IF-05 of [interfaces.yaml](i
 |---|---|---|---|---|
 | 1 | inlet L, N | limiter, then transformer primary | AWG 18, 600 V | through both fuses and both poles of the switch |
 | 2 | inlet PE | stud in the rear panel | AWG 16, green and yellow | ring lug, bare metal under it; then to plate, covers, front panel |
-| 3 | transformer secondary | the four supplies | AWG 18, twisted, 600 V | star; along the rear and the left side of the plate, away from the deck |
+| 3 | transformer secondary | bucking transformer, then the four supplies | AWG 18, twisted, 600 V | [supplies.md](supplies.md), "Voltage of the isolated bus"; star behind the bucking transformer; along the rear and the left side of the plate, away from the deck |
 | 4 | B28G110 | capacitor, then X2 of the gradient amplifier | AWG 16, twisted | all contacts of each pole of X2 in parallel |
 | 5 | B48GT60 | capacitor, then relay of the trip board, then RF module | AWG 16, twisted | the relay stands behind the capacitor, so a trip leaves no energy at the module |
 | 6 | B5G210 | console | AWG 20, twisted | one ferrite core at the console box, two turns |

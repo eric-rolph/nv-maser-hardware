@@ -45,6 +45,7 @@ def models() -> dict[str, tuple[str, str]]:
         ),
         "supply_eb20": ("Acopian supply in case EB-20", box(p.EB20)),
         "transformer": ("Triad VPM240-1040, axis at the origin", cylinder(p.TOROID_D, p.TOROID_H)),
+        "transformer_buck": ("Triad F-16X, feet and leads within its outline", box(p.BUCK)),
         "console_box": ("Hammond 1590D with the console inside", box(p.CONSOLE_BOX)),
         "rf_module": ("Tomco BTM00250-AlphaS, outline of a dealer page (UNVERIFIED)", box(p.RF_MODULE)),
         "gradient_amp": (

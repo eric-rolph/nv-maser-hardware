@@ -59,6 +59,13 @@ def test_screw_holes_match_the_makers_drawings(params):
         assert min(abs(h[1] - face) for h in holes) == pytest.approx(25.4)
 
 
+def test_the_bucking_transformer_stands_on_its_makers_holes(params):
+    holes = params.bucking_transformer_holes()
+    assert len(holes) == 2 and holes[1][0] - holes[0][0] == pytest.approx(2.812 * 25.4)
+    x, y, _z = params.PLACES["transformer_buck"]
+    assert all(x < h[0] < x + params.BUCK[0] and y < h[1] < y + params.BUCK[1] for h in holes)
+
+
 def test_the_boards_of_the_other_package_have_their_room_and_holes(params):
     for name in ("safety_board", "gain_board"):
         assert len(params.reserved_board_holes(name)) == 4

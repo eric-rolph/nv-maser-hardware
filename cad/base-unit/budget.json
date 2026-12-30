@@ -36,8 +36,8 @@
      "high": 0.23
     },
     "mains_W": {
-     "low": 1.98,
-     "nominal": 9.19,
+     "low": 1.96,
+     "nominal": 9.14,
      "high": 23.24
     },
     "full_load_VA": 67.5
@@ -57,14 +57,79 @@
    }
   },
   "average_W": {
-   "low": 26.77,
-   "nominal": 45.66,
-   "high": 110.54
+   "low": 27.76,
+   "nominal": 47.1,
+   "high": 113.04
   },
   "limit_average_W": 50.0,
-  "largest_from_the_mains_VA": 218.8,
-  "largest_from_the_mains_what": "every supply at its rated current at once; the electronic current limits of the supplies bound it, so it bounds the peak of the mains power",
+  "every_supply_at_rated_output_VA": 221.3,
+  "every_supply_at_rated_output_what": "sum of the rated input currents at 125 V and the losses of the transformers. Not a bound: while the capacitors charge after switching on, a supply runs in its current limit, whose level is on no page that was read",
   "limit_peak_W": 600.0
+ },
+ "mains": {
+  "what": "calculated from the data sheets of both transformers; the regulation of the smaller one is a typical value",
+  "supply_bus": {
+   "accepted_V": [
+    105.0,
+    125.0
+   ],
+   "normal_load_VA": 55.1,
+   "full_load_VA": 213.8,
+   "at_120_V_mains": {
+    "without_bucking_no_load_V": 127.1,
+    "without_bucking_normal_load_V": 125.5,
+    "no_load_V": 119.5,
+    "normal_load_V": 118.2,
+    "full_load_V": 114.4
+   },
+   "mains_range_V": [
+    110.2,
+    126.9
+   ],
+   "mains_range_what": "with the 120 V tap: 105 V left at full load, 125 V reached with the normal load"
+  },
+  "by_voltage": [
+   {
+    "mains_V": 100,
+    "primary_tap_V": 100,
+    "fuse_A": 2.5,
+    "full_load_A": 2.21,
+    "inrush_peak_A": 14.1,
+    "bus_normal_load_V": 118.2
+   },
+   {
+    "mains_V": 120,
+    "primary_tap_V": 120,
+    "fuse_A": 2.0,
+    "full_load_A": 1.84,
+    "inrush_peak_A": 17.0,
+    "bus_normal_load_V": 118.2
+   },
+   {
+    "mains_V": 220,
+    "primary_tap_V": 220,
+    "fuse_A": 1.25,
+    "full_load_A": 1.01,
+    "inrush_peak_A": 31.1,
+    "bus_normal_load_V": 118.2
+   },
+   {
+    "mains_V": 230,
+    "primary_tap_V": 240,
+    "fuse_A": 1.25,
+    "full_load_A": 0.96,
+    "inrush_peak_A": 32.5,
+    "bus_normal_load_V": 113.3
+   },
+   {
+    "mains_V": 240,
+    "primary_tap_V": 240,
+    "fuse_A": 1.25,
+    "full_load_A": 0.92,
+    "inrush_peak_A": 33.9,
+    "bus_normal_load_V": 118.2
+   }
+  ]
  },
  "pulses": {
   "gradient_rail_W": 453.6,
@@ -186,19 +251,23 @@
     "value": 2.5,
     "source": "maker's data sheet"
    },
+   "bucking transformer": {
+    "value": 0.59,
+    "source": "maker's data sheet, 1.30 lb"
+   },
    "RF module, gradient amplifier, console with box, capacitors, wiring": {
     "value": 4.0,
     "source": "estimate"
    }
   },
-  "total_kg": 21.3,
+  "total_kg": 21.9,
   "volume_L": 41.9
  },
  "air": {
   "area_without_bottom_m2": 0.584,
   "rise_K": {
-   "nominal": 9.8,
-   "high": 23.6
+   "nominal": 10.1,
+   "high": 24.2
   },
   "what": "without the help of the vented covers, so an upper estimate for the mean of the faces"
  }

@@ -12,7 +12,7 @@ that the notes name, and `unverified` was not checked by anybody.
 
 ## Unverified lines (53)
 
-**53 of the 62 lines of this unit are unverified.** Nobody has
+**53 of the 63 lines of this unit are unverified.** Nobody has
 checked the part number or the price of these lines. Each one has to be verified
 before it is ordered, and the totals below include it as it stands.
 
@@ -62,9 +62,9 @@ before it is ordered, and the totals below include it as it stands.
 | `gradient-amp.csv` | 29 | ADDED: set of chip resistors, 0805, 1 %, values in pcb/gradient-amp/README.md | Custom | GPA-CHIP-R | 1 | 0.00 USD | 2026-12-29 |
 | `rf-amplifier.csv` | 2 | RF power amplifier module, 0.1 to 30 MHz, 250 W pulsed, gated | Tomco Technologies | BTM00250-AlphaS | 1 | 0.00 USD | 2026-12-29 |
 | `rf-amplifier.csv` | 3 | BRING-UP ONLY: RF amplifier 30 W, 0.1 to 200 MHz, 24 V | Mini-Circuits | LZY-22+ | 1 | 2769.31 USD | 2026-12-29 |
-| `supplies.csv` | 8 | Inrush limiter 10 ohm 8 A | Ametherm | SL2210008 | 1 | 0.00 USD | 2026-12-29 |
-| `supplies.csv` | 9 | Mains inlet with two-pole switch and two-pole fuse drawer | Schurter | KM00.1105.11 | 1 | 0.00 USD | 2026-12-29 |
-| `supplies.csv` | 10 | Fuse 5 x 20 mm, time lag, 2 A 250 V, both poles of the mains | Littelfuse | 0218002.MXP | 2 | 0.20 USD | 2026-12-29 |
+| `supplies.csv` | 9 | Inrush limiter 10 ohm 8 A | Ametherm | SL2210008 | 1 | 0.00 USD | 2026-12-29 |
+| `supplies.csv` | 10 | Mains inlet with two-pole switch and two-pole fuse drawer | Schurter | KM00.1105.11 | 1 | 0.00 USD | 2026-12-29 |
+| `supplies.csv` | 11 | Fuse 5 x 20 mm, time lag, 2 A 250 V, both poles of the mains, for 120 V | Littelfuse | 0218002.MXP | 2 | 0.20 USD | 2026-12-29 |
 | `tether.csv` | 2 | Coaxial line RG400, silver-plated copper, per metre | Huber+Suhner | RG_400_/U | 8 | 17.34 GBP | 2026-12-29 |
 | `tether.csv` | 3 | Wire AWG 18, silver-plated copper, PTFE, per metre, for two twisted pairs | Allied Wire and Cable | M22759/11-18 | 11 | 0.00 USD | 2026-12-29 |
 | `tether.csv` | 4 | Wire AWG 26, silver-plated copper, PTFE, per metre, ten signal and three supply cores | Allied Wire and Cable | M22759/11-26 | 34 | 0.00 USD | 2026-12-29 |
@@ -80,15 +80,15 @@ before it is ordered, and the totals below include it as it stands.
 | `enclosure.csv` | 12 | 4 | 8 | 12 | 0.00 | 0.00 | 31.83 |
 | `gradient-amp.csv` | 28 | 25 | 3 | 28 | 164.90 | 0.00 | 0.00 |
 | `rf-amplifier.csv` | 2 | 2 | 0 | 2 | 2769.31 | 0.00 | 0.00 |
-| `supplies.csv` | 9 | 9 | 0 | 3 | 1500.92 | 0.00 | 0.00 |
+| `supplies.csv` | 10 | 10 | 0 | 3 | 1516.40 | 0.00 | 0.00 |
 | `tether.csv` | 7 | 7 | 0 | 6 | 33.72 | 0.00 | 138.72 |
-| **All files of this unit** | 62 | 50 | 12 | 53 | **4468.85** | **1062.72** | **189.60** |
+| **All files of this unit** | 63 | 51 | 12 | 53 | **4484.33** | **1062.72** | **189.60** |
 
 ## Lines by status
 
 | Status | Lines |
 |---|---:|
-| verified-page | 9 |
+| verified-page | 10 |
 | quotation | 0 |
 | unverified | 53 |
 

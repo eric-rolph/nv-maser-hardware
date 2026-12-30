@@ -29,7 +29,16 @@ SUPPLIES = {
 }
 POWER_FACTOR = (0.6, 0.7, 0.85)  # of a linear supply with a capacitor input: estimate
 FIXED_LOSS_W = (0.5, 1.0, 1.5)  # iron loss of each supply: estimate
-TRANSFORMER_LOSS_W = (2.0, 3.0, 5.0)  # iron loss of the 250 VA toroid: estimate
+TRANSFORMER_LOSS_W = (3.0, 4.5, 7.5)  # 250 VA toroid 2, 3, 5 W and bucking transformer 1, 1.5, 2.5 W: estimates
+
+# The transformers. Triad VPM240-1040: 250 VA, 120 V at full load with the nominal mains on its
+# primary tap, regulation 5.9 % (series data sheet of 2019-06-03). Triad F-16X: 6.3 V at 3 A with
+# 115 V, regulation 15 % typical (data sheet of 2023-04-28).
+TOROID_VA, TOROID_V, TOROID_REGULATION = 250.0, 120.0, 0.059
+BUCK_V, BUCK_A, BUCK_PRIMARY_V, BUCK_REGULATION = 6.3, 3.0, 115.0, 0.15
+SUPPLY_INPUT_V = (105.0, 125.0)  # maker's page of the four supplies
+INRUSH_OHM = 10.0  # Ametherm SL2210008, cold
+MAINS = ((100, 100, 2.5), (120, 120, 2.0), (220, 220, 1.25), (230, 240, 1.25), (240, 240, 1.25))  # mains, tap, fuse
 RF_EFFICIENCY = 0.45  # of a 100 W class amplifier in its pulse: design basis, REQ-SYS-006
 OPA549_QUIESCENT_A = (0.026, 0.026, 0.035)  # each, data sheet, typical and largest
 FITTED_CHANNELS = 2
@@ -44,12 +53,13 @@ def load_currents() -> dict[str, tuple[float, float, float]]:
     basis = spec.load()
     operating = basis.value("grad_current_operating_max_A")
     limit = p.pending("grad_rms_current_limit_A")
-    normal_rms = 0.2079  # A r.m.s. in normal use: grad_rms_current_normal_use_model_A of the re-issue
+    normal_rms = p.pending("grad_rms_current_normal_use_model_A")
     pulses = [FITTED_CHANNELS * rms**2 / operating for rms in (0.0, normal_rms, limit)]
     logic = (0.03, 0.04, 0.06)  # converters, references, regulators of the board: estimate
     gradient = [2 * FITTED_CHANNELS * OPA549_QUIESCENT_A[i] + logic[i] + pulses[i] for i in range(3)]
     in_pulse = p.pending("rf_power_at_amplifier_connector_W") / RF_EFFICIENCY / p.RF_RAIL_V
-    duty = (0.0043, 0.0106, p.pending("rf_duty_with_damping_fraction"))  # passive protocols, then the limit asked for
+    passive = p.pending("rf_duty_model_fraction")
+    duty = (min(passive), max(passive), p.pending("rf_duty_with_damping_fraction"))  # the last is the limit asked for
     idle = (0.0, 0.05, 0.10)  # of the gated module: estimate, asked in the request for quotation
     return {
         "console": (1.0, 1.2, 2.0),  # 6 W average is the estimate of the system memo, 2 A the most by the data sheet
@@ -74,9 +84,60 @@ def power() -> dict:
         "per_supply": rows,
         "average_W": three(*totals),
         "limit_average_W": basis.value("sys_base_power_avg_max_W"),
-        "largest_from_the_mains_VA": round(everything, 1),
-        "largest_from_the_mains_what": "every supply at its rated current at once; the electronic current limits of the supplies bound it, so it bounds the peak of the mains power",
+        "every_supply_at_rated_output_VA": round(everything, 1),
+        "every_supply_at_rated_output_what": "sum of the rated input currents at 125 V and the losses of the transformers. Not a bound: while the capacitors charge after switching on, a supply runs in its current limit, whose level is on no page that was read",
         "limit_peak_W": basis.value("sys_base_power_peak_max_W"),
+    }
+
+
+def bus_voltage(mains: float, load_va: float, *, bucked: bool = True) -> float:
+    """Voltage at the four supplies with ``mains`` (1.0 is nominal on its tap) and a load.
+
+    Straight lines between the voltages without load and at full load of each transformer.
+    The bucking transformer has its primary across the bus and its 6.3 V winding in series,
+    opposed, so the bus is the secondary voltage divided by 1 + its ratio.
+    """
+    secondary = mains * TOROID_V * (1.0 + TOROID_REGULATION * (1.0 - load_va / TOROID_VA))
+    if not bucked:
+        return secondary
+    share = load_va / TOROID_V / BUCK_A
+    return secondary / (1.0 + BUCK_V * (1.0 + BUCK_REGULATION * (1.0 - share)) / BUCK_PRIMARY_V)
+
+
+def mains() -> dict:
+    """What the supplies get from the mains, and fuse and inrush for each mains voltage."""
+    largest = power()["every_supply_at_rated_output_VA"]
+    currents = load_currents()
+    normal = sum(currents[name][1] / rated * amps * MAINS_V for name, (_v, rated, amps) in SUPPLIES.items())
+    full = largest - TRANSFORMER_LOSS_W[2]
+    low, high = SUPPLY_INPUT_V
+    return {
+        "what": "calculated from the data sheets of both transformers; the regulation of the smaller one is a typical value",
+        "supply_bus": {
+            "accepted_V": list(SUPPLY_INPUT_V),
+            "normal_load_VA": round(normal, 1),
+            "full_load_VA": round(full, 1),
+            "at_120_V_mains": {
+                "without_bucking_no_load_V": round(bus_voltage(1.0, 0.0, bucked=False), 1),
+                "without_bucking_normal_load_V": round(bus_voltage(1.0, normal, bucked=False), 1),
+                "no_load_V": round(bus_voltage(1.0, 0.0), 1),
+                "normal_load_V": round(bus_voltage(1.0, normal), 1),
+                "full_load_V": round(bus_voltage(1.0, full), 1),
+            },
+            "mains_range_V": [round(120.0 * low / bus_voltage(1.0, full), 1), round(120.0 * high / bus_voltage(1.0, normal), 1)],
+            "mains_range_what": "with the 120 V tap: 105 V left at full load, 125 V reached with the normal load",
+        },
+        "by_voltage": [
+            {
+                "mains_V": volts,
+                "primary_tap_V": tap,
+                "fuse_A": fuse,
+                "full_load_A": round(largest / volts, 2),
+                "inrush_peak_A": round(volts * math.sqrt(2.0) / INRUSH_OHM, 1),
+                "bus_normal_load_V": round(bus_voltage(volts / tap, normal), 1),
+            }
+            for volts, tap, fuse in MAINS
+        ],
     }
 
 
@@ -168,6 +229,7 @@ def masses() -> dict:
         "three supplies G5": (3 * 4.875 * 0.45359237, "maker's page, 4 lb 14 oz each"),
         "supply EB-20": (2.0625 * 0.45359237, "maker's page, 2 lb 1 oz"),
         "transformer": (2.5, "maker's data sheet"),
+        "bucking transformer": (1.30 * 0.45359237, "maker's data sheet, 1.30 lb"),
         "RF module, gradient amplifier, console with box, capacitors, wiring": (4.0, "estimate"),
     }
     volume = p.ENCLOSURE_W * p.ENCLOSURE_H * p.ENCLOSURE_D * 1e-6
@@ -199,6 +261,7 @@ def main() -> None:
         "what": "budgets of the base unit and the tether; nothing has been built, weighed or measured",
         "basis_id": spec.load()["basis_id"],
         "power": power(),
+        "mains": mains(),
         "pulses": pulses(),
         "converters": converters(),
         "tether": tether(),
