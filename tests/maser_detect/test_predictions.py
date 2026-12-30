@@ -14,6 +14,7 @@ import level_plan
 import numpy as np
 import probe_precision
 import pytest
+import yaml
 from detect_common import rounded
 
 from hwcheck import sim, spec
@@ -51,11 +52,17 @@ def test_the_committed_results_are_those_of_the_script(committed, module):
             assert then[path] == pytest.approx(value, rel=5e-3, abs=1e-15), path
 
 
-def test_a_pending_number_replaces_the_vendored_one_only_where_they_differ_in_state(basis):
-    """Every pending key is new or changed; one that the vendored basis has as it is must go."""
+def test_the_pending_numbers_are_those_of_the_reissue_once_it_is_vendored(basis):
+    """Until then each one is new or changed; afterwards none may contradict the basis."""
     _, pending = params._sources()
-    same = [key for key, value in pending.items() if basis.get(key) == value]
-    assert same == [], "vendored now: delete these from _pending_basis.yaml"
+    text = (params.HERE / "_pending_basis.yaml").read_text(encoding="utf-8")
+    source = yaml.safe_load(text)["source"].replace(",", " ").split()
+    if basis["basis_id"] in source:
+        other = [key for key, value in pending.items() if basis.get(key) != value]
+        assert other == [], "the vendored basis differs: delete these from _pending_basis.yaml"
+    else:
+        same = [key for key, value in pending.items() if basis.get(key) == value]
+        assert same == [], "in the vendored basis already: delete these from _pending_basis.yaml"
 
 
 # --- detection of the spin line ---------------------------------------------------------
