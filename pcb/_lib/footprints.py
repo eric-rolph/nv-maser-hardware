@@ -10,6 +10,15 @@ sizes that differ.
 
 Lengths are millimetres. A footprint has its origin where KiCad's has it:
 the centre for a surface-mount part, pin 1 for most through-hole parts.
+
+**Marks.** A part that can be placed the wrong way round has a mark at pad 1,
+on the silkscreen beside the body (visible when the part is fitted) and on
+the assembly layer inside it: a bar for a cathode, a plus sign for the
+positive lead of a polarised capacitor, a dot for pin 1. Every pattern with
+more than two pins has the dot; diodes have the bar. Give ``mark=CATHODE`` or
+``mark=PLUS`` to a chip or a leaded pattern for a part with a polarity. The
+writer refuses a diode, or a part with three or more different pins, on a
+pattern without a mark.
 """
 
 from __future__ import annotations
@@ -17,6 +26,13 @@ from __future__ import annotations
 import dataclasses
 
 _KICAD = "KiCad footprint library 10.0.9, read 2026-12-29"
+
+CATHODE, PLUS, PIN_1 = "cathode", "plus", "pin 1"
+# The silkscreen of a usual board house: lines of 0.15 mm or more, 0.15 mm or more from a pad
+# (jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-29). The gap is a little wider.
+MARK_LINE = 0.15
+_MARK_GAP = 0.2
+_DOT_RADIUS = 0.2
 
 
 @dataclasses.dataclass(frozen=True)
@@ -42,6 +58,10 @@ class Footprint:
     pads: tuple[Pad, ...]
     body: tuple[float, float, float, float]  # x0, y0, x1, y1 of the part outline
     courtyard: tuple[float, float, float, float]
+    mark: str = ""  # CATHODE, PLUS, PIN_1, or nothing for a part that has no wrong way round
+    # The mark: ("line", x0, y0, x1, y1) and ("dot", x, y, radius), on F.SilkS and on F.Fab.
+    silk: tuple[tuple, ...] = ()
+    fab: tuple[tuple, ...] = ()
 
     @property
     def through(self) -> bool:
@@ -73,9 +93,115 @@ def _around(pads, body, margin=0.25):
     )
 
 
-def _make(name, description, source, pads, body, margin=0.25) -> Footprint:
+def _box(pad: Pad) -> tuple[float, float, float, float]:
+    return (
+        pad.x - pad.width / 2,
+        pad.y - pad.height / 2,
+        pad.x + pad.width / 2,
+        pad.y + pad.height / 2,
+    )
+
+
+def _apart(one, other, gap: float) -> bool:
+    """True when two boxes are at least ``gap`` apart along x or along y."""
+    return (
+        one[0] - other[2] >= gap - 1e-9
+        or other[0] - one[2] >= gap - 1e-9
+        or one[1] - other[3] >= gap - 1e-9
+        or other[1] - one[3] >= gap - 1e-9
+    )
+
+
+def _beside_pad_1(pads, body, half_x: float, half_y: float) -> tuple[float, float, int, int]:
+    """Where a mark of that half size goes: beside pad 1, clear of the body and of every pad.
+
+    The nearest of the four sides of the pad; returns the centre and the side as a direction.
+    """
+    box = _box(pads[0])
+    found = []
+    for order, (sx, sy) in enumerate(((0, -1), (-1, 0), (0, 1), (1, 0))):
+        for limits in (box, body):  # beside the pad, or, if the body is in the way, beside the body
+            x = (
+                pads[0].x
+                if not sx
+                else (limits[0] if sx < 0 else limits[2]) + sx * (half_x + _MARK_GAP)
+            )
+            y = (
+                pads[0].y
+                if not sy
+                else (limits[1] if sy < 0 else limits[3]) + sy * (half_y + _MARK_GAP)
+            )
+            mark = (x - half_x, y - half_y, x + half_x, y + half_y)
+            if _apart(mark, body, 0.05) and all(_apart(mark, _box(p), _MARK_GAP) for p in pads):
+                away = abs(x - pads[0].x) + abs(y - pads[0].y)
+                found.append((round(away, 6), order, round(x, 3), round(y, 3), sx, sy))
+                break
+    if not found:
+        raise ValueError("there is no room for a mark beside pad 1")
+    return min(found)[2:]
+
+
+def _marks(mark: str, pads, body) -> tuple[tuple, tuple]:
+    """The mark of a pattern on the silkscreen and on the assembly layer."""
+    if not mark:
+        return (), ()
+    if mark not in (CATHODE, PLUS, PIN_1):
+        raise ValueError(f"no such mark: {mark!r}")
+    width, height = body[2] - body[0], body[3] - body[1]
+    if mark == PIN_1:
+        x, y, _, _ = _beside_pad_1(pads, body, _DOT_RADIUS, _DOT_RADIUS)
+        small = round(min(_DOT_RADIUS, 0.15 * width, 0.15 * height), 3)
+        inside = (
+            round(min(max(pads[0].x, body[0] + 2 * small), body[2] - 2 * small), 3),
+            round(min(max(pads[0].y, body[1] + 2 * small), body[3] - 2 * small), 3),
+        )
+        return (("dot", x, y, _DOT_RADIUS),), (("dot", *inside, small),)
+    # Two leads in line with x: the mark stands at the end of pad 1.
+    side = -1 if pads[0].x < pads[1].x else 1
+    middle = (body[1] + body[3]) / 2
+    end = body[0] if side < 0 else body[2]
+    outer = min(body[0], _box(pads[0])[0]) if side < 0 else max(body[2], _box(pads[0])[2])
+    if mark == CATHODE:
+        half = round(max(height, pads[0].height) / 2, 3)
+        x = round(outer + side * (_MARK_GAP + MARK_LINE / 2), 3)
+        inner = round(end - side * 0.2 * width, 3)
+        return (("line", x, middle - half, x, middle + half),), (
+            ("line", inner, body[1], inner, body[3]),
+        )
+    arm = 0.4
+    x = round(outer + side * (_MARK_GAP + MARK_LINE / 2 + arm), 3)
+    small = round(min(arm, 0.15 * width, 0.3 * height), 3)
+    inner = round(end - side * 2 * small, 3)
+
+    def cross(at: float, half: float) -> tuple:
+        return (
+            ("line", round(at - half, 3), middle, round(at + half, 3), middle),
+            ("line", at, round(middle - half, 3), at, round(middle + half, 3)),
+        )
+
+    return cross(x, arm), cross(inner, small)
+
+
+def _make(name, description, source, pads, body, margin=0.25, mark="") -> Footprint:
     pads = tuple(pads)
-    return Footprint(name, description, source, pads, body, _around(pads, body, margin))
+    silk, fab = _marks(mark, pads, body)
+    yard = _around(pads, body, margin)
+    for shape in silk:  # the mark keeps its place clear of the neighbours too
+        kind, *numbers = shape
+        reach = numbers[2] if kind == "dot" else MARK_LINE / 2
+        points = [numbers[:2]] if kind == "dot" else [numbers[:2], numbers[2:]]
+        for x, y in points:
+            yard = (
+                min(yard[0], round(x - reach - 0.05, 3)),
+                min(yard[1], round(y - reach - 0.05, 3)),
+                max(yard[2], round(x + reach + 0.05, 3)),
+                max(yard[3], round(y + reach + 0.05, 3)),
+            )
+    if mark == CATHODE and "cathode" not in description:
+        description += ", pad 1 cathode"
+    elif mark == PLUS:
+        description += ", pad 1 positive"
+    return Footprint(name, description, source, pads, body, yard, mark, silk, fab)
 
 
 # size: (pad centre x, pad width, pad height, body length, body width)
@@ -96,13 +222,21 @@ _CHIP_C = {
 
 
 def chip(
-    size: str = "0603", kind: str = "R", *, centre=None, pad_width=None, pad_height=None
+    size: str = "0603",
+    kind: str = "R",
+    *,
+    centre=None,
+    pad_width=None,
+    pad_height=None,
+    mark: str = "",
 ) -> Footprint:
     """A two-terminal chip: 0603 to 2512 (``kind`` R) or 0603 to 1210 (``kind`` C).
 
     Resistors, thermistors and chip fuses take the pattern R, ceramic
     capacitors the pattern C. Defaults: Resistor_SMD.pretty/R_<size>_*Metric
-    and Capacitor_SMD.pretty/C_<size>_*Metric.
+    and Capacitor_SMD.pretty/C_<size>_*Metric. ``mark`` is for a chip with a
+    polarity: ``CATHODE`` for a light-emitting diode, ``PLUS`` for a tantalum
+    capacitor.
     """
     table = {"R": _CHIP_R, "C": _CHIP_C}[kind]
     if size not in table:
@@ -114,12 +248,14 @@ def chip(
         if (centre, pad_width, pad_height) == (None, None, None)
         else f"_x{_n(x)}_{_n(width)}x{_n(height)}"
     )
+    name += f"_{mark}" if mark else ""
     return _make(
         name,
         f"chip {size}, pattern {kind}",
         f"{_KICAD}: {'Resistor' if kind == 'R' else 'Capacitor'}_SMD.pretty, {kind}_{size}",
         [Pad("1", -x, 0.0, width, height), Pad("2", x, 0.0, width, height)],
         (-length / 2, -body_width / 2, length / 2, body_width / 2),
+        mark=mark,
     )
 
 
@@ -139,6 +275,7 @@ def sod(size: str = "123", *, centre=None, pad_width=None, pad_height=None) -> F
         f"{_KICAD}: Diode_SMD.pretty, D_SOD-{size}",
         [Pad("1", -x, 0.0, width, height), Pad("2", x, 0.0, width, height)],
         (-length / 2, -body_width / 2, length / 2, body_width / 2),
+        mark=CATHODE,
     )
 
 
@@ -175,6 +312,7 @@ def gullwing(
         source,
         pads,
         (-body[0] / 2, -body[1] / 2, body[0] / 2, body[1] / 2),
+        mark=PIN_1,
     )
 
 
@@ -187,7 +325,9 @@ def sot23(pins: int = 3) -> Footprint:
             Pad("2", -0.9375, 0.95, 1.475, 0.6),
             Pad("3", 0.9375, 0.0, 1.475, 0.6),
         ]
-        return _make("SOT-23", "SOT-23, 3 leads", source, pads, (-0.65, -1.45, 0.65, 1.45))
+        return _make(
+            "SOT-23", "SOT-23, 3 leads", source, pads, (-0.65, -1.45, 0.65, 1.45), mark=PIN_1
+        )
     if pins not in (5, 6):
         raise KeyError("SOT-23 has 3, 5 or 6 leads")
     return gullwing(
@@ -263,6 +403,7 @@ def dpak2(
         f"{_KICAD}: Package_TO_SOT_SMD.pretty, TO-263-2",
         pads,
         (-3.4, -5.0, 6.2, 5.0),
+        mark=PIN_1,
     )
 
 
@@ -285,7 +426,12 @@ def inline(
             Pad(str(index + 1), x, y, pad[0], pad[1], drill, "rect" if index == 0 else "oval")
         )
     return _make(
-        name, f"{pins} pins in line, pitch {pitch:g} mm, drill {drill:g} mm", source, pads, body
+        name,
+        f"{pins} pins in line, pitch {pitch:g} mm, drill {drill:g} mm",
+        source,
+        pads,
+        body,
+        mark=PIN_1,
     )
 
 
@@ -340,6 +486,7 @@ def pin_header(
         pads,
         (-half, -half, (rows - 1) * pitch + half, (columns - 1) * pitch + half),
         margin=0.5,
+        mark=PIN_1,
     )
 
 
@@ -362,6 +509,7 @@ def dip(
         f"{_KICAD}: Package_DIP.pretty, DIP-4_W7.62mm",
         pads,
         (0.6, -1.3, row - 0.6, (side - 1) * pitch + 1.3),
+        mark=PIN_1,
     )
 
 
@@ -416,15 +564,32 @@ def module(
         Pad(str(number), x, y, pad, pad, drill, "rect" if number == first else "circle")
         for number, (x, y) in pins.items()
     ]
-    return _make(name, f"through-hole module, {len(pads)} pins", source, pads, body, margin=0.5)
+    return _make(
+        name,
+        f"through-hole module, {len(pads)} pins",
+        source,
+        pads,
+        body,
+        margin=0.5,
+        mark=PIN_1,
+    )
 
 
 def two_pin_tht(
-    name: str, *, pitch: float, drill: float, pad: float, body: tuple[float, float], source: str
+    name: str,
+    *,
+    pitch: float,
+    drill: float,
+    pad: float,
+    body: tuple[float, float],
+    source: str,
+    mark: str = "",
 ) -> Footprint:
     """Two wire leads ``pitch`` apart: a leaded capacitor, an axial resistor, a fuse.
 
     There is no default: lead spacing, wire and body come from the data sheet.
+    ``mark`` is for a part with a polarity: ``PLUS`` for an electrolytic
+    capacitor, ``CATHODE`` for a diode; pad 1 is that lead.
     """
     pads = [
         Pad("1", 0.0, 0.0, pad, pad, drill, "circle"),
@@ -436,4 +601,5 @@ def two_pin_tht(
         source,
         pads,
         (pitch / 2 - body[0] / 2, -body[1] / 2, pitch / 2 + body[0] / 2, body[1] / 2),
+        mark=mark,
     )

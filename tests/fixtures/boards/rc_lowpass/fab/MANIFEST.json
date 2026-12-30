@@ -1,8 +1,9 @@
 {
   "board": "rc_lowpass.kicad_pcb",
-  "board_sha256": "7e48c4b5bcd4c850713b3b0afda3ec456193ca68ecab8baaa66b11063dcde915",
+  "board_sha256": "c73a00ba00ab9b87af95cb6fc459c044d71991b8c73b15a7915918633028adb2",
   "schematic": "rc_lowpass.kicad_sch",
   "schematic_sha256": "2425f6936a16fe4962d089e1d45f99de03cadc5989f92a8fed99aa46346028a1",
+  "project_sha256": "7d131b7a1385b5de9fe369aa5cb9336b5ba7cb4b24bdc67256a77a42470480db",
   "layers": {
     "F.Cu": "rc_lowpass-F_Cu.gtl",
     "B.Cu": "rc_lowpass-B_Cu.gbl",
@@ -29,7 +30,7 @@
     "rc_lowpass-F_Cu.gtl": "5829649a47815352eccfd2b675efab7a465d1d74ed08cc105f3e990994718083",
     "rc_lowpass-F_Mask.gts": "fda068ea261adebc72475e69f3692d8a0afa42b8211f9560ed39c337f7539025",
     "rc_lowpass-F_Paste.gtp": "eda950af7387431a9046f34d099e59e27c380cf6d6afdb1798eba7ee457ff53f",
-    "rc_lowpass-F_Silkscreen.gto": "587f53b6f9a0486afaf0be0bf55a6055cf1b555a5b382efd036e79d0a1229f2c",
+    "rc_lowpass-F_Silkscreen.gto": "47a66d80f2e9a27edeef62fd644ff0fc16ade81873e2992564eec770ed07928a",
     "rc_lowpass-NPTH.drl": "d46bfe77b6414683178624fb7e071e5519710a69c40ef915b241d896cacbf04f",
     "rc_lowpass-PTH.drl": "a5f00d657fc98087d69c87e788365352da45e931a44acbf4fce03a89976d83cb",
     "rc_lowpass-bom.csv": "52f314ff573e3af25243ff20e06ed0c810e60cf8463cde5e3504bf4a271bca0f",

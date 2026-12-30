@@ -363,6 +363,234 @@ def test_a_size_passed_in_changes_the_pattern_and_its_name():
         header.pad("9")
 
 
+# --------------------------------------------------------------------------- #
+# the marks of polarity and of pin 1
+# --------------------------------------------------------------------------- #
+
+TWO_LEADS = {"pitch": 5.0, "drill": 0.8, "pad": 1.6, "body": (8.0, 8.0), "source": "data sheet"}
+MODULE = {"1": (0.0, 0.0), "2": (0.0, 2.54), "4": (10.16, 0.0)}
+MARKED = {
+    "chip-cathode": (lambda: footprints.chip("0805", mark=footprints.CATHODE), "cathode"),
+    "chip-plus": (lambda: footprints.chip("1206", "C", mark=footprints.PLUS), "plus"),
+    "sod123": (lambda: footprints.sod("123"), "cathode"),
+    "sod323": (lambda: footprints.sod("323"), "cathode"),
+    "tht-plus": (lambda: footprints.two_pin_tht("CP", mark="plus", **TWO_LEADS), "plus"),
+    "tht-cathode": (lambda: footprints.two_pin_tht("D", mark="cathode", **TWO_LEADS), "cathode"),
+    "sot23-3": (lambda: footprints.sot23(3), "pin 1"),
+    "sot23-5": (lambda: footprints.sot23(5), "pin 1"),
+    "sot23-6": (lambda: footprints.sot23(6), "pin 1"),
+    "sc70-5": (lambda: footprints.sc70(5), "pin 1"),
+    "sc70-6": (lambda: footprints.sc70(6), "pin 1"),
+    "soic8": (lambda: footprints.soic(8), "pin 1"),
+    "soic14": (lambda: footprints.soic(14), "pin 1"),
+    "d2pak": (lambda: footprints.dpak2(), "pin 1"),
+    "to220": (lambda: footprints.to220(3), "pin 1"),
+    "header": (lambda: footprints.pin_header(2, 3), "pin 1"),
+    "dip8": (lambda: footprints.dip(8), "pin 1"),
+    "module": (
+        lambda: footprints.module(
+            "M", MODULE, drill=1.0, pad=1.8, body=(-1.5, -2.0, 11.7, 9.0), source="data sheet"
+        ),
+        "pin 1",
+    ),
+}
+
+
+def extent(shape):
+    kind, *n = shape
+    reach = n[2] if kind == "dot" else footprints.MARK_LINE / 2
+    xs, ys = (n[:1], n[1:2]) if kind == "dot" else ((n[0], n[2]), (n[1], n[3]))
+    return min(xs) - reach, min(ys) - reach, max(xs) + reach, max(ys) + reach
+
+
+@pytest.mark.parametrize("name", sorted(MARKED))
+def test_a_pattern_with_a_wrong_way_round_is_marked_at_pad_1(name):
+    """On the silkscreen clear of every pad and of the body, nearest to pad 1; and on F.Fab."""
+    build, mark = MARKED[name]
+    footprint = build()
+    assert footprint.mark == mark and footprint.silk and footprint.fab
+    boxes = [extent(shape) for shape in footprint.silk]
+    x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+
+    def gap(a0, b0, a1, b1) -> float:
+        return math.hypot(max(a0 - x1, x0 - a1, 0.0), max(b0 - y1, y0 - b1, 0.0))
+
+    pads = [
+        (
+            gap(p.x - p.width / 2, p.y - p.height / 2, p.x + p.width / 2, p.y + p.height / 2),
+            p.number,
+        )
+        for p in footprint.pads
+    ]
+    # 0.15 mm is what the board house asks between a pad and the silkscreen.
+    assert min(pads)[0] >= 0.15 and min(pads)[1] == "1"
+    assert gap(*footprint.body) > 0.0, "a mark under the part cannot be seen when it is fitted"
+    yard = footprint.courtyard
+    assert yard[0] <= x0 and yard[1] <= y0 and yard[2] >= x1 and yard[3] >= y1
+    for shape in footprint.fab:
+        a0, b0, a1, b1 = extent(shape)
+        body, room = footprint.body, 0.08
+        assert a0 >= body[0] - room and a1 <= body[2] + room
+        assert b0 >= body[1] - room and b1 <= body[3] + room
+    text = writer.footprint_file(footprint)
+    drawn = [n for n in netlist.parse_sexpr(text) if n[0] in ("fp_line", "fp_circle")]
+    layers = [next(c[1] for c in n if isinstance(c, list) and c[0] == "layer") for n in drawn]
+    assert layers.count("F.SilkS") == len(footprint.silk)
+    assert layers.count("F.Fab") == len(footprint.fab)
+
+
+def test_a_part_with_no_wrong_way_round_has_no_mark():
+    for footprint in (
+        footprints.chip("0603"),
+        footprints.coax_vertical(),
+        footprints.two_pin_tht("R", **TWO_LEADS),
+    ):
+        assert (footprint.mark, footprint.silk, footprint.fab) == ("", (), ())
+    with pytest.raises(ValueError, match="no such mark: 'anode'"):
+        footprints.chip("0603", mark="anode")
+
+
+@pytest.mark.parametrize(
+    ("symbol", "bare", "marked"),
+    [
+        (symbols.diode(), footprints.chip("0805"), footprints.chip("0805", mark="cathode")),
+        (
+            symbols.capacitor_polarised(),
+            footprints.chip("1206", "C"),
+            footprints.chip("1206", "C", mark="plus"),
+        ),
+    ],
+)
+def test_a_polarised_part_on_a_pattern_without_a_mark_is_refused(symbol, bare, marked):
+    def board(footprint):
+        c = writer.Circuit("t")
+        c.part("X1", symbol, "X", footprint)
+        c.part("R1", symbols.resistor(), "1k", footprints.chip("0603"))
+        c.net("A", ("X1", "1"), ("R1", "1"))
+        c.net("B", ("X1", "2"), ("R1", "2"))
+        b = writer.Board(c, width=20.0, height=10.0)
+        b.place("X1", 5.0, 5.0)
+        b.place("R1", 14.0, 5.0)
+        return b.text()
+
+    with pytest.raises(writer.CircuitError, match="X1: the footprint .* has no mark for pad 1"):
+        board(bare)
+    assert '(layer "F.SilkS")' in board(marked)
+
+
+def test_a_part_with_three_pins_on_a_pattern_without_a_mark_is_refused():
+    import dataclasses
+
+    c = writer.Circuit("t")
+    bare = dataclasses.replace(footprints.sot23(3), mark="", silk=(), fab=())
+    c.part("Q1", symbols.device("Q", [("1", "G")], [("2", "S"), ("3", "D")]), "Q", bare)
+    c.part("J1", symbols.connector(3), "J", footprints.pin_header(1, 3))
+    for number in "123":
+        c.net(f"N{number}", ("Q1", number), ("J1", number))
+    board = writer.Board(c, width=20.0, height=20.0)
+    board.place("Q1", 5.0, 5.0)
+    board.place("J1", 12.0, 5.0)
+    with pytest.raises(writer.CircuitError, match="Q1: the footprint SOT-23 has no mark"):
+        board.text()
+
+
+# --------------------------------------------------------------------------- #
+# what the board house can make, and the net classes
+# --------------------------------------------------------------------------- #
+
+
+def drc_types(make_repo, context, command, c, b) -> list[tuple[str, str]]:
+    root = make_repo()
+    writer.write(c, b, root / "pcb/t")
+    ctx = context(root, kicad_cli=command)
+    report = pcb.run_kicad(ctx, root / "pcb/t/t.kicad_pcb", "drc")
+    return [(v["type"], v["description"]) for v in report.violations if v["severity"] == "error"]
+
+
+def pads_joined(**board):
+    """Two resistors in parallel with straight tracks: A along the top, B along the bottom."""
+    c = writer.Circuit("t")
+    for ref in ("R1", "R2"):
+        c.part(ref, symbols.resistor(), "1k", footprints.chip("0603"))
+    c.net("A", ("R1", "1"), ("R2", "1"))
+    c.net("B", ("R1", "2"), ("R2", "2"))
+    b = writer.Board(c, width=30.0, height=12.0, **board)
+    b.place("R1", 8.0, 6.0, rotation=270.0)
+    b.place("R2", 20.0, 6.0, rotation=270.0)
+    return c, b
+
+
+def join(b, width=None):
+    b.track("A", [b.pad("R1", "1"), b.pad("R2", "1")], width=width)
+    b.track("B", [b.pad("R1", "2"), b.pad("R2", "2")], width=width)
+
+
+def test_the_rule_check_fails_a_track_that_the_board_house_cannot_make(
+    make_repo, context, real_tool
+):
+    command = real_tool("kicad-cli")
+    c, b = pads_joined()
+    join(b, width=0.12)
+    assert drc_types(make_repo, context, command, c, b) == []
+    c, b = pads_joined()
+    join(b, width=0.08)
+    found = drc_types(make_repo, context, command, c, b)
+    assert [kind for kind, _ in found] == ["track_width"] * 2
+    assert "min width 0.1000 mm" in found[0][1]
+    # The same track that one ounce of copper allows is too narrow for two.
+    c, b = pads_joined(copper_oz=2)
+    join(b, width=0.12)
+    assert [k for k, _ in drc_types(make_repo, context, command, c, b)] == ["track_width"] * 2
+
+
+def test_the_rule_check_holds_the_ring_the_hole_and_the_edge(make_repo, context, real_tool):
+    c, b = pads_joined()
+    join(b)
+    b.via("A", (14.0, b.pad("R1", "1")[1]), size=0.7, drill=0.4)  # a ring of 0.15 mm
+    b.track("B", [b.pad("R1", "2"), (0.3, b.pad("R1", "2")[1])])  # to 0.175 mm from the edge
+    kinds = {k for k, _ in drc_types(make_repo, context, real_tool("kicad-cli"), c, b)}
+    assert kinds == {"annular_width", "copper_edge_clearance"}
+
+
+def test_a_net_class_holds_its_own_clearance_and_track_width(make_repo, context, real_tool):
+    """The tracks run 1.65 mm apart (1.4 mm between them, 0.85 mm between the pads)."""
+    command = real_tool("kicad-cli")
+    c, b = pads_joined()
+    b.net_class("HV", ["A"], clearance=0.5, track_width=0.4)
+    join(b)
+    assert [width for net, _, width, _ in b.tracks] == [0.4, 0.25]
+    assert drc_types(make_repo, context, command, c, b) == []
+    c, b = pads_joined()
+    b.net_class("HV", ["A"], clearance=1.5)
+    join(b)
+    found = drc_types(make_repo, context, command, c, b)
+    assert found and {kind for kind, _ in found} == {"clearance"}
+    assert all("netclass 'HV' clearance 1.5000 mm" in text for _, text in found)
+
+
+def test_limits_and_classes_that_make_no_sense_are_refused():
+    with pytest.raises(writer.CircuitError, match="a track width of 0.05 mm is below the 0.1 mm"):
+        pads_joined(track_width=0.05)
+    with pytest.raises(writer.CircuitError, match="a clearance of 0.12 mm is below the 0.16 mm"):
+        pads_joined(clearance=0.12, copper_oz=2)
+    with pytest.raises(writer.CircuitError, match="no limits are recorded for 2 layers of 3 oz"):
+        pads_joined(copper_oz=3)
+    own = writer.HouseLimits(track=0.3, clearance=0.3, ring=0.3)
+    _, b = pads_joined(copper_oz=3, limits=own, clearance=0.3, track_width=0.3)
+    b.net_class("HV", ["A"], clearance=1.0)
+    for args, problem in (
+        (("HV", ["B"]), "the net class HV exists already"),
+        (("Default", ["B"]), "the net class Default exists already"),
+        (("X", ["A"]), "the net A is already in the class HV"),
+        (("X", ["Z"]), "the circuit has no net Z"),
+    ):
+        with pytest.raises(writer.CircuitError, match=problem):
+            b.net_class(*args)
+    with pytest.raises(writer.CircuitError, match="net class X: a clearance of 0.2 mm is below"):
+        b.net_class("X", ["B"], clearance=0.2)
+
+
 KICAD_FILES = {
     "Resistor_SMD.pretty/R_0603_1608Metric": lambda: footprints.chip("0603"),
     "Resistor_SMD.pretty/R_2010_5025Metric": lambda: footprints.chip("2010"),
@@ -372,8 +600,8 @@ KICAD_FILES = {
     "Package_TO_SOT_SMD.pretty/SOT-353_SC-70-5": lambda: footprints.sc70(5),
     "Diode_SMD.pretty/D_SOD-323": lambda: footprints.sod("323"),
     "Package_TO_SOT_THT.pretty/TO-220-3_Vertical": lambda: footprints.to220(3),
-    "Connector_PinHeader_2.54mm.pretty/PinHeader_2x03_P2.54mm_Vertical": lambda: footprints.pin_header(
-        2, 3
+    "Connector_PinHeader_2.54mm.pretty/PinHeader_2x03_P2.54mm_Vertical": lambda: (
+        footprints.pin_header(2, 3)
     ),
     "Package_SO.pretty/SOIC-8_3.9x4.9mm_P1.27mm": lambda: footprints.soic(8),
     "Package_DIP.pretty/DIP-8_W7.62mm": lambda: footprints.dip(8),

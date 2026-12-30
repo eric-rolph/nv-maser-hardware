@@ -22,6 +22,12 @@ that point KiCad to them, relative to the project. A folder written this way
 opens in KiCad and passes its checks on a machine that has no KiCad library
 installed.
 
+Every part that has a wrong way round carries a mark on the silkscreen (see
+``pcblib.footprints``), and the project states what the board house can make
+(:data:`HOUSE_LIMITS`), so that KiCad's rule check fails a track, a gap, a
+hole or a ring that is too small. A net that needs more distance gets a net
+class: ``board.net_class("HV", ["DRAIN"], clearance=1.5)``.
+
 What it does not do: route. Tracks, vias and zones are given by the
 generator, as lists of points. Every part stands on the front side. The
 schematic joins pins by net labels, not by drawn wires.
@@ -37,7 +43,7 @@ import json
 import math
 from pathlib import Path
 
-from .footprints import Footprint
+from .footprints import MARK_LINE, Footprint
 from .sexpr import Q, dumps, uid
 from .symbols import Symbol, expression
 
@@ -50,6 +56,40 @@ _HIDDEN = ["effects", ["font", ["size", 1.27, 1.27]], ["hide", "yes"]]
 
 class CircuitError(ValueError):
     """The description of the circuit or of the layout contradicts itself."""
+
+
+@dataclasses.dataclass(frozen=True)
+class HouseLimits:
+    """The smallest features a board house makes, in mm: the floor of KiCad's rule check."""
+
+    track: float
+    clearance: float
+    ring: float  # copper around a plated hole
+    hole: float = 0.2
+    copper_to_edge: float = 0.4
+    hole_to_hole: float = 0.45
+
+
+HOUSE_SOURCE = "https://jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-29"
+# (copper layers, copper weight in oz) -> what one usual board house states. The ring is that
+# of a plated hole with a part in it (for 1 oz the page calls it the absolute minimum), the hole
+# is its preferred smallest via hole, the distance of holes that of pad holes, the distance from
+# copper to the edge that of a scored edge (a routed one allows 0.2 mm). A board can ask for more. Another house or another process: pass ``limits=HouseLimits(...)`` with its source
+# in the generator.
+HOUSE_LIMITS = {
+    (2, 1): HouseLimits(track=0.10, clearance=0.10, ring=0.18),
+    (4, 1): HouseLimits(track=0.09, clearance=0.09, ring=0.15),
+    (2, 2): HouseLimits(track=0.16, clearance=0.16, ring=0.254),
+    (4, 2): HouseLimits(track=0.15, clearance=0.15, ring=0.254),
+}
+
+
+@dataclasses.dataclass(frozen=True)
+class NetClass:
+    name: str
+    nets: tuple[str, ...]
+    clearance: float
+    track_width: float
 
 
 @dataclasses.dataclass
@@ -394,6 +434,27 @@ def _footprint_body(
                 *([["uuid", uid(*key, layer)]] if nets is not None else []),
             ]
         )
+    for layer, width, shapes in (
+        ("F.SilkS", MARK_LINE, footprint.silk),
+        ("F.Fab", 0.1, footprint.fab),
+    ):
+        for index, (kind, *numbers) in enumerate(shapes):
+            if kind == "dot":
+                x, y, radius = numbers
+                shape = ["fp_circle", ["center", x, y], ["end", round(x + radius, 3), y]]
+                stroke, fill = 0, "solid"
+            else:
+                shape = ["fp_line", ["start", *numbers[:2]], ["end", *numbers[2:]]]
+                stroke, fill = width, None
+            out.append(
+                [
+                    *shape,
+                    ["stroke", ["width", stroke], ["type", "solid"]],
+                    *([["fill", fill]] if fill else []),
+                    ["layer", Q(layer)],
+                    *([["uuid", uid(*key, "mark", layer, index)]] if nets is not None else []),
+                ]
+            )
     for index, pad in enumerate(footprint.pads):
         layers = [Q("*.Cu"), Q("*.Mask")] if pad.through else [Q("F.Cu"), Q("F.Paste"), Q("F.Mask")]
         entry = [
@@ -434,6 +495,11 @@ class Board:
 
     Coordinates are millimetres from the top left corner of the outline,
     x to the right and y down, as KiCad shows them.
+
+    ``clearance`` and ``track_width`` are the defaults of the board (the class
+    ``Default``); :meth:`net_class` sets others for some nets. ``copper_oz``
+    (1 or 2) and the number of layers choose the :data:`HOUSE_LIMITS` below
+    which KiCad's rule check fails; ``limits`` gives others.
     """
 
     ORIGIN = (100.0, 100.0)  # where the corner of the outline lies on KiCad's sheet
@@ -448,12 +514,22 @@ class Board:
         thickness: float = 1.6,
         clearance: float = 0.2,
         track_width: float = 0.25,
+        copper_oz: int = 1,
+        limits: HouseLimits | None = None,
     ) -> None:
         if copper_layers not in _COPPER:
             raise CircuitError("a board has 2 or 4 copper layers")
         self.circuit, self.width, self.height = circuit, float(width), float(height)
         self.copper, self.thickness = _COPPER[copper_layers], float(thickness)
+        if limits is None and (copper_layers, copper_oz) not in HOUSE_LIMITS:
+            raise CircuitError(
+                f"no limits are recorded for {copper_layers} layers of {copper_oz} oz copper: "
+                "pass limits=HouseLimits(...) as the board house states them"
+            )
+        self.limits = limits or HOUSE_LIMITS[(copper_layers, copper_oz)]
         self.clearance, self.track_width = float(clearance), float(track_width)
+        self._makeable("the board", self.clearance, self.track_width)
+        self.classes: list[NetClass] = []
         self.places: dict[str, tuple[float, float, float]] = {}
         self.tracks: list[tuple[str, str, float, list[Point]]] = []
         self.vias: list[tuple[str, Point, float, float]] = []
@@ -464,6 +540,43 @@ class Board:
             (self.width, self.height),
             (0.0, self.height),
         ]
+
+    def _makeable(self, where: str, clearance: float, track_width: float) -> None:
+        for what, value, least in (
+            ("clearance", clearance, self.limits.clearance),
+            ("track width", track_width, self.limits.track),
+        ):
+            if value < least - 1e-9:
+                raise CircuitError(
+                    f"{where}: a {what} of {value:g} mm is below the {least:g} mm of the board house"
+                )
+
+    def net_class(
+        self,
+        name: str,
+        nets: list[str],
+        *,
+        clearance: float | None = None,
+        track_width: float | None = None,
+    ) -> None:
+        """Give some nets a clearance and a default track width of their own.
+
+        KiCad's rule check then holds the larger clearance around their copper, zones included.
+        """
+        if name == "Default" or name in {c.name for c in self.classes}:
+            raise CircuitError(f"the net class {name} exists already")
+        taken = {net: c.name for c in self.classes for net in c.nets}
+        for net in nets:
+            if self._net(net) in taken:
+                raise CircuitError(f"the net {net} is already in the class {taken[net]}")
+        wanted = NetClass(
+            name,
+            tuple(nets),
+            self.clearance if clearance is None else float(clearance),
+            self.track_width if track_width is None else float(track_width),
+        )
+        self._makeable(f"net class {name}", wanted.clearance, wanted.track_width)
+        self.classes.append(wanted)
 
     def place(self, ref: str, x: float, y: float, rotation: float = 0.0) -> None:
         """Put a part on the front side, turned counter-clockwise by ``rotation`` degrees."""
@@ -492,16 +605,17 @@ class Board:
     def track(
         self, net: str, points: list[Point], *, width: float | None = None, layer: str = "F.Cu"
     ) -> None:
-        """Copper from point to point on one layer."""
+        """Copper from point to point on one layer, as wide as the class of the net says or ``width``."""
         if layer not in self.copper or len(points) < 2:
             raise CircuitError(
                 f"a track needs two points and one of the layers {', '.join(self.copper)}"
             )
+        usual = next((c.track_width for c in self.classes if net in c.nets), self.track_width)
         self.tracks.append(
             (
                 self._net(net),
                 layer,
-                self.track_width if width is None else float(width),
+                usual if width is None else float(width),
                 [(float(x), float(y)) for x, y in points],
             )
         )
@@ -528,6 +642,15 @@ class Board:
         )
         if missing:
             raise CircuitError(f"not placed on the board: {', '.join(missing)}")
+        for ref in sorted(self.places):
+            part = self.circuit.parts[ref]
+            pins = {pin.number for pin in part.symbol.pins}
+            if not part.footprint.mark and (len(pins) > 2 or part.symbol.polarised):
+                raise CircuitError(
+                    f"{ref}: the footprint {part.footprint.name} has no mark for pad 1, and the part "
+                    "can be placed the wrong way round: give the pattern a mark "
+                    "(pcblib.footprints: CATHODE, PLUS, PIN_1)"
+                )
 
     def text(self) -> str:
         """The text of ``<name>.kicad_pcb``."""
@@ -652,22 +775,41 @@ class Board:
 
 
 def project(circuit: Circuit, board: Board | None) -> str:
-    """The text of ``<name>.kicad_pro``: the default net class of the board."""
+    """The text of ``<name>.kicad_pro``: what the board house can make, and the net classes."""
     clearance, width = (board.clearance, board.track_width) if board else (0.2, 0.25)
+    limits = board.limits if board else HOUSE_LIMITS[(2, 1)]
+    classes = board.classes if board else []
+
+    def entry(name: str, gap: float, track: float) -> dict:
+        return {
+            "name": name,
+            "clearance": gap,
+            "track_width": track,
+            "via_diameter": 0.8,
+            "via_drill": 0.4,
+        }
+
+    rules = {
+        "min_clearance": limits.clearance,
+        "min_track_width": limits.track,
+        "min_via_annular_width": limits.ring,
+        "min_via_diameter": round(limits.hole + 2 * limits.ring, 3),
+        "min_through_hole_diameter": limits.hole,
+        "min_copper_edge_clearance": limits.copper_to_edge,
+        "min_hole_to_hole": limits.hole_to_hole,
+    }
     doc = {
-        "board": {"design_settings": {"rules": {"min_clearance": 0.0, "min_track_width": 0.0}}},
+        "board": {"design_settings": {"rules": rules}},
         "meta": {"filename": f"{circuit.name}.kicad_pro", "version": 3},
         "net_settings": {
             "classes": [
-                {
-                    "name": "Default",
-                    "clearance": clearance,
-                    "track_width": width,
-                    "via_diameter": 0.8,
-                    "via_drill": 0.4,
-                }
+                entry("Default", clearance, width),
+                *(entry(c.name, c.clearance, c.track_width) for c in classes),
             ],
             "meta": {"version": 4},
+            "netclass_patterns": [
+                {"netclass": c.name, "pattern": net} for c in classes for net in c.nets
+            ],
         },
     }
     return json.dumps(doc, indent=2, sort_keys=True) + "\n"

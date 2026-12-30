@@ -17,8 +17,9 @@ The case ``<board>::fab`` fails when
   ``hwcheck.yaml`` of the board names the parts list of its unit (``bom:
   file:``), a part number of the board is not on that list, or not often
   enough, or a part of the board has no part number;
-* the set is older than the board: the board file or the schematic is no
-  longer the one the set was exported from.
+* the set is older than the board: the board file, the schematic or the
+  project file (which holds the net classes that the filled zones keep to) is
+  no longer the one the set was exported from.
 
 The case reads files only and needs no program. The exports carry no date
 and no program version, so that the same board gives the same set again.
@@ -160,6 +161,11 @@ def normalised(data: bytes) -> bytes:
     return "\n".join(line for line in lines if not _VOLATILE.match(line)).encode("utf-8")
 
 
+def _project_hash(board: Path) -> str:
+    project = board.with_suffix(".kicad_pro")
+    return sha256_text(project.read_bytes()) if project.is_file() else ""
+
+
 def export(ctx: Context, board: Path) -> dict[str, bytes]:
     """Export the fabrication set of a board with kicad-cli: ``{file name: bytes}``, manifest included."""
     command = ctx.tools.command("kicad-cli")
@@ -237,6 +243,7 @@ def export(ctx: Context, board: Path) -> dict[str, bytes]:
         "board_sha256": sha256_text(board.read_bytes()),
         "schematic": schematic.name,
         "schematic_sha256": sha256_text(schematic.read_bytes()),
+        "project_sha256": _project_hash(board),
         "layers": {layer: name for layer, name in by_layer.items() if name},
         "drill": [name for name in present if name.endswith(".drl")],
         "position": f"{board.stem}-pos.csv",
@@ -317,6 +324,7 @@ def problems(board: Path, root: Path | None = None) -> tuple[list[str], dict]:
         layers, drill, recorded = manifest["layers"], manifest["drill"], manifest["files"]
         position, parts_list = manifest["position"], manifest["parts_list"]
         board_hash, schematic_hash = manifest["board_sha256"], manifest["schematic_sha256"]
+        project_hash = manifest["project_sha256"]
     except (UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError) as exc:
         return [
             f"{FOLDER}/{MANIFEST} cannot be read ({type(exc).__name__}: {exc}): export the set again"
@@ -361,6 +369,11 @@ def problems(board: Path, root: Path | None = None) -> tuple[list[str], dict]:
     elif sha256_text(schematic.read_bytes()) != schematic_hash:
         found.append(
             f"the set is older than the schematic: {schematic.name} has changed since the export"
+        )
+    if _project_hash(board) != project_hash:
+        found.append(
+            f"the set is older than the project file: {board.stem}.kicad_pro has changed since "
+            "the export, and with it perhaps the filled zones"
         )
     if parts_list and (folder / parts_list).is_file():
         bought = parts_list_refs((folder / parts_list).read_bytes())

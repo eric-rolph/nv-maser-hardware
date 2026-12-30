@@ -41,6 +41,7 @@ class Symbol:
     graphics: tuple[list, ...]
     half_height: float
     power: bool = False
+    polarised: bool = False  # two pins, and a wrong way round: its footprint needs a mark
 
     def pin(self, number: str) -> Pin:
         found = [pin for pin in self.pins if pin.number == str(number)]
@@ -72,9 +73,16 @@ def _circle(x, y, radius) -> list:
     return ["circle", ["center", x, y], ["radius", radius], _stroke(), ["fill", ["type", "none"]]]
 
 
-def _two_pin(name: str, prefix: str, description: str, graphics: list, names=("~", "~")) -> Symbol:
+def _two_pin(
+    name: str,
+    prefix: str,
+    description: str,
+    graphics: list,
+    names=("~", "~"),
+    polarised: bool = False,
+) -> Symbol:
     pins = (Pin("1", names[0], 0.0, 3.81, 270, 1.27), Pin("2", names[1], 0.0, -3.81, 90, 1.27))
-    return Symbol(name, prefix, description, pins, tuple(graphics), 3.81)
+    return Symbol(name, prefix, description, pins, tuple(graphics), 3.81, polarised=polarised)
 
 
 def resistor() -> Symbol:
@@ -106,6 +114,26 @@ def capacitor() -> Symbol:
     return _two_pin("C", "C", "capacitor", plates)
 
 
+def capacitor_polarised() -> Symbol:
+    """An electrolytic or tantalum capacitor: pin 1 (top) is the positive lead."""
+    plates = [
+        _rect(-2.032, 0.508, 2.032, 1.016),
+        _line((-2.032, -0.762), (2.032, -0.762)),
+        _line((0.0, 2.54), (0.0, 1.016)),
+        _line((0.0, -2.54), (0.0, -0.762)),
+        _line((-1.778, 1.905), (-1.016, 1.905)),
+        _line((-1.397, 1.524), (-1.397, 2.286)),
+    ]
+    return _two_pin(
+        "C_POL",
+        "C",
+        "polarised capacitor, pin 1 positive",
+        plates,
+        names=("+", "-"),
+        polarised=True,
+    )
+
+
 def inductor() -> Symbol:
     return _two_pin("L", "L", "inductor", [_rect(-1.016, -2.54, 1.016, 2.54, fill="outline")])
 
@@ -118,7 +146,9 @@ def diode(name: str = "D", description: str = "diode") -> Symbol:
         _line((0.0, 2.54), (0.0, 1.27)),
         _line((0.0, -2.54), (0.0, -1.27)),
     ]
-    return _two_pin(name, "D", description + ", pin 1 cathode", shape, names=("K", "A"))
+    return _two_pin(
+        name, "D", description + ", pin 1 cathode", shape, names=("K", "A"), polarised=True
+    )
 
 
 def pin_diode() -> Symbol:

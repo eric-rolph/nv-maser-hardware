@@ -1,8 +1,9 @@
 {
   "board": "regulator.kicad_pcb",
-  "board_sha256": "322f54abf4f372eb44def76192e6c33fd3077ab62f8f985898f91c0abe9d680c",
+  "board_sha256": "29b84334ca8eea6e8d87c14fe884798e8de13ab94cdd3132553e779cc221da0b",
   "schematic": "regulator.kicad_sch",
   "schematic_sha256": "12444a6c432d9385f2d235b262b3aa6cff752c2476e0c4e2d3efafc8a503f145",
+  "project_sha256": "5c91aa9d3033cc2d1b1d727c7757ff4d8ababa953486598d3037e08ade7452a3",
   "layers": {
     "F.Cu": "regulator-F_Cu.gtl",
     "B.Cu": "regulator-B_Cu.gbl",
@@ -21,7 +22,7 @@
   "position": "regulator-pos.csv",
   "parts_list": "regulator-bom.csv",
   "files": {
-    "regulator-B_Cu.gbl": "a4a33ca90edf3073f03a84a3d6129b53378835e8effe1c2543bf1db0920ca838",
+    "regulator-B_Cu.gbl": "b5c6cb0f217499016c3ddf813743dfd41420b5db84d0f3eb11581fa2114d81fb",
     "regulator-B_Mask.gbs": "16be0f02392a470a5f8c97584646d5e5b99b19f7a5d7790ed19ca92d9a269484",
     "regulator-B_Paste.gbp": "657c093bc8a48dc1df157d3f04ca99ce5eb1cac3c03b745fabc460a130aac69e",
     "regulator-B_Silkscreen.gbo": "601c16ca6c16124dd6448455b0aa6ab1d1e95ab6906f68dc3152f2d9bc1d9121",
@@ -29,7 +30,7 @@
     "regulator-F_Cu.gtl": "7f9862fc3031434018032e074f3fbf83586170602f47308bbabad5eda2466ecd",
     "regulator-F_Mask.gts": "ed457fb6256e508b754e10a354e6da50ee01df7409005807b840c186c9ccf976",
     "regulator-F_Paste.gtp": "3e7f136c2bb5817ad6c862c94f7d6cfa581aebfcdc208164397cc22af88deecd",
-    "regulator-F_Silkscreen.gto": "4f35baed685ada1c26906814db98299084e9e998f8afe3e28e360d821e25fbd8",
+    "regulator-F_Silkscreen.gto": "4c3c51802b2c620bf6632c46046e4595ae65823f612f515f9d26f2d59ce7a89c",
     "regulator-NPTH.drl": "d46bfe77b6414683178624fb7e071e5519710a69c40ef915b241d896cacbf04f",
     "regulator-PTH.drl": "2f4de9488e0c2d70255d10931666027452593acb03b27d7cde2cd22b046baa24",
     "regulator-bom.csv": "e037a8c87529fc72fe4588481f6359e8f521716409bc76bc01cabe5f2c82956c",

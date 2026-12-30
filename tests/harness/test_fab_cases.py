@@ -117,6 +117,37 @@ def test_a_set_older_than_the_board_or_the_schematic_fails(repo, context):
     assert "the set is older than the schematic" in outcome(repo, context).detail
 
 
+def test_a_set_older_than_the_net_classes_of_the_project_fails(repo, context):
+    """The project file holds the clearances that the filled zones keep to."""
+    path = (repo / BOARD).with_suffix(".kicad_pro")
+    text = path.read_text(encoding="utf-8")
+    assert '"clearance": 0.2' in text
+    path.write_text(
+        text.replace('"clearance": 0.2', '"clearance": 0.5'), encoding="utf-8", newline="\n"
+    )
+    found = outcome(repo, context)
+    assert found.status == runner.FAIL and len(found.data) == 1
+    assert (
+        "the set is older than the project file: rc_lowpass.kicad_pro has changed" in found.detail
+    )
+
+
+@pytest.mark.parametrize(
+    ("key", "file", "role"),
+    [
+        ("position", "rc_lowpass-pos.csv", "position file"),
+        ("parts_list", "rc_lowpass-bom.csv", "parts list"),
+    ],
+)
+def test_a_set_without_position_file_or_parts_list_fails(repo, context, key, file, role):
+    (repo / "pcb/rc_lowpass/fab" / file).unlink()
+    assert f"fab/{file} is missing" in outcome(repo, context).detail
+    # Taking it out of the manifest as well does not help.
+    edit_manifest(repo, lambda m: (m.update({key: ""}), m["files"].pop(file)))
+    found = outcome(repo, context)
+    assert found.status == runner.FAIL and found.data == [f"no {role} in the set"]
+
+
 def test_a_footprint_without_a_line_in_the_parts_list_fails(repo, context):
     """The line of R1 is taken out of the exported parts list, and the manifest is made to agree."""
     path = repo / "pcb/rc_lowpass/fab/rc_lowpass-bom.csv"

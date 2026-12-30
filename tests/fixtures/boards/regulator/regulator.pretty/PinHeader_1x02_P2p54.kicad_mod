@@ -5,7 +5,7 @@
 	(layer "F.Cu")
 	(descr "pin header 1 x 2, pitch 2.54 mm. Sizes: KiCad footprint library 10.0.9, read 2026-12-29: Connector_PinHeader_2.54mm.pretty, PinHeader_1x03 and 2x03_P2.54mm_Vertical")
 	(property "Reference" "REF**"
-		(at 0 -2.77 0)
+		(at 0 -2.92 0)
 		(layer "F.SilkS")
 		(effects
 			(font
@@ -59,7 +59,7 @@
 	)
 	(attr through_hole)
 	(fp_rect
-		(start -1.77 -1.77)
+		(start -1.77 -1.92)
 		(end 1.77 4.31)
 		(stroke
 			(width 0.05)
@@ -76,6 +76,26 @@
 			(type solid)
 		)
 		(fill none)
+		(layer "F.Fab")
+	)
+	(fp_circle
+		(center 0 -1.67)
+		(end 0.2 -1.67)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill solid)
+		(layer "F.SilkS")
+	)
+	(fp_circle
+		(center 0 0)
+		(end 0.2 0)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill solid)
 		(layer "F.Fab")
 	)
 	(pad "1" thru_hole rect
