@@ -1,0 +1,13 @@
+Part,Manufacturer,MPN,Qty,Source,Unit Price,Currency,Price Date,Status,Notes
+"Enclosure 4U, 16.60 x 7.00 x 22.00 in, aluminium, vented covers",Hammond,RM4U1922VBK,1,to be chosen,0,USD,2026-12-29,unverified,data sheet https://docs.rs-online.com/5fc8/A700000008098519.pdf ; no price read
+"Panel of the enclosure, 16.60 x 7.00 in, to be machined",Hammond,RM4U19BKFP,2,to be chosen,0,USD,2026-12-29,unverified,"spare panels, so that the panels of the enclosure stay whole; same data sheet; no price read"
+"Front panel, machined, aluminium",Custom,BASE-FRONT-R1,1,made to the drawing,0,USD,2026-12-29,unverified,cad/base-unit/front_panel.step; no quotation asked for yet
+"Rear panel, machined, aluminium",Custom,BASE-REAR-R1,1,made to the drawing,0,USD,2026-12-29,unverified,cad/base-unit/rear_panel.step; no quotation asked for yet
+"Mounting plate, aluminium 3 mm",Custom,BASE-PLATE-R1,1,made to the drawing,0,USD,2026-12-29,unverified,cad/base-unit/mounting_plate.step; no quotation asked for yet
+"Deck, aluminium 3 mm, bare",Custom,BASE-DECK-R1,1,made to the drawing,0,USD,2026-12-29,unverified,cad/base-unit/deck_plate.step; no quotation asked for yet
+"Insulating post, POM, 70 mm",Custom,BASE-POST-R1,6,made to the drawing,0,USD,2026-12-29,unverified,cad/base-unit/deck_post.step; no quotation asked for yet
+"Clamp of the tether, lower half, POM",Custom,BASE-CLAMP-LOW-R1,1,made to the drawing,0,USD,2026-12-29,unverified,cad/base-unit/tether_clamp_base.step; no quotation asked for yet
+"Clamp of the tether, upper half, POM",Custom,BASE-CLAMP-UP-R1,1,made to the drawing,0,USD,2026-12-29,unverified,cad/base-unit/tether_clamp_cap.step; no quotation asked for yet
+"Stop button 22 mm, one opening contact, 26 mm deep",EAO,84-5220.0020,1,RS Components,31.83,GBP,2026-12-29,unverified,"price from a search result, the vendor page was not opened (stock number 194-2030, price without VAT)"
+"Lamp 8 mm, 5 V, with leads: mains, RF enabled, tripped",Ledtronics,PP312-0UR-005V-W6,3,Ledtronics,0,USD,2026-12-29,unverified,red; the maker lists the same lamp in green; no price read
+"Wiring loom of the base unit with fasteners, straps and lugs",Custom,BASE-LOOM-R1,1,made to the drawing,0,USD,2026-12-29,unverified,made to docs/wiring/base-unit.md; no quotation asked for yet

@@ -1,0 +1,38 @@
+# Insulating post between the mounting plate and the deck. Axis at the origin.
+material: polyoxymethylene (POM-C), natural
+density_g_cm3: 1.41
+process: turned
+tolerance_mm: 0.1
+min_wall_mm: 4.3
+min_feature_mm: 3.3
+outputs: [drawing, step]
+critical:
+  - id: length
+    what: length over the two end faces
+    nominal_mm: 70.0
+    tolerance_mm: 0.1
+    datum: A
+    method: caliper
+  - id: diameter
+    what: outer diameter
+    nominal_mm: 12.0
+    tolerance_mm: 0.2
+    datum: A
+    method: caliper
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [12.00, 12.00, 70.00]
+  mass_g: [10.82, 10.93]
+  volume_cm3: [7.67, 7.75]
+  walls:
+    - id: wall
+      from: [1.0, 0.0, 5.0]
+      to: [8.0, 0.0, 5.0]
+      min_mm: 4.3
+      why: the wall round the thread
+bom:
+  - file: bom/base-unit/enclosure.csv
+    mpn: BASE-POST-R1
+    min_qty: 6

@@ -1,0 +1,16 @@
+# Envelope of a bought part, from its data sheet; the density 1.0 stands for no statement about its mass.
+material: bought capacitor
+density_g_cm3: 1.00
+process: bought
+tolerance_mm: 2.0
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [79.50, 50.80, 50.80]
+  mass_g: [160.21, 161.82]
+  volume_cm3: [160.21, 161.82]
+bom:
+  - file: bom/base-unit/supplies.csv
+    mpn: CGS103U075V3C
+    min_qty: 2

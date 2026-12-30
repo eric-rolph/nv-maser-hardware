@@ -1,0 +1,29 @@
+Part,Manufacturer,MPN,Qty,Source,Unit Price,Currency,Price Date,Status,Notes
+"Printed circuit board of the gradient amplifier, four layers, 130 x 200 mm, 2 mm",Custom,GPA-FHDO-1.2,1,made to the drawing,0,USD,2026-12-29,unverified,fabricated from CAMOutputs 1.2 of the design pinned in third_party/README.md; no quotation asked for yet
+"Digital to analogue converter, 16 bit, four channels",Texas Instruments,DAC80504RTER,1,DigiKey,0,USD,2026-12-29,unverified,upstream line 1; no price read
+"Analogue to digital converter, 16 bit, four channels",Texas Instruments,ADS8684IDBTR,1,Mouser,12.14,USD,2026-12-29,unverified,"upstream line 2; price and stock from the aggregator page https://www.electronicsdatasheets.com, the vendor page itself refused to open (1112 in stock)"
+Isolator of the control bus,Analog Devices,ADUM4150BRIZ,1,DigiKey,0,USD,2026-12-29,unverified,upstream line 3; no price read
+Linear regulator 5 V,STMicroelectronics,L7805CV,1,DigiKey,0,USD,2026-12-29,unverified,"upstream line 4; input 35 V at most, 28 V here; no price read"
+Linear regulator 12 V,STMicroelectronics,L78L12ABD-TR,1,DigiKey,0,USD,2026-12-29,unverified,"upstream line 5; input 35 V at most, 28 V here; no price read"
+Heat sink of an output stage,Aavid,530102B00150G,2,DigiKey,0,USD,2026-12-29,unverified,"upstream line 6; upstream line for four channels, here for the two that are fitted; no price read"
+Clip of the heat sink,Aavid,115000F00000G,2,DigiKey,0,USD,2026-12-29,unverified,"upstream line 7; upstream line for four channels, here for the two that are fitted; no price read"
+"Coil connector on the board, four contacts",Molex,0026013115,2,DigiKey,0,USD,2026-12-29,unverified,"upstream line 8; upstream line for four channels, here for the two that are fitted; no price read"
+"Plug of the coil connector, four contacts",Molex,0039012040,2,Octopart listing,0.24,USD,2026-12-29,unverified,"upstream line 9; upstream line for four channels, here for the two that are fitted; price from a search result, the vendor page was not opened"
+"Supply connector on the board, ten contacts",Molex,0039301102,1,DigiKey,0,USD,2026-12-29,unverified,upstream line 10; no price read
+"Plug of the supply connector, ten contacts",Molex,0039012100,1,DigiKey,0,USD,2026-12-29,unverified,upstream line 11; no price read
+Crimp contact of both plugs,Molex,0039000047,18,DigiKey,0,USD,2026-12-29,unverified,"upstream line 12, 16 there; no price read"
+Socket of the control cable,Amphenol,54602-908LF,1,DigiKey,0,USD,2026-12-29,unverified,"upstream line 13, the second one there belongs to a test adapter; no price read"
+"Shunt 0.2 ohm, 25 W, 1 %",Bourns,PWR163S-25-R200FE,2,DigiKey,0,USD,2026-12-29,unverified,"upstream line 14; upstream line for four channels, here for the two that are fitted; no price read"
+"Power operational amplifier, the output device",Texas Instruments,OPA549T,4,Mouser,34.44,USD,2026-12-29,unverified,"upstream line 15; upstream line for four channels, here for the two that are fitted; status ACTIVE on https://www.ti.com/product/OPA549 ; out of stock at the maker on the price date; price from a search result, the vendor page was not opened; docs/sourcing/gradient-amplifier.md"
+Reference 2.5 V,Texas Instruments,REF5025AIDR,1,DigiKey,0,USD,2026-12-29,unverified,upstream line 16; no price read
+Difference amplifier of the current read-back,Texas Instruments,INA149AIDR,2,DigiKey,7.25,USD,2026-12-29,unverified,"upstream line 17; upstream line for four channels, here for the two that are fitted; price from a search result, the vendor page was not opened (5752 in stock)"
+Inverter,onsemi,MC74HC1G04DTT1G,1,DigiKey,0,USD,2026-12-29,unverified,upstream line 18; no price read
+Electrolytic capacitor 100 uF 35 V,Nichicon,UCD1V101MCL6GS,3,DigiKey,0,USD,2026-12-29,unverified,upstream line 19; no price read
+Tantalum capacitor 22 uF 25 V,KEMET,T495C226K025ATE275,2,DigiKey,0,USD,2026-12-29,unverified,"upstream line 20, four there: C20 and C22 stand on the supply rail and are replaced by the 50 V line below; no price read"
+Ceramic capacitor 10 uF 35 V,Murata,GRM21BR6YA106ME43L,50,DigiKey,0,USD,2026-12-29,unverified,upstream line 21; no price read
+"Nylon spacer M4, 12 mm",to be read,36-25522-ND,5,DigiKey,0,USD,2026-12-29,unverified,"upstream line 22, stated there by its dealer number only; the board has five holes; no price read"
+Nylon nut M4,to be read,732-12638-ND,5,DigiKey,0,USD,2026-12-29,unverified,"upstream line 23, stated there by its dealer number only; no price read"
+"ADDED: tantalum capacitor 4.7 uF 50 V, case C (6032), for C20 and C22",to be chosen,TANTALUM-4U7-50V-C,2,to be chosen,0,USD,2026-12-29,unverified,value and voltage as in the KiCad schematic of the pinned design; no part chosen yet
+"ADDED: resistor 487 ohm 1 %, 0805, current limit of each output device",Yageo,RC0805FR-07487RL,4,LCSC,0.0015,USD,2026-12-29,unverified,"price from a search result, the vendor page was not opened (1000 in stock)"
+"ADDED: set of chip capacitors, 0805, C0G and X7R, values in pcb/gradient-amp/README.md",Custom,GPA-CHIP-C,1,made to the drawing,0,USD,2026-12-29,unverified,"C63, C64, C83, C84 are 470 pF C0G 5 % and not the published 1 nF; the upstream list leaves the chip parts out; no quotation asked for yet"
+"ADDED: set of chip resistors, 0805, 1 %, values in pcb/gradient-amp/README.md",Custom,GPA-CHIP-R,1,made to the drawing,0,USD,2026-12-29,unverified,"R69, R72, R97, R100 are 3.3 kohm; the upstream list leaves the chip parts out; no quotation asked for yet"

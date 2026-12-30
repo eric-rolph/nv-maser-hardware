@@ -1,0 +1,62 @@
+# Rear panel of the base unit. Origin at its lower left corner seen from inside, z = 3.2 is the inside.
+material: aluminium 5052-H32 or 6061-T6
+density_g_cm3: 2.70
+process: cnc-metal
+tolerance_mm: 0.2
+min_wall_mm: 2.5
+min_feature_mm: 5.0
+outputs: [drawing, step]
+critical:
+  - id: width
+    what: width over the two side edges
+    nominal_mm: 421.64
+    tolerance_mm: 0.2
+    datum: A
+    method: caliper
+  - id: height
+    what: height over the lower and the upper edge
+    nominal_mm: 177.8
+    tolerance_mm: 0.2
+    datum: B
+    method: caliper
+  - id: inlet-width
+    what: cut-out of the mains inlet, short side
+    nominal_mm: 28.0
+    tolerance_mm: [-0.05, 0.1]
+    datum: A
+    method: caliper
+  - id: inlet-height
+    what: cut-out of the mains inlet, long side
+    nominal_mm: 47.0
+    tolerance_mm: [-0.05, 0.1]
+    datum: B
+    method: caliper
+  - id: inlet-land
+    what: panel left at the inlet, which its snap-in clips take
+    nominal_mm: 2.5
+    tolerance_mm: 0.05
+    datum: C
+    method: micrometer
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [421.64, 177.80, 3.20]
+  mass_g: [599.89, 605.92]
+  volume_cm3: [222.18, 224.41]
+  clear_paths:
+    - id: inlet
+      from: [348.2, 61.6, -2.0]
+      to: [348.2, 61.6, 6.0]
+      radius_mm: 13.9
+      why: the mains inlet passes
+  walls:
+    - id: land
+      from: [364.7, 61.6, -1.0]
+      to: [364.7, 61.6, 5.0]
+      min_mm: 2.5
+      why: the clips of the inlet take 2.5 mm
+bom:
+  - file: bom/base-unit/enclosure.csv
+    mpn: BASE-REAR-R1
+    min_qty: 1
