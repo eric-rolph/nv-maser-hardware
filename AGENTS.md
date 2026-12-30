@@ -110,14 +110,13 @@ Rules:
 ### PCB (KiCad)
 - One KiCad project per board: `pcb/<board-name>/<board-name>.kicad_pro`
 - Include schematic (`.kicad_sch`) and layout (`.kicad_pcb`)
-- Export Gerbers to `pcb/<board-name>/gerbers/` before ordering
-- Version schematic symbols and footprints in `pcb/libs/`
-- Netlist script: `pcb/<board-name>/generate_schematic.py`; parts-list mapping and ERC/DRC settings in `pcb/<board-name>/hwcheck.yaml`
+- Written by `pcb/<board-name>/generate_board.py` with `pcblib`, which also writes the symbols and footprints that the board uses beside it
+- Fabrication set in `pcb/<board-name>/fab/`, exported by `python -m hwcheck regen` and committed
+- Parts-list mapping and ERC/DRC settings in `pcb/<board-name>/hwcheck.yaml`
 
 ### CAD
 - Prefer STEP (`.step`) for interchange, native format for working files
-- Export STL for 3D printing to `cad/<part>/stl/`
-- Include dimensioned drawings as PDF in `cad/<part>/drawings/`
+- A dimensioned drawing `<model>.drawing.svg` beside every made part, written by its generator with `cadlib`
 - Generators are named `cad/<part>/generate_*.py`; every `<model>.scad` has a `<model>.expect.yaml` beside it (material, bodies, voids, size, mass, parts-list line)
 
 ### Firmware
