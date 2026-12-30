@@ -1,0 +1,50 @@
+# Upper half of the clamp of the tether, lying on the side of the bore.
+material: polyoxymethylene (POM-C), natural
+density_g_cm3: 1.41
+process: cnc-plastic
+tolerance_mm: 0.1
+min_wall_mm: 1.0
+min_feature_mm: 4.5
+outputs: [drawing, step]
+critical:
+  - id: width
+    what: width over the two side edges
+    nominal_mm: 56.0
+    tolerance_mm: 0.1
+    datum: A
+    method: caliper
+  - id: height
+    what: height over the lower and the upper edge
+    nominal_mm: 16.0
+    tolerance_mm: 0.1
+    datum: B
+    method: caliper
+  - id: crown
+    what: wall over the bore
+    nominal_mm: 9.0
+    tolerance_mm: 0.15
+    datum: B
+    method: micrometer
+  - id: depth
+    what: depth from the face at the panel
+    nominal_mm: 30.0
+    tolerance_mm: 0.1
+    datum: C
+    method: caliper
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [56.00, 30.00, 16.00]
+  mass_g: [33.51, 33.85]
+  volume_cm3: [23.77, 24.01]
+  walls:
+    - id: crown
+      from: [28.0, 15.0, 3.0]
+      to: [28.0, 15.0, 18.0]
+      min_mm: 8.9
+      why: plastic over the tether
+bom:
+  - file: bom/base-unit/enclosure.csv
+    mpn: BASE-CLAMP-UP-R1
+    min_qty: 1

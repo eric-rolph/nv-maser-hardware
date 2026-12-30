@@ -1,0 +1,5 @@
+"Refs","Value","Footprint","MPN","Qty"
+"C1","100n","rc_lowpass:C_0603","FIXTURE-C-100N","1"
+"J1","IN","rc_lowpass:PinHeader_1x02_P2p54","FIXTURE-HEADER-2","1"
+"J2","OUT","rc_lowpass:PinHeader_1x02_P2p54","FIXTURE-HEADER-2","1"
+"R1","1k","rc_lowpass:R_0603","FIXTURE-R-1K","1"

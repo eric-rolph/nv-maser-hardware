@@ -1,0 +1,23 @@
+# Numbers of the base unit that the vendored design basis (spec/design_basis.yaml)
+# does not hold. Each has its value in SI units, the key it would have, and the file
+# it was read from. Generators read them from here through base_unit_params.py. When a
+# later issue holds a key, its line here has to go: a test says so. Nothing here has
+# been measured.
+#
+# 'state' is one of
+#   update-2  a finding of the electrical part of update 2 (still being written)
+#   study     a result of a validation study of the twin
+schema_version: 1
+sources:
+  update-2: "nv-maser-twin, branch advance/pkg-basis-update-2b, progress note of 2026-12-29 about 18:10; its changes.yaml did not exist yet"
+  s05: "nv-maser-twin at 458d8c1, studies/validation/S05_eddy_ringing/results.json, outputs/gradient_driver/coils"
+  s25: "nv-maser-twin, branch advance/pkg-vp-env at 9622b04, studies/validation/S25_budgets/results.json"
+values:
+  rf_duty_with_damping_fraction: {value: 0.025, state: update-2, source: update-2}  # proposed limit: 1.33 to 2.09 % found with damping
+  rf_power_at_amplifier_connector_W: {value: 110.0, state: update-2, source: update-2}  # S04, "What this means for the design", item 5
+  grad_x_inductance_H: {value: 8.80215844332144e-06, state: study, source: s05}
+  grad_y_inductance_H: {value: 1.3123826769908262e-05, state: study, source: s05}
+  grad_x_resistance_ohm: {value: 0.9802361904761905, state: study, source: s05}  # 20 C
+  grad_y_resistance_ohm: {value: 1.3838628571428573, state: study, source: s05}  # 20 C
+  sys_tether_gradient_pair_resistance_ohm: {value: 0.08354080264833373, state: study, source: s25}
+  sys_tether_gradient_pair_inductance_H: {value: 1.0315692278606055e-06, state: study, source: s25}

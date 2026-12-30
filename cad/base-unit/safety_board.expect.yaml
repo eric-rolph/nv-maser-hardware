@@ -1,0 +1,14 @@
+# Envelope of a bought part, from its data sheet; the density 1.0 stands for no statement about its mass.
+material: circuit board of another package
+density_g_cm3: 1.00
+process: bought
+tolerance_mm: 1.0
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [100.00, 125.00, 45.00]
+  mass_g: [559.69, 565.31]
+  volume_cm3: [559.69, 565.31]
+bom:
+  waived: room kept for the trip board, which hw-base-safety draws and buys

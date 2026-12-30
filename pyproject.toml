@@ -1,0 +1,79 @@
+[build-system]
+# 77 is the first setuptools that reads the licence as an SPDX expression
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nv-maser-hardware-tools"
+version = "0.1.0"
+description = "Verification tooling (hwcheck) for the NV maser hardware design files"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    # mesh arithmetic (volumes, shells, ray tests) on rendered STL files
+    "numpy>=1.26",
+    # expectation files, the vendored design basis and the known-defect list
+    "PyYAML>=6.0.1",
+    # STL loading, vertex welding and face adjacency
+    "trimesh>=4.0",
+    # shared volume and smallest distance of two placed solids (the assembly
+    # cases); 3.0 is the first version with min_gap and 64-bit meshes
+    "manifold3d>=3.0",
+]
+
+[project.optional-dependencies]
+# The solid-modelling kernel of the machined parts: their generators build
+# the solid with it and write the STEP file, and the case ::step reads that
+# file back. About 0.5 GB installed. Without it those generators and cases
+# are reported as blocked (a failure under --require-tools), never as passed.
+# 0.15 is the version the route was developed with; it is the first that
+# takes a fixed time stamp for the header of a STEP file.
+cad = ["build123d>=0.15"]
+# Everything the pytest gate needs. OpenSCAD, KiCad (with its ngspice library)
+# and PlatformIO are external programs and are not installed from here: see
+# docs/VERIFICATION.md.
+dev = [
+    "pytest>=8.0",
+    "build123d>=0.15",
+]
+
+[project.scripts]
+hwcheck = "hwcheck.cli:main"
+
+[tool.setuptools]
+# hwcheck is the gate. cadlib and pcblib are the libraries that the design
+# generators share; they live with the designs, in cad/_lib and pcb/_lib.
+packages = ["hwcheck", "cadlib", "pcblib"]
+
+[tool.setuptools.package-dir]
+hwcheck = "tools/hwcheck"
+cadlib = "cad/_lib"
+pcblib = "pcb/_lib"
+
+[tool.hwcheck]
+# Rule files this repository cannot do without. The case of each exists
+# whether or not the file does, so "python -m hwcheck all" fails when one is
+# lost; without this a missing file would only mean that nothing is checked.
+required_files = [
+    "docs/wiring/interfaces.yaml",
+    "bom/RULES.yaml",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["tools", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+# The two design libraries live outside "src" and are this repository's own.
+known-first-party = ["hwcheck", "cadlib", "pcblib"]

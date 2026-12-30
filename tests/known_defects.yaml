@@ -1,0 +1,16 @@
+# Known defects: checks that fail for a reason recorded in the audit of
+# 2026-12-28 (docs/audit/2026-12-28 in the nv-maser-twin repository).
+#
+# The list is empty. The 39 cases it held, in 8 groups, described the designs
+# of the retired concept (the maser in the head, at a field where it cannot
+# work); those designs were removed together with their entries when the
+# repository moved to the design basis in spec/design_basis.yaml.
+#
+# Never add an entry. A new design that fails a check is fixed, or its case
+# stays failing until it is. The mechanism remains in the gate so that the
+# rule can be checked: the pytest gate would mark each listed case
+#     xfail(strict=True, reason="AUDIT: <finding title>; replaced by a later package")
+# and an entry would have to be deleted when its case passes (strict) or no
+# longer exists (tests/test_known_defects.py).
+
+defects: []

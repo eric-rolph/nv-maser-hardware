@@ -1,0 +1,17 @@
+# The made parts of the NMR micro-probe, put together. Owner package: hw-maser-detect.
+# z along the bore of the maser magnet, 0 at the centre of the coil.
+what: former in the stem, stem in the clamp of the stage adapter
+parts:
+  - id: former
+    model: cad/maser-detect/probe-former.step
+  - id: stem
+    model: cad/maser-detect/probe-stem.step
+  - id: adapter
+    model: cad/maser-detect/probe-stage-adapter.step
+    at: [0.0, -20.0, 100.0]
+interference: all
+clearances:
+  - id: adapter-behind-former
+    between: [former, adapter]
+    min_mm: 80.0
+    why: the metal of the clamp stays outside the magnet, whose half length is 36 mm

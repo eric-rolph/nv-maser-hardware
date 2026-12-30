@@ -1,0 +1,33 @@
+# Tube that carries the former and holds the board; the adapter clamps it outside the magnet.
+material: glass-epoxy tube (G10/FR4)
+density_g_cm3: 1.85
+process: cnc-plastic
+tolerance_mm: 0.2
+min_wall_mm: 1.0
+min_feature_mm: 11.0
+outputs: [drawing, step]
+critical:
+  - {id: length, what: "length, ends square", nominal_mm: 150.0, tolerance_mm: 0.2, datum: A, method: caliper}
+  - {id: outside, what: "outside, sits in the clamp of the adapter", nominal_mm: 13.0, tolerance_mm: [-0.1, 0.0], datum: A, method: micrometer}
+  - {id: inside, what: "inside, takes the spigot and the board", nominal_mm: 11.0, tolerance_mm: [0.0, 0.1], datum: B, method: pin gauge}
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [13.0, 13.0, 150.0]
+  mass_g: [10.3, 10.6]
+  volume_cm3: [5.62, 5.69]
+  clear_paths:
+    - id: board
+      from: [0.0, 0.0, 0.0]
+      to: [0.0, 0.0, 160.0]
+      radius_mm: 5.45
+      why: spigot and board slide in
+  walls:
+    - id: tube
+      from: [4.0, 0.0, 80.0]
+      to: [8.0, 0.0, 80.0]
+      min_mm: 1.0
+      why: wall of the tube
+bom:
+  - {file: bom/test-equipment/micro-probe.csv, mpn: PROBE-STEM-REV1, names: [glass-epoxy]}

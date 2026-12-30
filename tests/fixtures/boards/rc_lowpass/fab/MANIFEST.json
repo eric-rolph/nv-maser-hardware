@@ -1,0 +1,39 @@
+{
+  "board": "rc_lowpass.kicad_pcb",
+  "board_sha256": "c73a00ba00ab9b87af95cb6fc459c044d71991b8c73b15a7915918633028adb2",
+  "schematic": "rc_lowpass.kicad_sch",
+  "schematic_sha256": "2425f6936a16fe4962d089e1d45f99de03cadc5989f92a8fed99aa46346028a1",
+  "project_sha256": "7d131b7a1385b5de9fe369aa5cb9336b5ba7cb4b24bdc67256a77a42470480db",
+  "layers": {
+    "F.Cu": "rc_lowpass-F_Cu.gtl",
+    "B.Cu": "rc_lowpass-B_Cu.gbl",
+    "F.Paste": "rc_lowpass-F_Paste.gtp",
+    "B.Paste": "rc_lowpass-B_Paste.gbp",
+    "F.SilkS": "rc_lowpass-F_Silkscreen.gto",
+    "B.SilkS": "rc_lowpass-B_Silkscreen.gbo",
+    "F.Mask": "rc_lowpass-F_Mask.gts",
+    "B.Mask": "rc_lowpass-B_Mask.gbs",
+    "Edge.Cuts": "rc_lowpass-Edge_Cuts.gm1"
+  },
+  "drill": [
+    "rc_lowpass-NPTH.drl",
+    "rc_lowpass-PTH.drl"
+  ],
+  "position": "rc_lowpass-pos.csv",
+  "parts_list": "rc_lowpass-bom.csv",
+  "files": {
+    "rc_lowpass-B_Cu.gbl": "886d58dfa5090a3050c89be02697a82a01fc32dd360d83cc13879a9a56a1fa04",
+    "rc_lowpass-B_Mask.gbs": "f0e84011f89d099cab3abdca0a4366f971797f649fb60300970dad7c3e29eb8e",
+    "rc_lowpass-B_Paste.gbp": "3ca5dbe5d1c0cf4a3eae324bf3ecb6b457c86c502ecbf6c94845eab054246613",
+    "rc_lowpass-B_Silkscreen.gbo": "465caf670587259fff5afe3ebbe7087d48a9b3d1821154d67bb2868c02212b6b",
+    "rc_lowpass-Edge_Cuts.gm1": "f7dd839fcd6a1bb75064d4817047644fbfd397dac1999161dff75304e252f042",
+    "rc_lowpass-F_Cu.gtl": "5829649a47815352eccfd2b675efab7a465d1d74ed08cc105f3e990994718083",
+    "rc_lowpass-F_Mask.gts": "fda068ea261adebc72475e69f3692d8a0afa42b8211f9560ed39c337f7539025",
+    "rc_lowpass-F_Paste.gtp": "eda950af7387431a9046f34d099e59e27c380cf6d6afdb1798eba7ee457ff53f",
+    "rc_lowpass-F_Silkscreen.gto": "47a66d80f2e9a27edeef62fd644ff0fc16ade81873e2992564eec770ed07928a",
+    "rc_lowpass-NPTH.drl": "d46bfe77b6414683178624fb7e071e5519710a69c40ef915b241d896cacbf04f",
+    "rc_lowpass-PTH.drl": "a5f00d657fc98087d69c87e788365352da45e931a44acbf4fce03a89976d83cb",
+    "rc_lowpass-bom.csv": "52f314ff573e3af25243ff20e06ed0c810e60cf8463cde5e3504bf4a271bca0f",
+    "rc_lowpass-pos.csv": "f53e4448a3a5b22f143a6c7a0a3d499e35e016416546bedae2a698faa4b021d7"
+  }
+}

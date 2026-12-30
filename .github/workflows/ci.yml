@@ -1,0 +1,92 @@
+# The verification gate: the same command as on a developer's machine, with
+# every external tool required. See docs/VERIFICATION.md.
+#
+# Sources for the install steps (checked 2026-12-29):
+#   runner image   Ubuntu 24.04, named on purpose. ubuntu-latest (26.04) asks
+#                  the KiCad archive for its "amd64v3" builds, which hold the
+#                  libraries but not the program, and then takes KiCad 9 from
+#                  Ubuntu without a message (first run, 2026-12-29). The image
+#                  ships git, gcc/g++ and pipx, but none of the three tools.
+#   OpenSCAD       "sudo apt-get install openscad" (openscad.org downloads
+#                  page); Ubuntu's universe has 2021.01.
+#   ngspice        the circuit simulator of the testbenches, Ubuntu's package
+#                  "ngspice" (the program; the gate also finds KiCad's shared
+#                  library).
+#   build123d      the solid-modelling kernel, installed by pip with the
+#                  group "dev" of pyproject.toml.
+#   KiCad          PPA kicad/kicad-10.0-releases (kicad.org download page for
+#                  Ubuntu); it publishes 10.0.9 for Ubuntu 24.04.
+#   add-apt-repository
+#                  comes with software-properties-common, which the step
+#                  installs first.
+#   PlatformIO     "pip install --upgrade platformio" (PlatformIO's GitHub
+#                  Actions guide), with its download cache kept between runs.
+name: CI
+
+# One run per change: a push to the default branch, a pull request, or a run
+# started by hand for any other branch (Actions > CI > Run workflow).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Verification gate
+    runs-on: ubuntu-24.04
+    # The gate took 3 to 12 minutes on the development machine with every program
+    # present (docs/VERIFICATION.md, CI); the rest is room for the
+    # installation, which was not measured. Raise it when long renders arrive.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install OpenSCAD and KiCad
+        # kicad-cli is part of the kicad package. The recommended packages
+        # (symbol, footprint and 3D-model libraries, several GB) are left out:
+        # no board in this repository uses them yet.
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes software-properties-common
+          sudo add-apt-repository --yes ppa:kicad/kicad-10.0-releases
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends openscad kicad ngspice
+
+      - name: Install PlatformIO and uv
+        run: python -m pip install --upgrade platformio uv
+
+      - name: Cache PlatformIO downloads
+        uses: actions/cache@v6
+        with:
+          path: ~/.platformio/.cache
+          key: ${{ runner.os }}-pio-${{ hashFiles('firmware/*/platformio.ini') }}
+          restore-keys: ${{ runner.os }}-pio-
+
+      - name: Create the Python environment
+        run: |
+          uv venv .venv --python 3.13
+          uv pip install -e ".[dev]"
+
+      - name: Show the tool versions
+        run: |
+          openscad --version
+          kicad-cli version
+          kicad-cli version | grep -q '^10\.' || { echo '::error::the boards need KiCad 10'; exit 1; }
+          pio --version
+          ngspice --version
+          .venv/bin/python -c "import build123d; print('build123d', build123d.__version__)"
+
+      - name: Verification gate
+        run: .venv/bin/python -m pytest -q --require-tools

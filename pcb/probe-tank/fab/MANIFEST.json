@@ -1,0 +1,39 @@
+{
+  "board": "probe-tank.kicad_pcb",
+  "board_sha256": "d4bbfd3cc7f324521d62de75fb70de2bff332a28a1cb273e345bc46c1b2aad9e",
+  "schematic": "probe-tank.kicad_sch",
+  "schematic_sha256": "33dce89cffc72edc86153d67d76a15642b6e6be2d834af73f0825564677ed82b",
+  "project_sha256": "0c269e88dc3ca2afa1655af1495920befbeac3a7de8b36776a1ab5a30984b7a8",
+  "layers": {
+    "F.Cu": "probe-tank-F_Cu.gtl",
+    "B.Cu": "probe-tank-B_Cu.gbl",
+    "F.Paste": "probe-tank-F_Paste.gtp",
+    "B.Paste": "probe-tank-B_Paste.gbp",
+    "F.SilkS": "probe-tank-F_Silkscreen.gto",
+    "B.SilkS": "probe-tank-B_Silkscreen.gbo",
+    "F.Mask": "probe-tank-F_Mask.gts",
+    "B.Mask": "probe-tank-B_Mask.gbs",
+    "Edge.Cuts": "probe-tank-Edge_Cuts.gm1"
+  },
+  "drill": [
+    "probe-tank-NPTH.drl",
+    "probe-tank-PTH.drl"
+  ],
+  "position": "probe-tank-pos.csv",
+  "parts_list": "probe-tank-bom.csv",
+  "files": {
+    "probe-tank-B_Cu.gbl": "e8f27a7ec69c6496e63b7c7a6079e97314bcfb072615ce7b51f2e27771872dd4",
+    "probe-tank-B_Mask.gbs": "992a0fecf7d3af125a60e145427264be6236b1f363c4198e0d49d511a392b852",
+    "probe-tank-B_Paste.gbp": "ffd60816506e6e86609c7f45ac319b9fbe07651c2ed70ea964aaa091df9f10d2",
+    "probe-tank-B_Silkscreen.gbo": "9e3822552bc0062edc2fb30c342e663492a7c7be3b1e8343063312246286295f",
+    "probe-tank-Edge_Cuts.gm1": "dd076c64b08c7b4585649507a73ca5f1403cbaddd7058fb70f308bc42d35cce2",
+    "probe-tank-F_Cu.gtl": "41afb1cfa1ac76b651453739689e203211c575d99af12340b8fcf58a54bc055d",
+    "probe-tank-F_Mask.gts": "f8e0c47a65886f25d11111ab76008021973c258e864b8befcd69451ce26506b3",
+    "probe-tank-F_Paste.gtp": "20a9bf1c060938dca5ddfe843b41085448d0dfc13ddeae86ce53bd2a482079b6",
+    "probe-tank-F_Silkscreen.gto": "760e3b98105261b7d2b1446ebf71439dac6fb1bd6167461859ec297ebb5f7764",
+    "probe-tank-NPTH.drl": "d46bfe77b6414683178624fb7e071e5519710a69c40ef915b241d896cacbf04f",
+    "probe-tank-PTH.drl": "d3bd6d4bb5002fb24698695b02eed9ef819368ffa2439f90c8b31a665ff01320",
+    "probe-tank-bom.csv": "9791e1db228f7c0ac69e601b4d210d4be9d51f9a508bd77aef735d37852f160c",
+    "probe-tank-pos.csv": "3f73b6412593a626b9749c2a8ce19a26c9858c35d19aac92a68940931e9f9935"
+  }
+}

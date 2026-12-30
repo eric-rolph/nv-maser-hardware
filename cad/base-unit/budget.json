@@ -1,0 +1,273 @@
+{
+ "what": "budgets of the base unit and the tether; nothing has been built, weighed or measured",
+ "basis_id": "DB-2026-12-29-R1",
+ "power": {
+  "per_supply": {
+   "console": {
+    "rail_A": {
+     "low": 1.0,
+     "nominal": 1.2,
+     "high": 2.0
+    },
+    "mains_W": {
+     "low": 14.79,
+     "nominal": 21.0,
+     "high": 41.98
+    },
+    "full_load_VA": 50.0
+   },
+   "gradient": {
+    "rail_A": {
+     "low": 0.13,
+     "nominal": 0.15,
+     "high": 0.45
+    },
+    "mains_W": {
+     "low": 5.8,
+     "nominal": 8.14,
+     "high": 26.71
+    },
+    "full_load_VA": 72.5
+   },
+   "rf": {
+    "rail_A": {
+     "low": 0.02,
+     "nominal": 0.1,
+     "high": 0.23
+    },
+    "mains_W": {
+     "low": 1.96,
+     "nominal": 9.14,
+     "high": 23.24
+    },
+    "full_load_VA": 67.5
+   },
+   "analogue": {
+    "rail_A": {
+     "low": 0.06,
+     "nominal": 0.1,
+     "high": 0.3
+    },
+    "mains_W": {
+     "low": 2.21,
+     "nominal": 4.32,
+     "high": 13.61
+    },
+    "full_load_VA": 23.8
+   }
+  },
+  "average_W": {
+   "low": 27.76,
+   "nominal": 47.1,
+   "high": 113.04
+  },
+  "limit_average_W": 50.0,
+  "every_supply_at_rated_output_VA": 221.3,
+  "every_supply_at_rated_output_what": "sum of the rated input currents at 125 V and the losses of the transformers. Not a bound: while the capacitors charge after switching on, a supply runs in its current limit, whose level is on no page that was read",
+  "limit_peak_W": 600.0
+ },
+ "mains": {
+  "what": "calculated from the data sheets of both transformers; the regulation of the smaller one is a typical value",
+  "supply_bus": {
+   "accepted_V": [
+    105.0,
+    125.0
+   ],
+   "normal_load_VA": 55.1,
+   "full_load_VA": 213.8,
+   "at_120_V_mains": {
+    "without_bucking_no_load_V": 127.1,
+    "without_bucking_normal_load_V": 125.5,
+    "no_load_V": 119.5,
+    "normal_load_V": 118.2,
+    "full_load_V": 114.4
+   },
+   "mains_range_V": [
+    110.2,
+    126.9
+   ],
+   "mains_range_what": "with the 120 V tap: 105 V left at full load, 125 V reached with the normal load"
+  },
+  "by_voltage": [
+   {
+    "mains_V": 100,
+    "primary_tap_V": 100,
+    "fuse_A": 2.5,
+    "full_load_A": 2.21,
+    "inrush_peak_A": 14.1,
+    "bus_normal_load_V": 118.2
+   },
+   {
+    "mains_V": 120,
+    "primary_tap_V": 120,
+    "fuse_A": 2.0,
+    "full_load_A": 1.84,
+    "inrush_peak_A": 17.0,
+    "bus_normal_load_V": 118.2
+   },
+   {
+    "mains_V": 220,
+    "primary_tap_V": 220,
+    "fuse_A": 1.25,
+    "full_load_A": 1.01,
+    "inrush_peak_A": 31.1,
+    "bus_normal_load_V": 118.2
+   },
+   {
+    "mains_V": 230,
+    "primary_tap_V": 240,
+    "fuse_A": 1.25,
+    "full_load_A": 0.96,
+    "inrush_peak_A": 32.5,
+    "bus_normal_load_V": 113.3
+   },
+   {
+    "mains_V": 240,
+    "primary_tap_V": 240,
+    "fuse_A": 1.25,
+    "full_load_A": 0.92,
+    "inrush_peak_A": 33.9,
+    "bus_normal_load_V": 118.2
+   }
+  ]
+ },
+ "pulses": {
+  "gradient_rail_W": 453.6,
+  "rf_rail_W": 244.4,
+  "both_rails_at_once_W": 698.0,
+  "gradient_rail_sag_V": 1.15,
+  "gradient_rail_sag_at_the_end_of_the_edge_V": 0.713,
+  "rf_rail_sag_V": 0.239,
+  "energy_in_the_banks_J": 15.4
+ },
+ "converters": {
+  "stations_Hz": [
+   2936500.0,
+   2696500.0,
+   2441300.0,
+   2186000.0
+  ],
+  "keep_out_Hz": 100000.0,
+  "list": [
+   {
+    "unit": "four supplies",
+    "kind": "linear, no switching converter",
+    "source": "maker's page",
+    "verdict": "met"
+   },
+   {
+    "unit": "gradient amplifier",
+    "kind": "linear output stage and linear regulators, no switching converter",
+    "source": "schematic of the pinned design",
+    "verdict": "met"
+   },
+   {
+    "unit": "network isolator",
+    "kind": "passive transformers",
+    "source": "shop page of the vendor",
+    "verdict": "met"
+   },
+   {
+    "unit": "console board",
+    "kind": "converters on the board, about 200 kHz, frequency moves with the input voltage",
+    "frequency_Hz": 200000.0,
+    "harmonics_inside": {
+     "2.9365 MHz": [
+      3000000.0
+     ],
+     "2.6965 MHz": [
+      2600000.0
+     ],
+     "2.4413 MHz": [
+      2400000.0
+     ],
+     "2.1860 MHz": [
+      2200000.0
+     ]
+    },
+    "source": "one user's near-field probe: github.com/pavel-demin/red-pitaya-notes issue 1059, comment of 2022-08-20; no data of the maker",
+    "blanked": false,
+    "verdict": "NOT MET, change request CR-hw-base-unit-01"
+   },
+   {
+    "unit": "RF amplifier module",
+    "kind": "not stated by the maker",
+    "source": "UNVERIFIED, asked in the request for quotation",
+    "blanked": true,
+    "verdict": "open"
+   }
+  ]
+ },
+ "tether": {
+  "items_kg_per_m": {
+   "coaxial lines RG400": {
+    "value": 0.192,
+    "source": "maker's data sheet, 64 g/m"
+   },
+   "twisted pairs AWG 18": {
+    "value": 0.0486,
+    "source": "M22759/11-18, 8 lb per 1000 ft"
+   },
+   "cores AWG 26": {
+    "value": 0.0375,
+    "source": "M22759/11-26, 1.9 lb per 1000 ft at most"
+   },
+   "braid": {
+    "value": 0.0521,
+    "source": "Techflex MBN0.50SV, 3.5 lb per 100 ft"
+   },
+   "jacket": {
+    "value": 0.0431,
+    "source": "estimate: tube 14.5 x 16 mm at 1.2 g/cm3"
+   }
+  },
+  "total_kg_per_m": 0.373,
+  "limit_kg_per_m": 0.38
+ },
+ "masses": {
+  "items_kg": {
+   "enclosure without panels": {
+    "value": 3.68,
+    "source": "volume of the envelope"
+   },
+   "two panels": {
+    "value": 1.3,
+    "source": "volume"
+   },
+   "mounting plate and deck": {
+    "value": 2.22,
+    "source": "volume"
+   },
+   "three supplies G5": {
+    "value": 6.63,
+    "source": "maker's page, 4 lb 14 oz each"
+   },
+   "supply EB-20": {
+    "value": 0.94,
+    "source": "maker's page, 2 lb 1 oz"
+   },
+   "transformer": {
+    "value": 2.5,
+    "source": "maker's data sheet"
+   },
+   "bucking transformer": {
+    "value": 0.59,
+    "source": "maker's data sheet, 1.30 lb"
+   },
+   "RF module, gradient amplifier, console with box, capacitors, wiring": {
+    "value": 4.0,
+    "source": "estimate"
+   }
+  },
+  "total_kg": 21.9,
+  "volume_L": 41.9
+ },
+ "air": {
+  "area_without_bottom_m2": 0.584,
+  "rise_K": {
+   "nominal": 10.1,
+   "high": 24.2
+  },
+  "what": "without the help of the vented covers, so an upper estimate for the mean of the faces"
+ }
+}

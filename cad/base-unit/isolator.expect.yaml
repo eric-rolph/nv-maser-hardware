@@ -1,0 +1,16 @@
+# Envelope of a bought part, from its data sheet; the density 1.0 stands for no statement about its mass.
+material: bought module
+density_g_cm3: 1.00
+process: bought
+tolerance_mm: 1.0
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [29.00, 65.00, 23.00]
+  mass_g: [43.14, 43.57]
+  volume_cm3: [43.14, 43.57]
+bom:
+  - file: bom/base-unit/console.csv
+    mpn: MED MI 1005
+    min_qty: 1

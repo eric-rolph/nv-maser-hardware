@@ -1,6 +1,18 @@
 # Targets and subsystems
 
-The full target specs for the probe, and the parts chosen for each subsystem so far. Everything here is a goal or a design choice. This repo holds no measurements. For what the current design reaches in simulation, see the [README](../README.md#targets-and-the-current-design).
+> [!WARNING]
+> **Note of 2026-12-29: this page describes a concept that has been retired. Read this first.**
+>
+> - **This is a research design, not a medical device.** Nothing has been built or measured. No part of it may touch a person before the gate of the design basis has been met and recorded.
+> - **The maser is not in the head and gives no imaging benefit.** The design is now three units: a head that images with a conventional receiver, a base unit, and a maser research module in its own chassis that stands apart from the head and is not in the imaging path. The maser that this page puts into the probe could not have worked at its operating point.
+> - **The numbers below are superseded by the vendored design basis**, [`spec/design_basis.yaml`](../spec/design_basis.yaml): operating point, magnets, laser, targets, masses and every hazard figure. Do not order, build or judge a risk from this page. The hazards themselves remain: strong magnets, radio-frequency power, and two Class 4 laser sources in the maser module.
+> - **The drawings, boards, firmware and parts lists of the retired concept have been removed.** New ones return in later packages, unit by unit; each folder names the package that owns it. Until then the repository holds the verification gate ([docs/VERIFICATION.md](VERIFICATION.md)), the design basis, the interfaces between the units and the rules for parts lists.
+>
+> Everything below this note is kept as history until the page is rewritten for the three-unit design. Links below may point to files that were removed.
+
+<!-- hwcheck: history from here -->
+
+The full target specs for the probe, and the parts chosen for each subsystem so far. Everything here is a goal or a design choice. This repo holds no measurements. For what the current design reaches in simulation, see the [README](../README.md).
 
 | Looking for | Section |
 |---|---|

@@ -1,0 +1,19 @@
+id: CR-hw-maser-detect-01
+package: hw-maser-detect
+date: 2026-12-29
+kind: basis
+target: REQ-MSR-008
+title: Ten decibels below the echo do not keep the maser out of compression at every station
+finding: >-
+  REQ-MSR-008 states the level relative to the echo only. The figure was derived for the
+  station of 10 mm. The echo of the station of 5 mm is 7.8 dB stronger, so 10 dB below it
+  is still above the level at which the maser compresses.
+evidence:
+  - where: "cad/maser-detect/analysis/level_plan.results.json, levels"
+    shows: "echo at P1 -91.5 dBm at 10 mm and -83.7 dBm at 5 mm; 10 dB below the latter is -93.7 dBm, compression is at -94.6 dBm"
+proposal: >-
+  Add an absolute limit: input of the maser path at P2 at -101 dBm or less (6 dB below the
+  compression level of the twin) and 10 dB or more below the echo. The level plan drawn
+  here meets both, with a pad of 3 dB at 10 mm and of 10 dB at 5 mm. S19 confirms the level.
+touches: [REQ-MSR-008, REQ-MSR-005]
+status: open

@@ -1,5 +1,10 @@
 # Phase 0 Research — NV Diamond, Cavity & Magnet Sourcing
 
+> [!WARNING]
+> **Note of 2026-12-29: this page describes a concept that has been retired.** Its numbers are superseded by the vendored design basis, [`spec/design_basis.yaml`](../../spec/design_basis.yaml). The diamond, the resonator and the magnet of the design basis are different parts; their sourcing notes will be written under `docs/sourcing/`. It is kept as history until its owner package rewrites or replaces it.
+
+<!-- hwcheck: history from here -->
+
 > Trade notes aligned with `nv-maser-twin/docs/research/four_papers_analysis.md`
 > and `nv-maser-twin/scripts/halbach_tolerance_study.py`.
 

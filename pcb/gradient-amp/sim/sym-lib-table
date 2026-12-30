@@ -1,0 +1,10 @@
+(sym_lib_table
+	(version 7)
+	(lib
+		(name "channel_tb")
+		(type "KiCad")
+		(uri "${KIPRJMOD}/channel_tb.kicad_sym")
+		(options "")
+		(descr "written by its generator")
+	)
+)

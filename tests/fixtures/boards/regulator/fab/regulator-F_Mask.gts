@@ -1,0 +1,71 @@
+%TF.ProjectId,regulator,72656775-6c61-4746-9f72-2e6b69636164,rev?*%
+%TF.SameCoordinates,Original*%
+%TF.FileFunction,Soldermask,Top*%
+%TF.FilePolarity,Negative*%
+%FSLAX46Y46*%
+G04 Gerber Fmt 4.6, Leading zero omitted, Abs format (unit mm)*
+%MOMM*%
+%LPD*%
+G01*
+G04 APERTURE LIST*
+G04 Aperture macros list*
+%AMRoundRect*
+0 Rectangle with rounded corners*
+0 $1 Rounding radius*
+0 $2 $3 $4 $5 $6 $7 $8 $9 X,Y pos of 4 corners*
+0 Add a 4 corners polygon primitive as box body*
+4,1,4,$2,$3,$4,$5,$6,$7,$8,$9,$2,$3,0*
+0 Add four circle primitives for the rounded corners*
+1,1,$1+$1,$2,$3*
+1,1,$1+$1,$4,$5*
+1,1,$1+$1,$6,$7*
+1,1,$1+$1,$8,$9*
+0 Add four rect primitives between the rounded corners*
+20,1,$1+$1,$2,$3,$4,$5,0*
+20,1,$1+$1,$4,$5,$6,$7,0*
+20,1,$1+$1,$6,$7,$8,$9,0*
+20,1,$1+$1,$8,$9,$2,$3,0*%
+G04 Aperture macros list end*
+%ADD10RoundRect,0.250000X-0.475000X0.250000X-0.475000X-0.250000X0.475000X-0.250000X0.475000X0.250000X0*%
+%ADD11RoundRect,0.287500X-0.612500X0.287500X-0.612500X-0.287500X0.612500X-0.287500X0.612500X0.287500X0*%
+%ADD12RoundRect,0.225000X0.225000X0.375000X-0.225000X0.375000X-0.225000X-0.375000X0.225000X-0.375000X0*%
+%ADD13R,1.700000X1.700000*%
+%ADD14C,1.700000*%
+%ADD15R,1.905000X2.000000*%
+%ADD16O,1.905000X2.000000*%
+G04 APERTURE END LIST*
+D10*
+%TO.C,C1*%
+X117000000Y-108050000D03*
+X117000000Y-109950000D03*
+%TD*%
+D11*
+%TO.C,C2*%
+X131000000Y-107525000D03*
+X131000000Y-110475000D03*
+%TD*%
+D12*
+%TO.C,D1*%
+X112650000Y-109000000D03*
+X109350000Y-109000000D03*
+%TD*%
+D13*
+%TO.C,J1*%
+X104000000Y-109000000D03*
+D14*
+X104000000Y-111540000D03*
+%TD*%
+D13*
+%TO.C,J2*%
+X136000000Y-109000000D03*
+D14*
+X136000000Y-111540000D03*
+%TD*%
+D15*
+%TO.C,U1*%
+X122000000Y-116000000D03*
+D16*
+X124540000Y-116000000D03*
+X127080000Y-116000000D03*
+%TD*%
+M02*

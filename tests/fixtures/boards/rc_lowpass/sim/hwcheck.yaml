@@ -1,0 +1,13 @@
+# Fixture of the harness: what the testbench of the RC low-pass must show.
+# The limits are tied to a design basis that the tests of the harness make
+# up; a testbench of the device ties its limits to the vendored one.
+sim:
+  lowpass_tb.kicad_sch:
+    board: ../rc_lowpass.kicad_sch    # the circuit that the testbench stands for
+    analyses: ["ac dec 200 10 1Meg"]
+    measures:
+      - id: corner
+        meas: "ac corner when vdb(out)=-3.0103"
+        requirement: REQ-FIX-001
+        min: {value: 1576, unit: Hz, basis: {key: fixture_corner_min_Hz}}
+        max: {value: 1607, unit: Hz, basis: {key: fixture_corner_max_Hz}}

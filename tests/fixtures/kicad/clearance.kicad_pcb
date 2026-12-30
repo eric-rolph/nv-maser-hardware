@@ -1,0 +1,48 @@
+(kicad_pcb
+	(version 20240108)
+	(generator "pcbnew")
+	(generator_version "8.0")
+	(general
+		(thickness 1.6)
+		(legacy_teardrops no)
+	)
+	(paper "A4")
+	(layers
+		(0 "F.Cu" signal)
+		(31 "B.Cu" signal)
+		(44 "Edge.Cuts" user)
+	)
+	(setup
+		(pad_to_mask_clearance 0)
+	)
+	(net 0 "")
+	(net 1 "A")
+	(net 2 "B")
+	(gr_rect
+		(start 100 100)
+		(end 130 120)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill none)
+		(layer "Edge.Cuts")
+		(uuid "6a2b1c3d-0000-4000-8000-000000000011")
+	)
+	(segment
+		(start 105 105)
+		(end 125 105)
+		(width 0.25)
+		(layer "F.Cu")
+		(net 1)
+		(uuid "6a2b1c3d-0000-4000-8000-000000000012")
+	)
+	(segment
+		(start 105 105.3)
+		(end 125 105.3)
+		(width 0.25)
+		(layer "F.Cu")
+		(net 2)
+		(uuid "6a2b1c3d-0000-4000-8000-000000000013")
+	)
+)

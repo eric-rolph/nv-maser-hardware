@@ -1,0 +1,16 @@
+# Envelope of a bought part, from its data sheet; the density 1.0 stands for no statement about its mass.
+material: bought transformer
+density_g_cm3: 1.00
+process: bought
+tolerance_mm: 2.0
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [123.00, 123.00, 60.00]
+  mass_g: [708.87, 715.99]
+  volume_cm3: [708.87, 715.99]
+bom:
+  - file: bom/base-unit/supplies.csv
+    mpn: VPM240-1040
+    min_qty: 1

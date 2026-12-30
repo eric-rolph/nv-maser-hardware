@@ -1,0 +1,16 @@
+# Envelope of a bought part, from its data sheet; the density 1.0 stands for no statement about its mass.
+material: fitted circuit board
+density_g_cm3: 1.00
+process: bought
+tolerance_mm: 2.0
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [200.00, 130.00, 72.00]
+  mass_g: [762.17, 769.83]
+  volume_cm3: [762.17, 769.83]
+bom:
+  - file: bom/base-unit/gradient-amp.csv
+    mpn: GPA-FHDO-1.2
+    min_qty: 1

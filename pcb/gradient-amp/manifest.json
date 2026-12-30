@@ -1,0 +1,267 @@
+{
+ "read": "2026-12-29",
+ "designs": [
+  {
+   "name": "GPA-FHDO",
+   "repository": "https://github.com/menkueclab/GPA-FHDO",
+   "commit": "a41dcc6eee76add7220592124cc5ee3170b07bb8",
+   "licence": "CERN-OHL-1.2",
+   "files": [
+    {
+     "kind": "fabrication",
+     "path": "GPA PCB files/CAMOutputs 1.2/GerberFiles/copper_bottom_l4.gbr",
+     "blob": "e30803c42de26aff7e4c7f3417e2d53fbff96c58",
+     "bytes": 403721
+    },
+    {
+     "kind": "fabrication",
+     "path": "GPA PCB files/CAMOutputs 1.2/GerberFiles/copper_inner_l2.gbr",
+     "blob": "e92067766626678e7cc945d594d0fd91feb816fc",
+     "bytes": 146898
+    },
+    {
+     "kind": "fabrication",
+     "path": "GPA PCB files/CAMOutputs 1.2/GerberFiles/copper_inner_l3.gbr",
+     "blob": "a5b5a6ea9857a58cfc04c27bec157db40dd18fbe",
+     "bytes": 62347
+    },
+    {
+     "kind": "fabrication",
+     "path": "GPA PCB files/CAMOutputs 1.2/GerberFiles/copper_top_l1.gbr",
+     "blob": "5142b014f6fa3f2ed411da88eeb34ad7ccb2e978",
+     "bytes": 231991
+    },
+    {
+     "kind": "fabrication",
+     "path": "GPA PCB files/CAMOutputs 1.2/GerberFiles/gerber_job.gbrjob",
+     "blob": "34a016be2cc735ca6547e026020137f80f93861c",
+     "bytes": 572
+    },
+    {
+     "kind": "fabrication",
+     "path": "GPA PCB files/CAMOutputs 1.2/GerberFiles/profile.gbr",
+     "blob": "3f18c391b487a06f721a99aaf65bb8a67415cf0b",
+     "bytes": 44352
+    },
+    {
+     "kind": "fabrication",
+     "path": "GPA PCB files/CAMOutputs 1.2/GerberFiles/silkscreen_bottom.gbr",
+     "blob": "8087460d42f67bf3ae6516b9a64fc9d6dc7f6478",
+     "bytes": 147
+    },
+    {
+     "kind": "fabrication",
+     "path": "GPA PCB files/CAMOutputs 1.2/GerberFiles/silkscreen_top.gbr",
+     "blob": "d046d3b2a00c604ad0ef90fb40cdada6c9a7476c",
+     "bytes": 1441256
+    },
+    {
+     "kind": "fabrication",
+     "path": "GPA PCB files/CAMOutputs 1.2/GerberFiles/soldermask_bottom.gbr",
+     "blob": "2a790ddcebea415ddb61c8ca3eddf2a21d94dba2",
+     "bytes": 5809
+    },
+    {
+     "kind": "fabrication",
+     "path": "GPA PCB files/CAMOutputs 1.2/GerberFiles/soldermask_top.gbr",
+     "blob": "56649e65f4190fa222586083c4f0366384d25d05",
+     "bytes": 64044
+    },
+    {
+     "kind": "fabrication",
+     "path": "GPA PCB files/CAMOutputs 1.2/GerberFiles/solderpaste_bottom.gbr",
+     "blob": "c4e40b89b426ae43d1a1561429f1e5b350a2e450",
+     "bytes": 148
+    },
+    {
+     "kind": "fabrication",
+     "path": "GPA PCB files/CAMOutputs 1.2/GerberFiles/solderpaste_top.gbr",
+     "blob": "dcc1d600bb0f078094579f15730e7d34a26a0c29",
+     "bytes": 8881
+    },
+    {
+     "kind": "fabrication",
+     "path": "GPA PCB files/CAMOutputs 1.2/DrillFiles/drill_1_16.xln",
+     "blob": "0faf02fdfd5c384025bce691d9ccf3a2aa2aebc2",
+     "bytes": 6131
+    },
+    {
+     "kind": "parts list",
+     "path": "docs/tables/bom_1.2.csv",
+     "blob": "c5a7de56ac9f97bf9421fd7568c8fefb3f222935",
+     "bytes": 1164
+    },
+    {
+     "kind": "parts list",
+     "path": "GPA PCB files/CAMOutputs 1.2/Assembly/GPA_dortmund.txt",
+     "blob": "6cacdecd11823ab08820f3d76d8a373c747157c3",
+     "bytes": 22163
+    },
+    {
+     "kind": "schematic",
+     "path": "GPA PCB files/GPA_dortmund.kicad_sch",
+     "blob": "80dbc60a03302db3e9b80cca7a8feee729de113a",
+     "bytes": 44926
+    },
+    {
+     "kind": "schematic",
+     "path": "GPA PCB files/GPA_dortmund_1.kicad_sch",
+     "blob": "db82ae953a312a2d127a22bd1e397357b3a68e28",
+     "bytes": 227886
+    },
+    {
+     "kind": "schematic",
+     "path": "GPA PCB files/GPA_dortmund_2.kicad_sch",
+     "blob": "b57e6efc50b1ee3749c976bacf80e65a5f8402d2",
+     "bytes": 82461
+    },
+    {
+     "kind": "schematic",
+     "path": "GPA PCB files/GPA_dortmund_3.kicad_sch",
+     "blob": "ea5569e2c8aa1553d8f3aa6850bad41a649288d8",
+     "bytes": 82464
+    },
+    {
+     "kind": "schematic",
+     "path": "GPA PCB files/GPA_dortmund_4.kicad_sch",
+     "blob": "19b8dea6e0ba7588b7de78f9bf929c97e3f47702",
+     "bytes": 82465
+    },
+    {
+     "kind": "schematic",
+     "path": "GPA PCB files/GPA_dortmund_5.kicad_sch",
+     "blob": "53779725b2610e298bcbdae60af375a8fe942eb1",
+     "bytes": 82519
+    },
+    {
+     "kind": "layout",
+     "path": "GPA PCB files/GPA_dortmund.kicad_pcb",
+     "blob": "a944acc43a539a03dae583ae47dec66b1cd2233f",
+     "bytes": 2116829
+    },
+    {
+     "kind": "licence",
+     "path": "LICENSE for hardware.txt",
+     "blob": "d74cb6ea1c7a5a2627002691463460c03efce9ea",
+     "bytes": 9150
+    },
+    {
+     "kind": "licence",
+     "path": "LICENSE for software.txt",
+     "blob": "f14689416dadf4482be81a50f317e8e07fc589d9",
+     "bytes": 31760
+    },
+    {
+     "kind": "guide",
+     "path": "docs/pages/adapting-resistor-capacitor.rst",
+     "blob": "ce29176cf6626cd226d2eddae4f759b905f36ddb",
+     "bytes": 1612
+    },
+    {
+     "kind": "guide",
+     "path": "docs/pages/assembly-instructions.rst",
+     "blob": "39d417cd729be0b1710a6ef9cb5d103b9566e10b",
+     "bytes": 1672
+    },
+    {
+     "kind": "guide",
+     "path": "docs/pages/automatic-calibration.rst",
+     "blob": "4fc4cc37164e8dd3ec9227aedd6d4e18b53eb493",
+     "bytes": 2212
+    },
+    {
+     "kind": "guide",
+     "path": "docs/pages/bom.rst",
+     "blob": "7ae700d665c669ce51eb5620815ad182b2f7f40a",
+     "bytes": 259
+    },
+    {
+     "kind": "guide",
+     "path": "docs/pages/connections.rst",
+     "blob": "6e6a7a9be03d59c8d7024f280e6462fc4eb610c0",
+     "bytes": 2565
+    },
+    {
+     "kind": "guide",
+     "path": "docs/pages/dac-adc-control.rst",
+     "blob": "0665c378ccc5325d90f0ca29af9acb3ee42c6f55",
+     "bytes": 3514
+    },
+    {
+     "kind": "guide",
+     "path": "docs/pages/function-overview.rst",
+     "blob": "26cdceb33ca6bb504dfef4f8464117b462d18034",
+     "bytes": 1100
+    },
+    {
+     "kind": "guide",
+     "path": "docs/pages/general-overview.rst",
+     "blob": "4313cbd82407ca5f6fc2c466c0a9dda3abd9c690",
+     "bytes": 816
+    },
+    {
+     "kind": "guide",
+     "path": "docs/pages/maximum-ratings.rst",
+     "blob": "a6c654294d4f4d0609d3a8299458e53c367c71fc",
+     "bytes": 656
+    },
+    {
+     "kind": "guide",
+     "path": "docs/pages/measured-performance.rst",
+     "blob": "bc29c625bb0710a8a8ceceaf12b8abebd8ad804e",
+     "bytes": 4985
+    },
+    {
+     "kind": "guide",
+     "path": "docs/pages/optimal-power-supply.rst",
+     "blob": "afb4cf6f629241dca277d759f06b65eea10b2197",
+     "bytes": 2191
+    },
+    {
+     "kind": "guide",
+     "path": "TODO.txt",
+     "blob": "a63a399b637fb9986a4747bcecaced976457476d",
+     "bytes": 253
+    },
+    {
+     "kind": "guide",
+     "path": "testcode.ino/testcode.ino.ino",
+     "blob": "25eb0d7c4ba994990de385677f9d0799943c30c4",
+     "bytes": 16489
+    }
+   ]
+  },
+  {
+   "name": "GPA-RP-Adapter",
+   "repository": "https://github.com/menkueclab/GPA-RP-Adapter",
+   "commit": "a19ebcac98d226faf494c5f480bc912eae1e7aad",
+   "licence": "CERN-OHL-W-2.0",
+   "files": [
+    {
+     "kind": "schematic",
+     "path": "GPA-RP-Adapter/GPA-RP-Adapter.sch",
+     "blob": "a70ce0d1fcaba122747c30a249ab5983b719d8b9",
+     "bytes": 16888
+    },
+    {
+     "kind": "layout",
+     "path": "GPA-RP-Adapter/GPA-RP-Adapter.kicad_pcb",
+     "blob": "25d1639bae00c8beb9792dd97d60f4d1558d623e",
+     "bytes": 259713
+    },
+    {
+     "kind": "licence",
+     "path": "cern_ohl_w_v2.txt",
+     "blob": "7c981754e29e51563b50b0553bb819415aa2c2c8",
+     "bytes": 14540
+    },
+    {
+     "kind": "guide",
+     "path": "README.md",
+     "blob": "7f2aeac252bc343d2c9d45bd0d68093076b237eb",
+     "bytes": 358
+    }
+   ]
+  }
+ ]
+}

@@ -1,5 +1,10 @@
 # Calibration Field Map Format
 
+> [!WARNING]
+> **Note of 2026-12-29: the examples on this page use numbers of a concept that has been retired.** They are superseded by the vendored design basis, [`spec/design_basis.yaml`](../spec/design_basis.yaml). The format has not been reviewed against the design basis, and no map in this format exists for its magnets. The page is kept as history until its owner package rewrites or replaces it.
+
+<!-- hwcheck: history from here -->
+
 This document defines the on-disk format for magnetostatic field maps exchanged
 between `nv-maser-hardware` (measurement) and `nv-maser-twin` (simulation / ML).
 
