@@ -1,0 +1,20 @@
+id: CR-hw-maser-detect-03
+package: hw-maser-detect
+date: 2026-12-29
+kind: basis
+target: REQ-PMP-006
+title: The noise of the pump laser decides the lock and is not specified
+finding: >-
+  With the light that the drawn collector gathers, shot noise is about 40 times smaller
+  than the noise that an estimated laser noise of 3e-6 per rtHz causes. The limit of
+  REQ-LCK-003 is used up at 1.2e-5 per rtHz at 1 kHz. The basis and the maker of the head
+  state no value.
+evidence:
+  - where: "cad/maser-detect/analysis/detection_budget.results.json, discriminator"
+    shows: "0.10 uT/rtHz in all, 2.3 nT/rtHz from shot noise; limit of 0.4 uT/rtHz reached at a relative laser noise of 1.2e-5 per rtHz"
+proposal: >-
+  Add to REQ-PMP-006: relative intensity noise of the pump of 1e-5 per rtHz or less at
+  1 kHz, measured on the first head together with its polarisation, before the second
+  head is ordered; otherwise a second detector on the pump light.
+touches: [REQ-PMP-006, REQ-LCK-003]
+status: open

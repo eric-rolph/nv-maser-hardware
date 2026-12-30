@@ -1,0 +1,47 @@
+# Light-tight body between the free port of a beam tube and the photodetector.
+# Axis z along the light; 0 is the face of the flange on the port, the spigot lies at z < 0.
+material: aluminium 6061-T6, black anodised
+density_g_cm3: 2.70
+process: turned
+tolerance_mm: 0.1
+min_wall_mm: 2.7
+min_feature_mm: 3.0
+outputs: [drawing, step]
+critical:
+  - {id: overlap, what: "length of the spigot, overlap of the joint", nominal_mm: 12.0, tolerance_mm: 0.1, datum: A, method: depth gauge}
+  - {id: length, what: flange face to back face, nominal_mm: 40.0, tolerance_mm: 0.1, datum: A, method: height gauge}
+  - {id: shoulder, what: shoulder that the lens rests on, nominal_mm: 3.0, tolerance_mm: 0.1, datum: A, method: depth gauge}
+  - {id: thread-bore, what: bore before the thread is cut, nominal_mm: 25.7, tolerance_mm: [0.0, 0.1], datum: B, method: bore gauge}
+  - {id: spigot, what: "spigot, slides into the port of 30 H8", nominal_mm: 29.95, tolerance_mm: [-0.04, 0.0], datum: A, method: micrometer}
+expect:
+  watertight: true
+  bodies: 1
+  enclosed_voids: 0
+  bounding_box_mm: [52.0, 52.0, 52.0]
+  mass_g: [68.0, 71.0]
+  volume_cm3: [25.6, 25.9]
+  clear_paths:
+    - id: collection
+      from: [0.0, 0.0, -14.0]
+      to: [0.0, 0.0, 42.0]
+      radius_mm: 11.5
+      why: the red light passes from the port through lens and filter to the detector
+  walls:
+    - id: flange-edge
+      # through a screw hole, from its edge to the rim of the flange
+      from: [14.85, 14.85, 3.0]
+      to: [20.0, 20.0, 3.0]
+      min_mm: 2.7
+      why: rim outside the screw holes
+    - id: spigot
+      from: [10.0, 0.0, -6.0]
+      to: [18.0, 0.0, -6.0]
+      min_mm: 2.9
+      why: the spigot blocks the light at the joint and must not bend
+    - id: body
+      from: [10.0, 0.0, 20.0]
+      to: [20.0, 0.0, 20.0]
+      min_mm: 4.1
+      why: 3.8 mm must stay behind the thread
+bom:
+  - {file: bom/maser-module/detect.csv, mpn: COLLECTOR-BODY-REV1, names: [aluminium]}

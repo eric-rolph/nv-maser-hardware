@@ -1,0 +1,165 @@
+{
+ "script": "cad/maser-detect/analysis/detection_budget.py",
+ "nature": "prediction; nothing here has been built or measured",
+ "basis_id": "DB-2026-12-29",
+ "seed": 20261229,
+ "quick": false,
+ "versions": {
+  "python": "3.13.17",
+  "numpy": "2.6.0"
+ },
+ "run_time_s": 1.70802,
+ "assumed": {
+  "light": {
+   "red_fraction_of_absorbed": 0.44,
+   "share_above_650nm": 0.75,
+   "bond_and_rod": 0.8,
+   "dichroic": 0.93,
+   "refractive_index_diamond": 2.41
+  },
+  "line": {
+   "contrast_one_direction": 0.01,
+   "hyperfine_share": 0.333333,
+   "intrinsic_fwhm_Hz": 636620.0,
+   "hyperfine_splitting_Hz": 2160000.0,
+   "laser_noise_per_rtHz": 3e-06,
+   "saturation_lock": 2.0,
+   "saturation_width": 1.0,
+   "chop_width_Hz": 300.0
+  },
+  "modulation_Hz": 1000.0
+ },
+ "collection": {
+  "lens_distance_mm": 100.0,
+  "lens_to_detector_mm": 36.0,
+  "validation_two_discs_traced": 0.0139189,
+  "validation_two_discs_closed_form": 0.0139182,
+  "validation_error": 4.89203e-05,
+  "accepted_solid_angle_in_air_sr": 0.0403012,
+  "share_of_all_red_light": 0.000552171,
+  "spot_radius_95_percent_mm": 2.12312,
+  "lost_at_detector": 0.0,
+  "stopped_by_hole_and_stem": 0.0783547
+ },
+ "collection_against_lens_distance": [
+  {
+   "lens_distance_mm": 80.0,
+   "share_of_all_red_light": 0.000625409
+  },
+  {
+   "lens_distance_mm": 100.0,
+   "share_of_all_red_light": 0.000552326
+  },
+  {
+   "lens_distance_mm": 130.0,
+   "share_of_all_red_light": 0.00033912
+  }
+ ],
+ "red_light_made_W": 0.5544,
+ "transmission_of_the_parts": 0.519498,
+ "power_on_detector_W": 0.000159031,
+ "power_asked_W": 1e-05,
+ "margin_over_asked": 15.9031,
+ "green_leak_on_detector_W": 1.18e-08,
+ "discriminator": {
+  "half": {
+   "power_on_detector_W": 7.95154e-05,
+   "photocurrent_A": 3.33965e-05,
+   "photon_rate_per_s": 280203000000000.0,
+   "output_V": 0.500947,
+   "relative_noise_per_rtHz": {
+    "shot": 9.79535e-08,
+    "amplifier": 3.89985e-07,
+    "converter": 6.56579e-07,
+    "laser": 3e-06,
+    "total": 3.09722e-06
+   },
+   "line_fwhm_Hz": 1139530.0,
+   "best_modulation_amplitude_Hz": 398834.0,
+   "spin_response_at_modulation": 0.330726,
+   "slope_per_Hz": 1.48936e-09,
+   "noise_T_per_rtHz": 1.0494e-07,
+   "shot_noise_only_T_per_rtHz": 3.31886e-09,
+   "laser_noise_that_uses_the_limit_per_rtHz": 1.17806e-05
+  },
+  "drawn": {
+   "power_on_detector_W": 0.000159031,
+   "photocurrent_A": 6.67929e-05,
+   "photon_rate_per_s": 560405000000000.0,
+   "output_V": 1.00189,
+   "relative_noise_per_rtHz": {
+    "shot": 6.92636e-08,
+    "amplifier": 1.94992e-07,
+    "converter": 3.28289e-07,
+    "laser": 3e-06,
+    "total": 3.02499e-06
+   },
+   "line_fwhm_Hz": 1139530.0,
+   "best_modulation_amplitude_Hz": 398834.0,
+   "spin_response_at_modulation": 0.330726,
+   "slope_per_Hz": 1.48936e-09,
+   "noise_T_per_rtHz": 1.02493e-07,
+   "shot_noise_only_T_per_rtHz": 2.34679e-09,
+   "laser_noise_that_uses_the_limit_per_rtHz": 1.17993e-05
+  },
+  "double": {
+   "power_on_detector_W": 0.000318061,
+   "photocurrent_A": 0.000133586,
+   "photon_rate_per_s": 1120810000000000.0,
+   "output_V": 2.00379,
+   "relative_noise_per_rtHz": {
+    "shot": 4.89768e-08,
+    "amplifier": 9.74962e-08,
+    "converter": 1.64145e-07,
+    "laser": 3e-06,
+    "total": 3.00647e-06
+   },
+   "line_fwhm_Hz": 1139530.0,
+   "best_modulation_amplitude_Hz": 398834.0,
+   "spin_response_at_modulation": 0.330726,
+   "slope_per_Hz": 1.48936e-09,
+   "noise_T_per_rtHz": 1.01865e-07,
+   "shot_noise_only_T_per_rtHz": 1.65943e-09,
+   "laser_noise_that_uses_the_limit_per_rtHz": 1.1804e-05
+  }
+ },
+ "discriminator_at_asked_power": {
+  "power_on_detector_W": 1e-05,
+  "photocurrent_A": 4.2e-06,
+  "photon_rate_per_s": 35238800000000.0,
+  "output_V": 0.063,
+  "relative_noise_per_rtHz": {
+   "shot": 2.76214e-07,
+   "amplifier": 3.10098e-06,
+   "converter": 5.22081e-06,
+   "laser": 3e-06,
+   "total": 6.77858e-06
+  },
+  "line_fwhm_Hz": 1139530.0,
+  "best_modulation_amplitude_Hz": 398834.0,
+  "spin_response_at_modulation": 0.330726,
+  "slope_per_Hz": 1.48936e-09,
+  "noise_T_per_rtHz": 2.29672e-07,
+  "shot_noise_only_T_per_rtHz": 9.35867e-09,
+  "laser_noise_that_uses_the_limit_per_rtHz": 1.01205e-05
+ },
+ "limit_T_per_rtHz": 4e-07,
+ "margin_noise": 3.90271,
+ "validation_lock_in": {
+  "updates": 10000,
+  "simulated_Hz_per_rtHz": 83.2709,
+  "closed_form_Hz_per_rtHz": 82.6759,
+  "error": 0.00719653,
+  "statistical_error": 0.00707107
+ },
+ "line_width": {
+  "points": 61,
+  "fwhm_Hz": 944737.0,
+  "time_per_spectrum_s": 15.25,
+  "time_per_shim_cycle_s": 732.0,
+  "width_error_one_sigma": 0.00704806,
+  "width_error_cramer_rao": 0.00738591,
+  "asked_change": 0.05,
+  "asked_change_over_error_of_a_difference": 5.01632
+ }
+}

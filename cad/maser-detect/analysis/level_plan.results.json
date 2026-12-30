@@ -1,0 +1,375 @@
+{
+ "script": "cad/maser-detect/analysis/level_plan.py",
+ "nature": "prediction; nothing here has been built or measured",
+ "basis_id": "DB-2026-12-29",
+ "seed": 20261229,
+ "quick": false,
+ "versions": {
+  "python": "3.13.17",
+  "numpy": "2.6.0"
+ },
+ "run_time_s": 0.0003812,
+ "assumed": {
+  "echo_10mm_dBm": -91.5,
+  "compression_dBm": -94.6,
+  "maser_gain_dB": 20.0,
+  "loaded_q": 3643.74,
+  "image_input_K": 300.0
+ },
+ "parts": {
+  "relay": {
+   "part": "Mini-Circuits MTS-18XL-B+",
+   "loss_low_band_dB": 0.1,
+   "loss_x_band_dB": 0.25,
+   "isolation_dB": 76.0,
+   "evidence": "page for type and band; summary: 0.1 to 0.45 dB, 76 to 100 dB"
+  },
+  "lowpass": {
+   "part": "Mini-Circuits BLP-5+",
+   "loss_dB": 0.5,
+   "evidence": "page for the corner of 5 MHz; loss estimate"
+  },
+  "mixer": {
+   "part": "Mini-Circuits ZX05-153LH-S+",
+   "conversion_loss_dB": 6.6,
+   "lo_dBm": 10.0,
+   "lo_rf_isolation_dB": 36.0,
+   "band_Hz": [
+    3200000000.0,
+    15000000000.0
+   ],
+   "evidence": "page for band and level 10; loss and isolation summary (typical)"
+  },
+  "coupler": {
+   "part": "Mini-Circuits ZUDC20-06183-S+",
+   "coupling_dB": 20.0,
+   "loss_dB": 0.6,
+   "evidence": "page for coupling and band; through loss estimate"
+  },
+  "circulator": {
+   "part": "DiTom D3C8012",
+   "loss_dB": 0.4,
+   "isolation_dB": 20.0,
+   "band_Hz": [
+    8000000000.0,
+    12400000000.0
+   ],
+   "evidence": "page for the band; loss and isolation summary"
+  },
+  "isolator": {
+   "part": "DiTom D3I8012",
+   "loss_dB": 0.5,
+   "isolation_dB": 20.0,
+   "vswr": 1.25,
+   "band_Hz": [
+    8000000000.0,
+    12400000000.0
+   ],
+   "evidence": "page for the band; loss, isolation and match summary (limits)"
+  },
+  "return_loss_dB": {
+   "amplifier_and_mixer": 10.0,
+   "circulator_vswr": 1.25,
+   "evidence": "estimate: ordinary for such modules; the circulator like the isolator of the same series"
+  },
+  "x_lna": {
+   "part": "Mini-Circuits ZX60-06183LN+",
+   "gain_dB": 20.0,
+   "noise_figure_dB": 2.8,
+   "evidence": "summary, data sheet revision D"
+  },
+  "rf_lna": {
+   "part": "Mini-Circuits ZFL-500LN+",
+   "gain_dB": 24.0,
+   "noise_figure_dB": 2.9,
+   "p1dB_out_dBm": 5.0,
+   "evidence": "summary"
+  },
+  "splitter": {
+   "part": "Mini-Circuits ZX10-2-183-S+",
+   "loss_dB": 3.9,
+   "evidence": "page for type and band; loss estimate (3.0 plus 0.9)"
+  },
+  "cable_x_band_dB": {
+   "value": 0.7,
+   "evidence": "estimate for 0.3 m of 0.086 inch hand-formable"
+  }
+ },
+ "levels": {
+  "10 mm and deeper": {
+   "echo_at_P1_dBm": -91.5,
+   "pad_dB": 3.0,
+   "up": [
+    {
+     "after": "transfer relay K1 (P1)",
+     "gain_dB": -0.1,
+     "level_dBm": -91.6
+    },
+    {
+     "after": "low-pass 5 MHz",
+     "gain_dB": -0.5,
+     "level_dBm": -92.1
+    },
+    {
+     "after": "pad",
+     "gain_dB": -3.0,
+     "level_dBm": -95.1
+    },
+    {
+     "after": "up-converter U1, one sideband",
+     "gain_dB": -6.6,
+     "level_dBm": -101.7
+    },
+    {
+     "after": "coupler DC1, through",
+     "gain_dB": -0.6,
+     "level_dBm": -102.3
+    },
+    {
+     "after": "isolator IS1",
+     "gain_dB": -0.5,
+     "level_dBm": -102.8
+    },
+    {
+     "after": "transfer relay K2",
+     "gain_dB": -0.25,
+     "level_dBm": -103.05
+    },
+    {
+     "after": "circulator, 1 to 2 (P2)",
+     "gain_dB": -0.4,
+     "level_dBm": -103.45
+    },
+    {
+     "after": "cable to the coupling loop",
+     "gain_dB": -0.7,
+     "level_dBm": -104.15
+    }
+   ],
+   "maser_input_P2_dBm": -103.45,
+   "below_the_echo_dB": 11.95,
+   "below_compression_dB": 8.85,
+   "down": [
+    {
+     "after": "maser, reflection gain",
+     "gain_dB": 20.0,
+     "level_dBm": -84.15
+    },
+    {
+     "after": "cable from the coupling loop",
+     "gain_dB": -0.7,
+     "level_dBm": -84.85
+    },
+    {
+     "after": "circulator, 2 to 3",
+     "gain_dB": -0.4,
+     "level_dBm": -85.25
+    },
+    {
+     "after": "transfer relay K2",
+     "gain_dB": -0.25,
+     "level_dBm": -85.5
+    },
+    {
+     "after": "isolator IS2",
+     "gain_dB": -0.5,
+     "level_dBm": -86.0
+    },
+    {
+     "after": "X-band low-noise amplifier",
+     "gain_dB": 20.0,
+     "level_dBm": -66.0
+    },
+    {
+     "after": "down-converter U2",
+     "gain_dB": -6.6,
+     "level_dBm": -72.6
+    },
+    {
+     "after": "amplifier at the Larmor frequency",
+     "gain_dB": 24.0,
+     "level_dBm": -48.6
+    },
+    {
+     "after": "low-pass 5 MHz",
+     "gain_dB": -0.5,
+     "level_dBm": -49.1
+    }
+   ]
+  },
+  "5 mm": {
+   "echo_at_P1_dBm": -83.7333,
+   "pad_dB": 10.0,
+   "up": [
+    {
+     "after": "transfer relay K1 (P1)",
+     "gain_dB": -0.1,
+     "level_dBm": -83.8333
+    },
+    {
+     "after": "low-pass 5 MHz",
+     "gain_dB": -0.5,
+     "level_dBm": -84.3333
+    },
+    {
+     "after": "pad",
+     "gain_dB": -10.0,
+     "level_dBm": -94.3333
+    },
+    {
+     "after": "up-converter U1, one sideband",
+     "gain_dB": -6.6,
+     "level_dBm": -100.933
+    },
+    {
+     "after": "coupler DC1, through",
+     "gain_dB": -0.6,
+     "level_dBm": -101.533
+    },
+    {
+     "after": "isolator IS1",
+     "gain_dB": -0.5,
+     "level_dBm": -102.033
+    },
+    {
+     "after": "transfer relay K2",
+     "gain_dB": -0.25,
+     "level_dBm": -102.283
+    },
+    {
+     "after": "circulator, 1 to 2 (P2)",
+     "gain_dB": -0.4,
+     "level_dBm": -102.683
+    },
+    {
+     "after": "cable to the coupling loop",
+     "gain_dB": -0.7,
+     "level_dBm": -103.383
+    }
+   ],
+   "maser_input_P2_dBm": -102.683,
+   "below_the_echo_dB": 18.95,
+   "below_compression_dB": 8.08326,
+   "down": [
+    {
+     "after": "maser, reflection gain",
+     "gain_dB": 20.0,
+     "level_dBm": -83.3833
+    },
+    {
+     "after": "cable from the coupling loop",
+     "gain_dB": -0.7,
+     "level_dBm": -84.0833
+    },
+    {
+     "after": "circulator, 2 to 3",
+     "gain_dB": -0.4,
+     "level_dBm": -84.4833
+    },
+    {
+     "after": "transfer relay K2",
+     "gain_dB": -0.25,
+     "level_dBm": -84.7333
+    },
+    {
+     "after": "isolator IS2",
+     "gain_dB": -0.5,
+     "level_dBm": -85.2333
+    },
+    {
+     "after": "X-band low-noise amplifier",
+     "gain_dB": 20.0,
+     "level_dBm": -65.2333
+    },
+    {
+     "after": "down-converter U2",
+     "gain_dB": -6.6,
+     "level_dBm": -71.8333
+    },
+    {
+     "after": "amplifier at the Larmor frequency",
+     "gain_dB": 24.0,
+     "level_dBm": -47.8333
+    },
+    {
+     "after": "low-pass 5 MHz",
+     "gain_dB": -0.5,
+     "level_dBm": -48.3333
+    }
+   ]
+  }
+ },
+ "backoff_asked_dB": 10.0,
+ "loss_ahead_of_the_maser_dB": 12.65,
+ "noise_figure_of_the_whole_path_at_least_dB": 12.65,
+ "noise_behind_the_maser_signal_sideband_K": 591.187,
+ "noise_behind_the_maser_with_image_K": 1447.24,
+ "noise_behind_referred_to_the_maser_at_20_dB_K": {
+  "signal_sideband": 5.91187,
+  "with_image": 14.4724
+ },
+ "loops_round_the_maser": {
+  "without_isolators": {
+   "way_dB": {
+    "2_to_3_to_1_to_2": -3.6,
+    "2_to_1_to_2_through_the_isolation": -12.3
+   },
+   "sum_dB": -0.882836,
+   "gain_may_change_by_dB": 20.2964
+  },
+  "as_drawn": {
+   "way_dB": {
+    "2_to_3_to_1_to_2": -17.6356,
+    "2_to_1_to_2_through_the_isolation": -19.3178
+   },
+   "sum_dB": -12.4154,
+   "gain_may_change_by_dB": 2.37754
+  },
+  "at_the_match_of_port_2_dB": -0.48485,
+  "reflection_seen_by_the_maser_dB": -18.5244,
+  "external_q_to_be_set_for_20_dB": [
+   3447.86,
+   5551.45
+  ],
+  "resonator_pulled_by_up_to_Hz": 269260.0,
+  "gain_change_per_degree_of_cable_phase_dB": 0.179671
+ },
+ "local_oscillator": {
+  "source_dBm": 16.9,
+  "source_max_dBm": 20.0,
+  "after_splitter_and_3_dB_pad_dBm": 10.0,
+  "frequency_Hz": [
+   9797810000.0,
+   9797060000.0
+  ],
+  "source_max_Hz": 15000000000.0
+ },
+ "local_oscillator_leak": {
+  "leak_at_maser_dBm": -28.45,
+  "at_larmor_offset": {
+   "2.19_MHz": {
+    "resonator_rejection_dB": 5.61391,
+    "flip_rate_per_s": 276.54,
+    "inversion_lost_fraction": 0.429726,
+    "carrier_null_for_1_percent_dB": 18.7711
+   },
+   "2.94_MHz": {
+    "resonator_rejection_dB": 7.61048,
+    "flip_rate_per_s": 97.6745,
+    "inversion_lost_fraction": 0.210206,
+    "carrier_null_for_1_percent_dB": 14.2513
+   }
+  }
+ },
+ "odmr_drive": {
+  "flip_rate_per_s": 733.973,
+  "at_P2_dBm": -46.6518,
+  "at_the_source_dBm": -25.3018
+ },
+ "microwave_reading_of_the_line": {
+  "tone_dBm": -105.0,
+  "tone_over_noise_dB_Hz": 67.4187,
+  "noise_T_per_rtHz": 5.69576e-10,
+  "note": "only where the maser amplifies; blind to a shift of the resonator, which it reads as a shift of the field"
+ }
+}
