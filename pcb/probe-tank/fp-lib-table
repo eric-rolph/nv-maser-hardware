@@ -1,0 +1,10 @@
+(fp_lib_table
+	(version 7)
+	(lib
+		(name "probe-tank")
+		(type "KiCad")
+		(uri "${KIPRJMOD}/probe-tank.pretty")
+		(options "")
+		(descr "written by its generator")
+	)
+)

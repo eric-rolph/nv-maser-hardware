@@ -1,0 +1,6 @@
+bom:
+  file: bom/test-equipment/micro-probe.csv
+erc:
+  fail_on: [error, warning]
+drc:
+  fail_on: [error, exclusion]

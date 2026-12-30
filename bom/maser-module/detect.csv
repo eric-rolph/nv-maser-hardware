@@ -1,0 +1,8 @@
+Part,Manufacturer,MPN,Qty,Source,Unit Price,Currency,Price Date,Status,Notes
+"Collector body, aluminium 6061-T6 turned, black anodised, thread 1.035 inch - 40",Custom,COLLECTOR-BODY-REV1,1,machine shop,150.00,USD,2026-12-29,unverified,estimate; made to cad/maser-detect/collector-body.step and its drawing
+"Photodetector with switchable gain, silicon, 9.8 mm, 320 to 1100 nm",Thorlabs,PDA100A2,1,Thorlabs,439.90,USD,2026-12-29,unverified,"https://www.thorlabs.com/item/PDA100A2; page showed the price and 'lead time' without a length: ask; thread adapter, ring and supply are included (manual)"
+"Lens, achromatic doublet, f 30 mm, 25.4 mm, coated for 650 to 1050 nm",Thorlabs,AC254-030-B,1,Thorlabs,110.91,USD,2026-12-29,verified-page,"https://www.thorlabs.com/item/AC254-030-B; page: available today, lead time in stock"
+"Long-pass filter 650 nm, 25 mm, hard coated",Thorlabs,FELH0650,1,Thorlabs,169.26,USD,2026-12-29,verified-page,"https://www.thorlabs.com/item/FELH0650; page: available today, lead time in stock"
+Retaining ring 1.035 inch - 40 for lens and filter,Thorlabs,SM1RR,3,Thorlabs,5.21,USD,2026-12-29,verified-page,"https://www.thorlabs.com/item/SM1RR; page: available today, lead time in stock"
+"Screw M4 x 10, aluminium or brass, flange of the collector",any,M4x10,4,fastener supplier,0.00,USD,2026-12-29,unverified,not looked up; non-magnetic because the magnet is near
+"Coaxial cable BNC to BNC, 1 m, detector to controller",any,BNC-M-M-1M,1,cable supplier,0.00,USD,2026-12-29,unverified,not looked up; passes the cable labyrinth of the enclosure

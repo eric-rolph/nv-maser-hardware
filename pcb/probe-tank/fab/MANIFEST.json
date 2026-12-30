@@ -1,0 +1,38 @@
+{
+  "board": "probe-tank.kicad_pcb",
+  "board_sha256": "7c2aa711f0e5ad96566633965763f11ad06564968935021a83d1b0e378f562f2",
+  "schematic": "probe-tank.kicad_sch",
+  "schematic_sha256": "4644c3d98b49c729362edad43e8f6f93224203af6b3859051b5e52184a804ea6",
+  "layers": {
+    "F.Cu": "probe-tank-F_Cu.gtl",
+    "B.Cu": "probe-tank-B_Cu.gbl",
+    "F.Paste": "probe-tank-F_Paste.gtp",
+    "B.Paste": "probe-tank-B_Paste.gbp",
+    "F.SilkS": "probe-tank-F_Silkscreen.gto",
+    "B.SilkS": "probe-tank-B_Silkscreen.gbo",
+    "F.Mask": "probe-tank-F_Mask.gts",
+    "B.Mask": "probe-tank-B_Mask.gbs",
+    "Edge.Cuts": "probe-tank-Edge_Cuts.gm1"
+  },
+  "drill": [
+    "probe-tank-NPTH.drl",
+    "probe-tank-PTH.drl"
+  ],
+  "position": "probe-tank-pos.csv",
+  "parts_list": "probe-tank-bom.csv",
+  "files": {
+    "probe-tank-B_Cu.gbl": "40860b8ffdfb5eeccf65d2d050b1ed2251fd0fd6fd736682240d6522b4739c0d",
+    "probe-tank-B_Mask.gbs": "992a0fecf7d3af125a60e145427264be6236b1f363c4198e0d49d511a392b852",
+    "probe-tank-B_Paste.gbp": "ffd60816506e6e86609c7f45ac319b9fbe07651c2ed70ea964aaa091df9f10d2",
+    "probe-tank-B_Silkscreen.gbo": "9e3822552bc0062edc2fb30c342e663492a7c7be3b1e8343063312246286295f",
+    "probe-tank-Edge_Cuts.gm1": "dd076c64b08c7b4585649507a73ca5f1403cbaddd7058fb70f308bc42d35cce2",
+    "probe-tank-F_Cu.gtl": "41afb1cfa1ac76b651453739689e203211c575d99af12340b8fcf58a54bc055d",
+    "probe-tank-F_Mask.gts": "f8e0c47a65886f25d11111ab76008021973c258e864b8befcd69451ce26506b3",
+    "probe-tank-F_Paste.gtp": "20a9bf1c060938dca5ddfe843b41085448d0dfc13ddeae86ce53bd2a482079b6",
+    "probe-tank-F_Silkscreen.gto": "73f4018b94f9f75bb505994e7e742097aae72548765903b16689707feac6ef67",
+    "probe-tank-NPTH.drl": "d46bfe77b6414683178624fb7e071e5519710a69c40ef915b241d896cacbf04f",
+    "probe-tank-PTH.drl": "d3bd6d4bb5002fb24698695b02eed9ef819368ffa2439f90c8b31a665ff01320",
+    "probe-tank-bom.csv": "e186e2d0b8b7d3a57c666bf3c8352650ec3b1f25f30babcd4e92d70d8762a353",
+    "probe-tank-pos.csv": "f03007f37251baffc68d7f4e38bf8ca8089053c12ba3f2b3461e034da3b5f832"
+  }
+}

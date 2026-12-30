@@ -149,7 +149,7 @@ FORMER = {  # PCTFE: no protons, non-magnetic, keeps its size
     "slot_depth": 7.5,
 }
 STEM = {"od": 13.0, "id": 11.0, "length": 150.0}  # glass-epoxy tube
-BOARD = {"width": 10.0, "length": 160.0, "thickness": 1.6}
+BOARD = {"width": 10.0, "length": 172.0, "thickness": 1.6}  # 22 mm stand out of the stem
 ADAPTER = {  # aluminium, on the top plate of the stage
     "base": (70.0, 8.0, 40.0),  # x, y (up), z
     "block_width": 26.0,

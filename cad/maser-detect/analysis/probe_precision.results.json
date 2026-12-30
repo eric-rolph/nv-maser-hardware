@@ -8,7 +8,7 @@
   "python": "3.13.17",
   "numpy": "2.6.0"
  },
- "run_time_s": 0.289007,
+ "run_time_s": 0.281884,
  "assumed": {
   "proximity_factor": 1.6,
   "solder_and_tank_ohm": 0.03,
