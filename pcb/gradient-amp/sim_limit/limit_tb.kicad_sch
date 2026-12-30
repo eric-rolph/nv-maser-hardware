@@ -3401,7 +3401,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "487"
+		(property "Value" "820"
 			(at 217.17 161.29 0)
 			(effects
 				(font
@@ -3510,7 +3510,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "487"
+		(property "Value" "820"
 			(at 275.59 161.29 0)
 			(effects
 				(font

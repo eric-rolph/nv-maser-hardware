@@ -33,7 +33,10 @@ R_SHUNT = 0.2  # R49, PWR163S-25-R200FE
 R_FEEDBACK = 10e3  # R36, R38
 R_INPUT_FIXED = 10e3  # R42, R43
 R_INPUT_SET = 3.3e3  # R41, R44: sets the amperes per volt, here for the 8 A range
-R_LIMIT = 487.0  # pin 8 of each OPA549 to its negative supply (added)
+R_LIMIT = 820.0  # pin 8 of each OPA549 to its negative supply (added)
+# The data sheet gives 0.5 A at most for a limit of 5 A and nothing for another one. The
+# limit is a product of a gain, a reference and a resistor: the same fraction is taken here.
+LIMIT_TOLERANCE = 0.10
 C_DAMP = 470e-12  # C43, C44 (published: 1 nF)
 V_REFERENCE = 2.5
 V_DAC_MAX = 5.0  # full scale of the DAC80504 with its own reference and gain 2
@@ -49,6 +52,11 @@ def amperes_per_volt(shunt: float = R_SHUNT) -> float:
 def current_limit(resistor: float = R_LIMIT) -> float:
     """Current limit of an OPA549 (data sheet SBOS093E): 15800 x 4.75 V / (7500 ohm + R)."""
     return 15800.0 * 4.75 / (7500.0 + resistor)
+
+
+def resistor_for(limit: float) -> float:
+    """The resistor that gives a limit: how the simulation gets a device at an end of its tolerance."""
+    return 15800.0 * 4.75 / limit - 7500.0
 
 
 def full_scale_current() -> float:
@@ -70,6 +78,7 @@ def circuit(
     width_s: float,
     supply_v: float = SUPPLY_V,
     damp_f: float = C_DAMP,
+    limit_ohm: float = R_LIMIT,
 ) -> writer.Circuit:
     """The channel with its load, driven by a step of the DAC to ``dac_v``."""
     c = writer.Circuit(name, title=title)
@@ -106,7 +115,7 @@ def circuit(
         "R36": R_FEEDBACK, "R37": 1e3, "R38": R_FEEDBACK, "R39": 1e3, "R40": 10e3,
         "R41": R_INPUT_SET, "R42": R_INPUT_FIXED, "R43": R_INPUT_FIXED, "R44": R_INPUT_SET,
         "R45": 2e3, "R46": 2e3, "R47": 2e3, "R48": 2e3, "R49": R_SHUNT,
-        "R901": R_LIMIT, "R902": R_LIMIT, "R903": load_r,
+        "R901": limit_ohm, "R902": limit_ohm, "R903": load_r,
     }.items():  # fmt: skip
         c.part(ref, symbols.resistor(), eng(value))
     for ref, value in {"C43": damp_f, "C44": damp_f, "C45": 1e-9}.items():

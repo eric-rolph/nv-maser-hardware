@@ -37,6 +37,7 @@ from hwcheck.tools import ToolLocator, is_library  # noqa: E402
 ROOT = HERE.parents[1]
 THETA_JC = 1.4  # K/W, OPA549 data sheet
 AMBIENT_C = 40.0  # inside the enclosure, estimate
+DAC_FAULT_V = 5.5  # as in sim_limit/generate_testbench.py
 
 
 def ngspice(deck: str) -> dict[str, float]:
@@ -123,7 +124,8 @@ def check_method() -> dict:
     }
 
 
-def case(axis: str, temperature_c: float, damp_f: float, supply_v: float = channel.SUPPLY_V) -> dict:
+def case(axis: str, temperature_c: float, damp_f: float, supply_v: float = channel.SUPPLY_V,
+         limit_ohm: float = channel.R_LIMIT) -> dict:  # fmt: skip
     basis = spec.load()
     target = basis.value("grad_current_operating_max_A")
     current = target * 1.0125
@@ -131,7 +133,7 @@ def case(axis: str, temperature_c: float, damp_f: float, supply_v: float = chann
     circuit = channel.circuit(
         "case", "case", load_r=resistance, load_l=inductance,
         dac_v=channel.V_REFERENCE - current / channel.amperes_per_volt(),
-        width_s=basis.value("grad_pulse_length_s"), damp_f=damp_f, supply_v=supply_v,
+        width_s=basis.value("grad_pulse_length_s"), damp_f=damp_f, supply_v=supply_v, limit_ohm=limit_ohm,
     )  # fmt: skip
     got = simulate(
         netlist(circuit),
@@ -167,6 +169,34 @@ def case(axis: str, temperature_c: float, damp_f: float, supply_v: float = chann
         "mirror_crossover_kHz": round(f_mirror / 1e3, 1),
         "mirror_phase_margin_deg": round(pm_mirror, 1),
         "dissipation_on_the_plateau_W": [round(got["ppush"], 1), round(got["ppull"], 1)],
+    }
+
+
+def beyond_the_limit(limit: float) -> dict:
+    """The testbench of sim_limit/ with output devices whose limit is ``limit``."""
+    resistance, inductance = channel.load("x", 20.0)
+    circuit = channel.circuit(
+        "beyond", "beyond", load_r=resistance, load_l=inductance, dac_v=DAC_FAULT_V,
+        width_s=spec.load().value("grad_pulse_length_s"), limit_ohm=channel.resistor_for(limit),
+    )  # fmt: skip
+    got = simulate(
+        netlist(circuit),
+        ["tran 0.1u 400u", "let iload=abs(i(v5))", "meas tran ipeak max iload", "meas tran iheld find iload at=310u"],
+    )
+    return {"limit_A": round(limit, 3), "peak_A": round(got["ipeak"], 3), "held_A": round(got["iheld"], 3)}
+
+
+def ends_of_the_tolerance() -> dict:
+    """The edge with a limit at the low end, a command beyond it with a limit at the high end."""
+    low = channel.current_limit() * (1.0 - channel.LIMIT_TOLERANCE)
+    high = channel.current_limit() * (1.0 + channel.LIMIT_TOLERANCE)
+    edge = case("y", 60.0, channel.C_DAMP, limit_ohm=channel.resistor_for(low))
+    kept = ("axis", "copper_C", "plateau_A", "time_to_operating_current_us", "overshoot_percent")
+    return {
+        "what": "the tolerance is 10 % of the limit, carried over from the data sheet's 0.5 A at 5 A: not a value of the "
+        "data sheet at this limit; measured per device in bring-up",
+        "low": {"limit_A": round(low, 3), **{name: edge[name] for name in kept}},
+        "high": beyond_the_limit(high),
     }
 
 
@@ -209,6 +239,7 @@ def results() -> dict:
             "full_scale_A": round(channel.full_scale_current(), 3),
             "limit_resistor_ohm": channel.R_LIMIT,
             "current_limit_nominal_A": round(channel.current_limit(), 3),
+            "current_limit_tolerance_fraction": channel.LIMIT_TOLERANCE,
         },
         "check_of_the_loop_method": method,
         "cross_check_with_the_makers_macromodel": {
@@ -218,6 +249,7 @@ def results() -> dict:
             "peak_A": {"makers_model": 8.23, "card": 8.28},
         },
         "cases": cases,
+        "limit_at_the_ends_of_its_tolerance": ends_of_the_tolerance(),
         "held_at_the_limit": [held_at_limit("x"), held_at_limit("y")],
     }
 

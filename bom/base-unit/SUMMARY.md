@@ -57,7 +57,7 @@ before it is ordered, and the totals below include it as it stands.
 | `gradient-amp.csv` | 24 | Nylon spacer M4, 12 mm | to be read | 36-25522-ND | 5 | 0.00 USD | 2026-12-29 |
 | `gradient-amp.csv` | 25 | Nylon nut M4 | to be read | 732-12638-ND | 5 | 0.00 USD | 2026-12-29 |
 | `gradient-amp.csv` | 26 | ADDED: tantalum capacitor 4.7 uF 50 V, case C (6032), for C20 and C22 | to be chosen | TANTALUM-4U7-50V-C | 2 | 0.00 USD | 2026-12-29 |
-| `gradient-amp.csv` | 27 | ADDED: resistor 487 ohm 1 %, 0805, current limit of each output device | Yageo | RC0805FR-07487RL | 4 | 0.00 USD | 2026-12-29 |
+| `gradient-amp.csv` | 27 | ADDED: resistor 820 ohm 1 %, 0805, current limit of each output device | Yageo | RC0805FR-07820RL | 4 | 0.00 USD | 2026-12-29 |
 | `gradient-amp.csv` | 28 | ADDED: set of chip capacitors, 0805, C0G and X7R, values in pcb/gradient-amp/README.md | Custom | GPA-CHIP-C | 1 | 0.00 USD | 2026-12-29 |
 | `gradient-amp.csv` | 29 | ADDED: set of chip resistors, 0805, 1 %, values in pcb/gradient-amp/README.md | Custom | GPA-CHIP-R | 1 | 0.00 USD | 2026-12-29 |
 | `rf-amplifier.csv` | 2 | RF power amplifier module, 0.1 to 30 MHz, 250 W pulsed, gated | Tomco Technologies | BTM00250-AlphaS | 1 | 0.00 USD | 2026-12-29 |
@@ -78,11 +78,11 @@ before it is ordered, and the totals below include it as it stands.
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `console.csv` | 4 | 3 | 1 | 2 | 0.00 | 1062.72 | 19.05 |
 | `enclosure.csv` | 12 | 4 | 8 | 12 | 0.00 | 0.00 | 31.83 |
-| `gradient-amp.csv` | 28 | 25 | 3 | 28 | 164.89 | 0.00 | 0.00 |
+| `gradient-amp.csv` | 28 | 25 | 3 | 28 | 164.90 | 0.00 | 0.00 |
 | `rf-amplifier.csv` | 2 | 2 | 0 | 2 | 2769.31 | 0.00 | 0.00 |
 | `supplies.csv` | 9 | 9 | 0 | 3 | 1500.92 | 0.00 | 0.00 |
 | `tether.csv` | 7 | 7 | 0 | 6 | 33.72 | 0.00 | 138.72 |
-| **All files of this unit** | 62 | 50 | 12 | 53 | **4468.84** | **1062.72** | **189.60** |
+| **All files of this unit** | 62 | 50 | 12 | 53 | **4468.85** | **1062.72** | **189.60** |
 
 ## Lines by status
 
