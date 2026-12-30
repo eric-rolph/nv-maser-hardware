@@ -15,7 +15,7 @@ from cadlib import brep, drawing
 from hwcheck import spec
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import params  # noqa: E402
+import detect_params as params  # noqa: E402
 
 F, S, A, P, B = params.FORMER, params.STEM, params.ADAPTER, params.PROBE, params.BOARD
 

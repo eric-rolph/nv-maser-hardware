@@ -15,7 +15,7 @@
 from __future__ import annotations
 
 import numpy as np
-from common import C0, E_CHARGE, GAMMA_E_HZ, SEED, H, main, params
+from detect_common import C0, E_CHARGE, GAMMA_E_HZ, SEED, H, main, params
 
 P = params.PARTS
 

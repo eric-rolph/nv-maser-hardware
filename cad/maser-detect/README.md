@@ -9,13 +9,13 @@ Owner package: `hw-maser-detect`
 | Requirements to meet | REQ-LCK-003, REQ-SHM-003, REQ-SHM-004, REQ-MSR-006, REQ-MSR-007, REQ-MSR-008, REQ-ELE-005, REQ-LAS-001 |
 | Interfaces | IF-06, IF-07, IF-09, IF-11 (`docs/wiring/interfaces.yaml`) |
 
-Only the owner package writes in this folder. Design numbers come from the vendored design basis (`spec/design_basis.yaml`) through `params.py`; numbers of the re-issued basis that the vendored copy does not hold yet stand in `_pending_basis.yaml` with their source.
+Only the owner package writes in this folder. Design numbers come from the vendored design basis (`spec/design_basis.yaml`) through `detect_params.py`; numbers of the re-issued basis that the vendored copy does not hold yet stand in `_pending_basis.yaml` with their source.
 
 ## What is here
 
 | File | Is |
 |---|---|
-| `params.py` | sizes chosen here with their reason, data of bought parts with their source, access to the basis |
+| `detect_params.py` | sizes chosen here with their reason, data of bought parts with their source, access to the basis |
 | `generate_collector.py` | `collector-body`: turned aluminium body that screws onto the free port of a beam tube and carries lens, filter and photodetector |
 | `generate_probe.py` | `probe-former` (PCTFE, holds the capillary with its coil), `probe-stem` (glass-epoxy tube), `probe-stage-adapter` (clamp on the stage) |
 | `analysis/detection_budget.py` | light on the detector, noise of the lock, resolution of the line width |

@@ -1,6 +1,6 @@
 # Microwave chain of the maser module, with ports P1 and P2
 
-Owner package: `hw-maser-detect`. Serves REQ-MSR-006, REQ-MSR-007, REQ-MSR-008 and REQ-ELE-005; interfaces IF-06 and IF-11. Nothing here has been built or measured. Levels: `cad/maser-detect/analysis/level_plan.py`; part data and their evidence: `cad/maser-detect/params.py`.
+Owner package: `hw-maser-detect`. Serves REQ-MSR-006, REQ-MSR-007, REQ-MSR-008 and REQ-ELE-005; interfaces IF-06 and IF-11. Nothing here has been built or measured. Levels: `cad/maser-detect/analysis/level_plan.py`; part data and their evidence: `cad/maser-detect/detect_params.py`.
 
 The chain is a research path. It is not in the imaging path, and the comparison it allows (T-M12) is expected to go against the maser: it loses 12.2 dB ahead of the maser, which no amplifier behind it can bring back.
 

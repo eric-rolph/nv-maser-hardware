@@ -3,7 +3,7 @@
 	(generator "pcblib")
 	(generator_version "8.0")
 	(layer "F.Cu")
-	(descr "two leads 5 mm apart, drill 0.5 mm. Sizes: cad/maser-detect/params.py: two leads of 0.1 mm wire")
+	(descr "two leads 5 mm apart, drill 0.5 mm. Sizes: cad/maser-detect/detect_params.py: two leads of 0.1 mm wire")
 	(property "Reference" "REF**"
 		(at 2.5 -1.9 0)
 		(layer "F.SilkS")

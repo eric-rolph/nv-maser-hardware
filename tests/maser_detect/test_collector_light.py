@@ -1,7 +1,7 @@
 """The collector lets the light reach the detector and lets none out."""
 
+import detect_params as params
 import numpy as np
-import params
 import pytest
 
 from hwcheck import mesh, spec

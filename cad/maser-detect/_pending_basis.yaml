@@ -2,8 +2,8 @@
 # issue) does not hold yet, or holds with an older value. They come from the re-issue
 # DB-2026-12-29-R1 (file docs/design-basis/design_basis.yaml of the twin repository,
 # branch advance/pkg-basis-reissue, commit 6122825, under review when it was read).
-# params.py reads them from here. When the re-issue is vendored, delete this file:
-# params.py then takes every key from the vendored basis.
+# detect_params.py reads them from here. When the re-issue is vendored, delete this file:
+# detect_params.py then takes every key from the vendored basis.
 source: "nv-maser-twin, docs/design-basis/design_basis.yaml, DB-2026-12-29-R1, commit 6122825"
 values:
   shim_map_probe_frequency_Hz: 19249000.0

@@ -8,13 +8,13 @@ committed results are those of the scripts as they are now.
 import math
 import shutil
 
+import detect_params as params
 import detection_budget
 import level_plan
 import numpy as np
-import params
 import probe_precision
 import pytest
-from common import rounded
+from detect_common import rounded
 
 from hwcheck import sim, spec
 from hwcheck.core import Context

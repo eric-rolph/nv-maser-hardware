@@ -1,6 +1,6 @@
 {
   "board": "probe-tank.kicad_pcb",
-  "board_sha256": "7c2aa711f0e5ad96566633965763f11ad06564968935021a83d1b0e378f562f2",
+  "board_sha256": "67218664498ad24f575b28efb1479bccc2f034ec46a23af3f4c3c39109e57db9",
   "schematic": "probe-tank.kicad_sch",
   "schematic_sha256": "4644c3d98b49c729362edad43e8f6f93224203af6b3859051b5e52184a804ea6",
   "layers": {

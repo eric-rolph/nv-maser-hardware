@@ -13,7 +13,7 @@ ladder of complex impedances, with the parts of pcb/probe-tank.
 from __future__ import annotations
 
 import numpy as np
-from common import GAMMA_P, K_B, MU0, SEED, H, main, params
+from detect_common import GAMMA_P, K_B, MU0, SEED, H, main, params
 
 F0 = params.basis("shim_map_probe_frequency_Hz")
 W0 = 2 * np.pi * F0

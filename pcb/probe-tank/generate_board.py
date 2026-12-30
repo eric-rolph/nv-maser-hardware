@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 DETECT = HERE.parents[1] / "cad" / "maser-detect"
 sys.path[:0] = [str(DETECT / "analysis"), str(DETECT)]
 
-import params  # noqa: E402
+import detect_params as params  # noqa: E402
 import probe_precision as model  # noqa: E402
 
 from hwcheck import spec  # noqa: E402
@@ -78,7 +78,7 @@ def circuit() -> writer.Circuit:
         drill=0.5,
         pad=1.3,
         body=(5.0, 1.0),
-        source="cad/maser-detect/params.py: two leads of 0.1 mm wire",
+        source="cad/maser-detect/detect_params.py: two leads of 0.1 mm wire",
     )
     c.part(
         "L1",

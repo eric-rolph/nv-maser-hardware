@@ -17,7 +17,7 @@ from cadlib import brep, drawing
 from hwcheck import spec
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import params  # noqa: E402
+import detect_params as params  # noqa: E402
 
 NAME = "collector-body"
 MATERIAL = "aluminium 6061-T6, black anodised"

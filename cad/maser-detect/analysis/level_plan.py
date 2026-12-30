@@ -10,7 +10,7 @@ the spin line (the alternative to the optical detector).
 from __future__ import annotations
 
 import numpy as np
-from common import GAMMA_E_HZ, K_B, H, main, params
+from detect_common import GAMMA_E_HZ, K_B, H, main, params
 
 P = params.PARTS
 # Twin, research/_verify_imaging.md row 20 and VI-012 (model): peak echo of the imaging

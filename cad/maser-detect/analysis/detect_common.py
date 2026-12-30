@@ -14,7 +14,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
-import params  # noqa: E402
+import detect_params as params  # noqa: E402
 
 E_CHARGE = 1.602176634e-19
 K_B = 1.380649e-23
