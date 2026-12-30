@@ -1,0 +1,18 @@
+# Limits of this testbench that are numbers of the design basis. Those of the rebuild
+# plan are held by tests/boards/test_maser_driver.py.
+sim:
+  # Three times the field noise that the current noise makes, in uT per root
+  # hertz at 1 Hz, against the discriminator limit: the stage may take one third.
+  # The lock coil gives 1749 uT per ampere, the sense resistor is 0.5 ohm.
+  noise_tb.kicad_sch:
+    analyses:
+      - "alter v1 dc=3.6"
+      - "noise v(ret_9) v1 dec 1 1 1k"
+      - "let const.dens = noise1.onoise_spectrum[0]"
+      - "dc v2 2.5 2.6 0.1"
+      - "let share = 0*v(ret_9) + 3 * const.dens / 0.5 * 1749"
+    measures:
+      - id: three-times-field-noise-of-the-stage
+        meas: "dc shr find share at=2.5"
+        requirement: REQ-LCK-003
+        max: {value: 0.4, unit: "1", basis: {requirement: REQ-LCK-003, text: "0.4 uT/rtHz"}}

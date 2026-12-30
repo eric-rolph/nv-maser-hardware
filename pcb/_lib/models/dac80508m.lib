@@ -1,0 +1,13 @@
+* One output of DAC80508M or DAC80501M, and its reference output, for the noise testbench
+* source: Texas Instruments data sheets SLASEL1D (DAC80508) and SBAS794E (DAC80501), output noise and reference noise, https://www.ti.com/lit/ds/symlink/dac80508.pdf and https://www.ti.com/lit/ds/symlink/dac80501.pdf
+* evidence: data sheet
+* read: 2026-12-29
+* licence: card written from the data sheet
+* Both data sheets state 14 uV peak to peak from 0.1 to 10 Hz for the output and for the
+* reference: 2.1 uV r.m.s., or 0.67 uV/rtHz on average over that band. The card gives each
+* a white noise of 1 uV/rtHz and treats the two as independent.
+.subckt DAC_SOURCE IN OUT GND
+RN NX 0 60.3Meg
+EN OUT IN NX 0 1
+RG IN GND 100Meg
+.ends

@@ -1,0 +1,16 @@
+# Limits of this testbench that are numbers of the design basis. Those of the rebuild
+# plan are held by tests/boards/test_maser_driver.py.
+sim:
+  # Closed-loop bandwidth of the stages, at the current where it is smallest:
+  # the zero crossing between the two transistors. The field lock needs its
+  # actuator to be faster than its unity-gain frequency.
+  loop_shim_tb.kicad_sch:
+    analyses:
+      - "alter v1 dc=2.5"
+      - "ac dec 50 1 1Meg"
+      - "let tdb = db(v(ret_3)/v(retf_3))"
+    measures:
+      - id: shim-loop-crossover-at-zero-current
+        meas: "ac fz when tdb=0 fall=1"
+        requirement: REQ-SHM-002
+        min: {value: 10.0, unit: Hz, basis: {key: lock_unity_gain_Hz, index: 1}}

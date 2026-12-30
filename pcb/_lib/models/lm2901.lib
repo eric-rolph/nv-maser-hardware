@@ -1,0 +1,24 @@
+* LM2901B, four comparators with open-collector outputs (fault detection)
+* source: Texas Instruments data sheet SLCS006Z of LM339, LM2901 and LM2901B, electrical characteristics and pin functions, https://www.ti.com/lit/ds/symlink/lm2901.pdf
+* evidence: data sheet
+* read: 2026-12-29
+* licence: card written from the data sheet; no part of the maker's model is used
+* Input bias 25 nA out of the pin (typical 3.5 nA for the version B; the card takes the
+* largest value at 25 degC), offset 0 (data sheet: a few millivolts), delay about 1 us,
+* output 60 ohm to the negative supply when on, supply current 1 mA for the four.
+.subckt LM2901_ONE P N VP VN O
+IP VP P 25n
+IN VP N 25n
+BD D0 0 V = 0.5+0.5*tanh((V(N)-V(P))/0.2m)
+RD D0 D 10k
+CD D 0 100p
+SO O VN D 0 SOC
+.model SOC SW(VT=0.5 VH=0.1 RON=60 ROFF=100Meg)
+.ends
+.subckt LM2901 O1 O2 VP N2 P2 N1 P1 N3 P3 N4 P4 VN O4 O3
+X1 P1 N1 VP VN O1 LM2901_ONE
+X2 P2 N2 VP VN O2 LM2901_ONE
+X3 P3 N3 VP VN O3 LM2901_ONE
+X4 P4 N4 VP VN O4 LM2901_ONE
+RQ VP VN 10k
+.ends

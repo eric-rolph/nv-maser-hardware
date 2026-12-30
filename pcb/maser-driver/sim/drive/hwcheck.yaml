@@ -1,0 +1,54 @@
+# Limits of this testbench that are numbers of the design basis. Those of the rebuild
+# plan are held by tests/boards/test_maser_driver.py.
+sim:
+  # Every converter goes from one end to the other of the range that a supply
+  # 5 % low still allows. A VMn is the current of coil n.
+  drive_tb.kicad_sch:
+    analyses:
+      - "dc v1 0.31 4.70 0.01"
+      - "let trim = abs(vm9#branch) * 1.749e-3"
+    measures:
+      - id: shim-1-positive
+        meas: "dc ip1 max vm1#branch"
+        requirement: REQ-SHM-002
+        min: {value: 0.25, unit: A, basis: {key: shim_coil_current_max_A}}
+      - id: shim-2-positive
+        meas: "dc ip2 max vm2#branch"
+        requirement: REQ-SHM-002
+        min: {value: 0.25, unit: A, basis: {key: shim_coil_current_max_A}}
+      - id: shim-3-positive
+        meas: "dc ip3 max vm3#branch"
+        requirement: REQ-SHM-002
+        min: {value: 0.25, unit: A, basis: {key: shim_coil_current_max_A}}
+      - id: shim-4-positive
+        meas: "dc ip4 max vm4#branch"
+        requirement: REQ-SHM-002
+        min: {value: 0.25, unit: A, basis: {key: shim_coil_current_max_A}}
+      - id: shim-5-positive
+        meas: "dc ip5 max vm5#branch"
+        requirement: REQ-SHM-002
+        min: {value: 0.25, unit: A, basis: {key: shim_coil_current_max_A}}
+      - id: shim-6-positive
+        meas: "dc ip6 max vm6#branch"
+        requirement: REQ-SHM-002
+        min: {value: 0.25, unit: A, basis: {key: shim_coil_current_max_A}}
+      - id: shim-7-positive
+        meas: "dc ip7 max vm7#branch"
+        requirement: REQ-SHM-002
+        min: {value: 0.25, unit: A, basis: {key: shim_coil_current_max_A}}
+      - id: shim-8-positive
+        meas: "dc ip8 max vm8#branch"
+        requirement: REQ-SHM-002
+        min: {value: 0.25, unit: A, basis: {key: shim_coil_current_max_A}}
+      - id: lock-positive
+        meas: "dc ip9 max vm9#branch"
+        requirement: REQ-ELE-001
+        min: {value: 0.6, unit: A, basis: {requirement: REQ-ELE-001, text: "+-0.6 A"}}
+      - id: lock-field-range-positive
+        meas: "dc tp find trim at=4.69"
+        requirement: REQ-LCK-001
+        min: {value: 0.001, unit: T, basis: {key: lock_coil_range_T}}
+      - id: lock-field-range-negative
+        meas: "dc tn find trim at=0.31"
+        requirement: REQ-LCK-001
+        min: {value: 0.001, unit: T, basis: {key: lock_coil_range_T}}

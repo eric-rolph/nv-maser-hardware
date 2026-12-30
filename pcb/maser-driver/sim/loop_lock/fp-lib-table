@@ -1,0 +1,10 @@
+(fp_lib_table
+	(version 7)
+	(lib
+		(name "loop_lock_tb")
+		(type "KiCad")
+		(uri "${KIPRJMOD}/loop_lock_tb.pretty")
+		(options "")
+		(descr "written by its generator")
+	)
+)

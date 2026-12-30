@@ -1,0 +1,105 @@
+# Numbers this board needs that the vendored design basis (spec/design_basis.yaml) does not hold.
+#
+# Each entry: value in SI units, the key it will have (or the change it waits
+# for) and the file it was read from. The close-out package replaces an entry
+# by its key once the basis is vendored again. Read by params.py and
+# coil_loads.py only; nothing else in this folder types one of these numbers.
+schema_version: 1
+
+driver_linear_rail_V:
+  value: 5.0
+  key: none yet; proposed ele_driver_linear_rail_V
+  source: "twin docs/design-basis/research/system.md, row pcb/shimming-controller (decision D13): each stage linear, +-5 V rails"
+  evidence: decision of the design basis memo
+
+lock_coil_turns_count:
+  value: 150
+  key: lock_coil_turns_count
+  source: "re-issued basis DB-2026-12-29-R1, twin docs/design-basis/design_basis.yaml at 6122825 (each coil of the pair)"
+  evidence: model
+
+lock_coil_radius_m:
+  value: 0.045
+  key: lock_coil_radius_m
+  source: "re-issued basis DB-2026-12-29-R1, twin docs/design-basis/design_basis.yaml at 6122825"
+  evidence: model
+
+lock_update_rate_min_Hz:
+  value: 200.0
+  key: lock_update_rate_min_Hz
+  source: "re-issued basis DB-2026-12-29-R1, twin docs/design-basis/design_basis.yaml at 6122825 (REQ-LCK-003)"
+  evidence: estimate
+
+ele_lock_channel_current_max_A:
+  value: 0.6
+  key: ele_lock_channel_current_max_A
+  source: "re-issued basis DB-2026-12-29-R1, twin docs/design-basis/design_basis.yaml at 6122825; the vendored basis states it in words, REQ-ELE-001"
+  evidence: requirement
+
+ele_driver_board_layer_count:
+  value: 2
+  key: ele_driver_board_layer_count
+  source: "re-issued basis DB-2026-12-29-R1, twin docs/design-basis/design_basis.yaml at 6122825; the vendored basis states it in words, REQ-ELE-001"
+  evidence: requirement
+
+lock_coil_inductance_H:
+  value: 0.0054
+  key: none yet; proposed lock_coil_inductance_H
+  source: "twin docs/design-basis/research/maser_magnet.md section 4.6 (5.4 mH, L/R 1.85 ms), studies/design_basis/maser_magnet/s5_thermal_lock/run.py"
+  evidence: estimate (inductance formula, no mutual term)
+
+lock_coil_position_m:
+  value: 0.040
+  key: none yet; proposed lock_coil_position_m
+  source: "twin docs/design-basis/research/maser_magnet.md section 4.6 (coils at x = +-40 mm)"
+  evidence: model
+
+lock_coil_wire_diameter_m:
+  value: 0.0008
+  key: none yet; proposed lock_coil_wire_diameter_m
+  source: "twin docs/design-basis/research/maser_magnet.md section 4.6 (0.8 mm wire)"
+  evidence: model
+
+shim_coil_windings:
+  key: none yet; will be spec/twin_exports/geometry/shim_coil_windings.csv
+  source: >-
+    twin branch of the study package vp-magnet, commit fb309b6, study S15
+    (studies/validation/S15_magnet_xa/commission.py, class Setup): 16 radial
+    and 2 axial loops, eight series-wound modes from a singular value
+    decomposition over the diamond, peak loop weight one, 20 turns at weight
+    one. The turns below are 20 x weight, rounded to whole turns.
+  evidence: model; the study was still running when this was read
+  value:
+    former_radius_m: 0.0123
+    radial_loop_radius_m: 0.0045
+    radial_loop_levels_m: [-0.006, 0.006]
+    radial_loop_azimuths: 8
+    axial_loop_radius_m: 0.0115
+    axial_loop_positions_m: [-0.009, 0.009]
+    wire_diameter_m: 0.0002
+    # one row per loop, one column per mode (channel 1 to 8); the sign is the winding sense
+    turns:
+      - [10, 0, 14, -20, 0, 4, 0, -20]  # radial z=-6 mm az=0
+      - [4, 20, 12, 1, 20, -13, 5, 15]  # radial z=-6 mm az=45
+      - [-5, 0, 3, 4, -13, 3, 11, -10]  # radial z=-6 mm az=90
+      - [-2, -20, -12, -9, -2, 7, -20, 2]  # radial z=-6 mm az=135
+      - [2, 0, -20, -5, 0, -20, 0, -1]  # radial z=-6 mm az=180
+      - [-2, 20, -12, -9, 2, 7, 20, 2]  # radial z=-6 mm az=225
+      - [-5, 0, 3, 4, 13, 3, -11, -10]  # radial z=-6 mm az=270
+      - [4, -20, 12, 1, -20, -13, -5, 15]  # radial z=-6 mm az=315
+      - [2, 0, -20, 5, 0, 20, 0, -1]  # radial z=+6 mm az=0
+      - [-2, 20, -12, 9, -2, -7, -20, 2]  # radial z=+6 mm az=45
+      - [-5, 0, 3, -4, -13, -3, 11, -10]  # radial z=+6 mm az=90
+      - [4, -20, 12, -1, 20, 13, 5, 15]  # radial z=+6 mm az=135
+      - [10, 0, 14, 20, 0, -4, 0, -20]  # radial z=+6 mm az=180
+      - [4, 20, 12, -1, -20, 13, -5, 15]  # radial z=+6 mm az=225
+      - [-5, 0, 3, -4, 13, -3, -11, -10]  # radial z=+6 mm az=270
+      - [-2, -20, -12, 9, 2, -7, 20, 2]  # radial z=+6 mm az=315
+      - [20, 0, -11, -13, 0, -8, 0, 1]  # axial z=-9 mm
+      - [-20, 0, 11, -13, 0, -8, 0, -1]  # axial z=+9 mm
+
+shim_coil_power_all_at_limit_W:
+  value: 1.31
+  key: none yet; contradicts shim_coil_power_max_W (0.41), see DESIGN.md
+  source: "the same set-up of study S15: sum over the modes of 0.25 A squared times the resistance of the series winding"
+  evidence: model

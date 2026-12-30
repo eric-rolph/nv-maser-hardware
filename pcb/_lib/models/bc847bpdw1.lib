@@ -1,0 +1,12 @@
+* BC847BPDW1T1G, NPN and PNP small-signal pair (current limit of the output stage)
+* source: onsemi data sheet BC846BPDW1T1/D Rev. 14, tables of the electrical characteristics and pin diagram (style 1), https://www.onsemi.com/pdf/datasheet/bc846bpdw1t1-d.pdf
+* evidence: data sheet
+* read: 2026-12-29
+* licence: card written from typical values of the data sheet; no part of the maker's model is used
+* Fitted: base-emitter voltage 0.66 V at 2 mA (NPN), 0.65 V (PNP), current gain 290.
+.subckt BC847BPDW1 EN BN CP EP BP CN
+QN CN BN EN QN847
+QP CP BP EP QP857
+.model QN847 NPN(IS=1.7e-14 BF=290 NF=1 VAF=80 IKF=0.1 RE=0.5 RB=100 RC=1 CJE=11p CJC=4p TF=0.5n TR=50n XTB=1.5 EG=1.11)
+.model QP857 PNP(IS=2.5e-14 BF=290 NF=1 VAF=50 IKF=0.1 RE=0.5 RB=100 RC=1 CJE=11p CJC=5p TF=0.6n TR=50n XTB=1.5 EG=1.11)
+.ends

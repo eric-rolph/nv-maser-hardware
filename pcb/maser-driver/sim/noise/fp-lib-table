@@ -1,0 +1,10 @@
+(fp_lib_table
+	(version 7)
+	(lib
+		(name "noise_tb")
+		(type "KiCad")
+		(uri "${KIPRJMOD}/noise_tb.pretty")
+		(options "")
+		(descr "written by its generator")
+	)
+)

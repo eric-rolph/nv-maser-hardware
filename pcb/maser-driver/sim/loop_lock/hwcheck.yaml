@@ -1,0 +1,13 @@
+# Limits of this testbench that are numbers of the design basis. Those of the rebuild
+# plan are held by tests/boards/test_maser_driver.py.
+sim:
+  loop_lock_tb.kicad_sch:
+    analyses:
+      - "alter v1 dc=2.5"
+      - "ac dec 50 1 1Meg"
+      - "let tdb = db(v(ret_9)/v(retf_9))"
+    measures:
+      - id: lock-loop-crossover-at-zero-current
+        meas: "ac fz when tdb=0 fall=1"
+        requirement: REQ-LCK-003
+        min: {value: 10.0, unit: Hz, basis: {key: lock_unity_gain_Hz, index: 1}}

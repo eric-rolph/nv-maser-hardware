@@ -1,0 +1,34 @@
+* OPA2197, dual operational amplifier (error amplifier and monitor of the driver stage)
+* source: Texas Instruments data sheet SBOS737C (OPA197, OPA2197, OPA4197), sections 6.7 and 6.8, figures 14 and 15, https://www.ti.com/lit/ds/symlink/opa2197.pdf
+* evidence: data sheet
+* read: 2026-12-29
+* licence: card written from typical values of the data sheet; no part of the maker's model is used
+* Gain-bandwidth 10 MHz, slew rate 14 V/us, open-loop gain 120 dB (the guaranteed value),
+* swing resistance 45 ohm (0.9 V lost at 20 mA, 2 V at 40 mA), output limit 65 mA,
+* 1 mA of supply current per amplifier. Offset: 0 (data sheet: 100 uV at most).
+* Noise: white at 90 nV/rtHz. The data sheet gives 10.5 nV/rtHz at 100 Hz and 5.5 at 1 kHz;
+* read as white plus 1/f that is 90 nV/rtHz at 1 Hz, and the card uses it at every frequency:
+* too much noise above 1 Hz, on purpose.
+.subckt OPA197_ONE P N VP VN O
+RNX NX 0 488k
+ENX PI P NX 0 1
+CIN PI N 8p
+RIN PI N 100Meg
+BGM 0 X I = 14m*tanh(62.8m*(V(PI)-V(N))/14m)
+CX X 0 1n
+RX X 0 15.9Meg
+BHI X 0 I = 2*max(V(X)-V(VP)+5m, 0)
+BLO 0 X I = 2*max(V(VN)+5m-V(X), 0)
+EP2 Y0 0 X 0 1
+RP2 Y0 Y 1k
+CP2 Y 0 4p
+BO Y1 O I = 65m*tanh((V(Y1)-V(O))/(45*65m))
+EY Y1 0 Y 0 1
+RO O 0 1G
+BVP VP 0 I = 1m*min(1, max((V(VP)-V(VN))/4, 0)) + max(65m*tanh((V(Y)-V(O))/(45*65m)), 0)
+BVN 0 VN I = 1m*min(1, max((V(VP)-V(VN))/4, 0)) + max(-65m*tanh((V(Y)-V(O))/(45*65m)), 0)
+.ends
+.subckt OPA2197 OUTA INNA INPA VN INPB INNB OUTB VP
+XA INPA INNA VP VN OUTA OPA197_ONE
+XB INPB INNB VP VN OUTB OPA197_ONE
+.ends

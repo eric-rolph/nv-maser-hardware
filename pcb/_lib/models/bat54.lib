@@ -1,0 +1,9 @@
+* BAT54HT1G, Schottky diode (logic level of the fault line, supply of the switches)
+* source: onsemi data sheet BAT54HT1/D, typical forward voltage 0.22 V at 0.1 mA, 0.29 V at 1 mA, 0.35 V at 10 mA, https://www.onsemi.com/pdf/datasheet/bat54ht1-d.pdf
+* evidence: data sheet
+* read: 2026-12-29
+* licence: card written from typical values of the data sheet
+.subckt BAT54 K A
+D1 A K DBAT54
+.model DBAT54 D(IS=4.1e-8 N=1.09 RS=1 CJO=10p BV=35 IBV=2u TT=3n)
+.ends

@@ -1,0 +1,37 @@
+* SN74HCT74 (D flip-flop) and SN74AHCT1G08 (AND gate), the arming latch
+* source: Texas Instruments data sheets SCLS169 (SN74HCT74) and SCLS315 (SN74AHCT1G08), function tables and input thresholds, https://www.ti.com/lit/ds/symlink/sn74hct74.pdf and https://www.ti.com/lit/ds/symlink/sn74ahct1g08.pdf
+* evidence: data sheet
+* read: 2026-12-29
+* licence: cards written from the function tables; no part of the maker's model is used
+* Behaviour only: threshold 1.4 V, a low clear input wins, a rising clock loads the data,
+* 50 ohm outputs, delay about 100 ns. The second flip-flop is not modelled.
+.subckt SN74HCT74 CLR1 D1 CK1 PR1 Q1 QN1 GND QN2 Q2 PR2 CK2 D2 CLR2 VCC
+RC1 CLR1 GND 10Meg
+RD1 D1 GND 10Meg
+RK1 CK1 GND 10Meg
+RPP PR1 GND 10Meg
+* master and slave: the master follows D while the clock is low, the slave takes it while it is high
+BMA GND MA I = 1m*(V(CLR1,GND) < 1.4 ? 0-V(MA,GND) : (V(CK1,GND) < 1.4 ? (V(D1,GND) > 1.4 ? 5 : 0)-V(MA,GND) : (V(MA,GND) > 2.5 ? 5 : 0)-V(MA,GND)))
+CMA MA GND 20p IC=0
+RMA MA GND 1G
+BM GND M I = 1m*(V(CLR1,GND) < 1.4 ? 0-V(M,GND) : (V(CK1,GND) > 1.4 ? V(MA,GND)-V(M,GND) : (V(M,GND) > 2.5 ? 5 : 0)-V(M,GND)))
+CM M GND 20p IC=0
+RM M GND 1G
+BQ Q0 GND V = V(M,GND) > 2.5 ? V(VCC,GND) : 0
+BQN QN0 GND V = V(M,GND) > 2.5 ? 0 : V(VCC,GND)
+RQ Q0 Q1 50
+RQN QN0 QN1 50
+R2A Q2 GND 1Meg
+R2B QN2 GND 1Meg
+R2C PR2 GND 10Meg
+R2D CK2 GND 10Meg
+R2E D2 GND 10Meg
+R2F CLR2 GND 10Meg
+.ends
+.subckt SN74AHCT1G08 A B GND Y VCC
+RA A GND 10Meg
+RB B GND 10Meg
+BY Y0 GND V = V(VCC,GND)*(0.5+0.5*tanh((V(A,GND)-1.4)/0.05))*(0.5+0.5*tanh((V(B,GND)-1.4)/0.05))
+RY Y0 Y 50
+CY Y GND 100p
+.ends

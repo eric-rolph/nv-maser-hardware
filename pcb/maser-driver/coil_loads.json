@@ -1,0 +1,78 @@
+{
+  "study": "loads of the driver board (resistance and inductance of the coils)",
+  "evidence": "model",
+  "command": "python pcb/maser-driver/coil_loads.py",
+  "inputs": {
+    "rho_cu_ohm_m": 1.72e-08,
+    "bundle_fill": 0.6,
+    "segments": 180
+  },
+  "validation": {
+    "neumann_against_maxwell_relative": 0.0,
+    "elliptic_integrals_against_quadrature_relative": 2.22045e-16
+  },
+  "shim": [
+    {
+      "channel": 1,
+      "turns_total": 108,
+      "wire_length_m": 4.81292,
+      "resistance_20C_ohm": 2.63504,
+      "inductance_H": 4.38295e-05
+    },
+    {
+      "channel": 2,
+      "turns_total": 160,
+      "wire_length_m": 4.52389,
+      "resistance_20C_ohm": 2.4768,
+      "inductance_H": 4.27386e-05
+    },
+    {
+      "channel": 3,
+      "turns_total": 198,
+      "wire_length_m": 6.56593,
+      "resistance_20C_ohm": 3.5948,
+      "inductance_H": 4.46052e-05
+    },
+    {
+      "channel": 4,
+      "turns_total": 132,
+      "wire_length_m": 4.87575,
+      "resistance_20C_ohm": 2.66944,
+      "inductance_H": 3.97045e-05
+    },
+    {
+      "channel": 5,
+      "turns_total": 140,
+      "wire_length_m": 3.95841,
+      "resistance_20C_ohm": 2.1672,
+      "inductance_H": 3.37155e-05
+    },
+    {
+      "channel": 6,
+      "turns_total": 156,
+      "wire_length_m": 5.11451,
+      "resistance_20C_ohm": 2.80016,
+      "inductance_H": 3.52656e-05
+    },
+    {
+      "channel": 7,
+      "turns_total": 144,
+      "wire_length_m": 4.0715,
+      "resistance_20C_ohm": 2.22912,
+      "inductance_H": 3.22453e-05
+    },
+    {
+      "channel": 8,
+      "turns_total": 152,
+      "wire_length_m": 4.38566,
+      "resistance_20C_ohm": 2.40112,
+      "inductance_H": 3.34364e-05
+    }
+  ],
+  "lock": {
+    "resistance_20C_ohm": 2.9025,
+    "resistance_basis_ohm": 2.9,
+    "inductance_H": 0.00619922,
+    "inductance_memo_H": 0.0054
+  }
+}

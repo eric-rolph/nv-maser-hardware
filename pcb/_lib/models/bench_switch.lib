@@ -1,0 +1,10 @@
+* Ideal switch of the testbenches: opens or shorts a coil at a given time (no part of the board)
+* source: none; a testbench element, closed above 0.5 V of control voltage
+* evidence: estimate
+* read: 2026-12-29
+* 1 mohm closed and 10 Mohm open, so that it neither loads nor feeds the circuit.
+.subckt BENCH_SWITCH A B CTL REF
+S1 A B CTL REF SBENCH
+RC CTL REF 1Meg
+.model SBENCH SW(VT=0.5 VH=0.1 RON=1m ROFF=10Meg)
+.ends

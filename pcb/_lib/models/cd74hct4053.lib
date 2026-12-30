@@ -1,0 +1,29 @@
+* CD74HCT4053, three analogue change-over switches (short the integrators while disabled)
+* source: Texas Instruments data sheet SCHS122O, table 4-3, sections 5.4 and 5.6, https://www.ti.com/lit/ds/symlink/cd74hct4053.pdf
+* evidence: data sheet
+* read: 2026-12-29
+* licence: card written from the data sheet; no part of the maker's model is used
+* On-resistance 100 ohm (typical 40 at 9 V of total supply, 70 at 4.5 V), threshold of the
+* select inputs 1.4 V, leakage as 100 Mohm, off capacitance 5 pF. A low select input joins
+* the common pin to channel 0.
+.subckt HCT4053_ONE Y0 Y1 Z S G
+RS S G 10Meg
+BN NS 0 V = 5*(0.5-0.5*tanh((V(S,G)-1.4)/0.1))
+BP PS 0 V = 5*(0.5+0.5*tanh((V(S,G)-1.4)/0.1))
+RN NS NC 1k
+CN NC 0 50p
+RP PS PC 1k
+CP PC 0 50p
+S0 Z Y0 NC 0 SCH
+S1 Z Y1 PC 0 SCH
+C0 Y0 0 5p
+CZ Z 0 8p
+.model SCH SW(VT=2.5 VH=0.5 RON=100 ROFF=100Meg)
+.ends
+.subckt CD74HCT4053 B1 B0 C1 C C0 E VEE GND SC SB SA A0 A1 A B VCC
+XA A0 A1 A SA GND HCT4053_ONE
+XB B0 B1 B SB GND HCT4053_ONE
+XC C0 C1 C SC GND HCT4053_ONE
+RE E GND 10Meg
+RQ VCC VEE 1Meg
+.ends

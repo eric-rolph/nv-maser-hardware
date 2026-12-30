@@ -1,0 +1,16 @@
+* MJD44H11 (NPN) and MJD45H11 (PNP), power transistors of the output stage
+* source: onsemi data sheet MJD44H11/D Rev. 22, figures 6, 7, 10, 11, 14, 15 and the table of dynamic characteristics, https://www.onsemi.com/pdf/datasheet/mjd44h11-d.pdf
+* evidence: data sheet
+* read: 2026-12-29
+* licence: card written from typical curves of the data sheet; no part of the maker's model is used
+* Fitted at 25 degC: base-emitter voltage 0.69 V at 0.1 A and 0.80 V at 1 A, current gain
+* about 180 (NPN) and 190 (PNP) up to 1 A, transition frequency 85 and 90 MHz,
+* collector capacitance 130 and 350 pF near zero volts.
+.subckt MJD44H11 B C E
+Q1 C B E QNH
+.model QNH NPN(IS=2.6e-13 BF=180 NF=1 VAF=120 IKF=6 RE=0.045 RB=1.5 RC=0.02 CJE=600p CJC=130p TF=1.9n TR=100n XTB=0.9 EG=1.11)
+.ends
+.subckt MJD45H11 B C E
+Q1 C B E QPH
+.model QPH PNP(IS=2.6e-13 BF=190 NF=1 VAF=100 IKF=5 RE=0.045 RB=1.5 RC=0.03 CJE=700p CJC=350p TF=1.8n TR=100n XTB=0.9 EG=1.11)
+.ends

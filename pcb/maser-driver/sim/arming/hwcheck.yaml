@@ -1,0 +1,17 @@
+# Limits of this testbench that are numbers of the design basis. Those of the rebuild
+# plan are held by tests/boards/test_maser_driver.py.
+sim:
+  # From power-up through arming and five faults, no coil sees more than its rating.
+  arming_tb.kicad_sch:
+    analyses:
+      - "save fault_n trip enable vm3#branch vm5#branch vm9#branch"
+      - "tran 20u 0.29 0 20u"
+    measures:
+      - id: largest-shim-current
+        meas: "tran ismax max vm3#branch"
+        requirement: REQ-SHM-002
+        max: {value: 0.25, unit: A, basis: {key: shim_coil_current_max_A}}
+      - id: largest-lock-current
+        meas: "tran ilmax max vm9#branch"
+        requirement: REQ-ELE-001
+        max: {value: 0.6, unit: A, basis: {requirement: REQ-ELE-001, text: "+-0.6 A"}}
