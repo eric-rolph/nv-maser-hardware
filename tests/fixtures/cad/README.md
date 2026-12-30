@@ -18,4 +18,4 @@ python tests/fixtures/cad/plate/generate_plate.py
 python tests/fixtures/cad/shim/generate_shim.py
 ```
 
-`tests/harness/test_fixtures_cad.py` fails when a committed output is not what its generator writes.
+`tests/harness/test_regen.py` fails when a committed output is not what its generator writes.

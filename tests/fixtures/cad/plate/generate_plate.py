@@ -58,7 +58,13 @@ def sheet(plate, basis_id: str) -> drawing.Sheet:
         datum="A",
         method="pin gauge",
         what="bore for the dowel, never under size",
+        angle_deg=60.0,
+        leader_mm=24.0,
     )
+    # Every other size and place: the general tolerance holds.
+    top.size((LENGTH, 0.0), (LENGTH, WIDTH), nominal_mm=WIDTH, offset_mm=-12.0)
+    top.size((0.0, WIDTH), (LENGTH / 2.0, WIDTH), nominal_mm=LENGTH / 2.0, offset_mm=8.0)
+    top.size((0.0, WIDTH / 2.0), (0.0, WIDTH), nominal_mm=WIDTH / 2.0, offset_mm=12.0)
     # Section through the axis of the bore, drawn in place of the front view.
     cut = page.view("section through the bore", at=(40.0, 190.0))
     cut.hatch(brep.section_loops(plate, "XZ", offset_mm=-WIDTH / 2.0))
@@ -74,6 +80,7 @@ def sheet(plate, basis_id: str) -> drawing.Sheet:
         what="thickness over the two large faces",
         offset_mm=-12.0,
     )
+    page.note("The bore goes through the whole thickness.")
     page.note("Fixture of the gate. Not a part of the device.")
     return page
 

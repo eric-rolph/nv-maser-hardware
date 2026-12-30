@@ -17,25 +17,33 @@ part (everything but ``bought``). It holds:
 
 What the gate reads in the SVG
 ------------------------------
-The drawing is an SVG that people read and that this module reads. Three
+The drawing is an SVG that people read and that this module reads. Four
 kinds of group carry the data, as attributes, and show it, as text:
 
 ``<g class="hw-title-block" data-part data-material data-process
 data-general-tolerance-mm data-basis-id>``
     the title block;
-``<g class="hw-dimension" data-id data-nominal-mm data-lower-mm data-upper-mm
-data-datum data-method>``
-    one dimension, with the text that the view shows;
+``<g class="hw-dimension" data-id data-prefix data-nominal-mm data-lower-mm
+data-upper-mm data-datum data-method>``
+    one dimension with a tolerance of its own, with the text that the view
+    shows: prefix, nominal size and tolerance (:func:`label_text`), nothing else;
 ``<g class="hw-inspection-row" data-id ...>`` (the same attributes)
-    one row of the inspection table.
+    one row of the inspection table, seven cells: the identifier, what is
+    measured, nominal, smallest and largest size, datum, inspection method;
+``<g class="hw-size" data-prefix data-nominal-mm>``
+    one plain dimension, for which the general tolerance holds: the text is
+    prefix and nominal size. It is not in the inspection table and is not
+    listed under ``critical``.
 
-The text inside a group must show what its attributes say: an attribute that
-the reader of the drawing cannot see does not count. ``cad/_lib/drawing.py``
-writes drawings in this form; :func:`number` is the one spelling of a length
-that both sides use.
+The text inside a group must be what its attributes say, cell by cell: an
+attribute that the reader of the drawing cannot see does not count.
+``cad/_lib/drawing.py`` writes drawings in this form; :func:`number` is the
+one spelling of a length that both sides use.
 
-Not proved: that a view shows the shape of the model, and that a nominal size
-is the size of the solid. The numbers of a drawing come from the parameters
+Not proved: that the dimensions of a drawing define the whole shape (the
+reviewer of a part looks for a size and a place of every feature), that a
+view shows the shape of the model, and that a nominal size is the size of the
+solid. The numbers of a drawing come from the parameters
 of its generator; the gate compares them with the expectation file, not with
 the mesh.
 """
@@ -43,6 +51,7 @@ the mesh.
 from __future__ import annotations
 
 import dataclasses
+import re
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -53,11 +62,14 @@ from .core import CaseResult, CheckFailed, Context
 SUFFIX = ".drawing.svg"
 TITLE_CLASS = "hw-title-block"
 DIMENSION_CLASS = "hw-dimension"
+SIZE_CLASS = "hw-size"
 ROW_CLASS = "hw-inspection-row"
 TABLE_CLASS = "hw-inspection-table"
 # Processes whose shop cuts from a flat outline and wants it as a DXF file.
 DXF_PROCESSES = ("sheet-metal", "laser-cut", "wire-edm")
 _EQUAL = 1e-9
+# What may stand before a nominal size: how many times, and the sign of a diameter or a radius.
+_PREFIX = re.compile(r"^(?:[1-9]\d*x )?[\u2300R]?$")
 
 
 class DrawingError(ValueError):
@@ -83,6 +95,11 @@ def limits_text(lower: float, upper: float) -> str:
     return f"{_signed(upper)} / {_signed(lower)}"
 
 
+def label_text(prefix: str, nominal: float, lower: float, upper: float) -> str:
+    """The text of a dimension with a tolerance, as a view shows it."""
+    return f"{prefix}{number(nominal)} {limits_text(lower, upper)}"
+
+
 def _signed(value: float) -> str:
     text = number(value)
     return text if text.startswith("-") else "+" + text
@@ -96,7 +113,22 @@ class Dimension:
     upper_mm: float
     datum: str
     method: str
-    text: str  # what the group shows
+    prefix: str
+    cells: tuple[str, ...]  # the texts that the group shows, one per <text>
+
+    def label(self) -> str:
+        return label_text(self.prefix, self.nominal_mm, self.lower_mm, self.upper_mm)
+
+    def row_cells(self) -> tuple[str, ...]:
+        """What the cells of its row must show, without the second one (what is measured)."""
+        return (
+            self.id,
+            self.prefix + number(self.nominal_mm),
+            number(self.nominal_mm + self.lower_mm),
+            number(self.nominal_mm + self.upper_mm),
+            self.datum,
+            self.method,
+        )
 
     def same_numbers(self, other: expectations.Critical) -> list[str]:
         """How this drawn dimension differs from the declared one."""
@@ -121,20 +153,44 @@ class Dimension:
 
 
 @dataclasses.dataclass(frozen=True)
+class Size:
+    """A plain dimension: the general tolerance of the title block holds for it."""
+
+    nominal_mm: float
+    prefix: str
+    cells: tuple[str, ...]
+
+
+@dataclasses.dataclass(frozen=True)
 class Drawing:
     title: dict[str, str]  # the attributes of the title block, without "data-"
     title_cells: tuple[str, ...]  # the texts that the title block shows, one per cell
     dimensions: tuple[Dimension, ...]
     rows: tuple[Dimension, ...]
+    sizes: tuple[Size, ...] = ()
 
 
 def _classes(element) -> set[str]:
     return set((element.get("class") or "").split())
 
 
-def _text(element) -> str:
-    """Everything a group shows, as one line."""
-    return " ".join(" ".join(element.itertext()).split())
+def _cells(element) -> tuple[str, ...]:
+    """The texts that a group shows, one per <text> element."""
+    return tuple(
+        " ".join("".join(e.itertext()).split())
+        for e in element.iter()
+        if e.tag.rsplit("}", 1)[-1] == "text"
+    )
+
+
+def _prefix(element, where: str) -> str:
+    prefix = element.get("data-prefix", "")
+    if not _PREFIX.match(prefix):
+        raise DrawingError(
+            f"{where}: data-prefix may be a count and the sign of a diameter or a radius, "
+            f"such as '2x \u2300', found {prefix!r}"
+        )
+    return prefix
 
 
 def _float(element, name: str, where: str) -> float:
@@ -162,7 +218,8 @@ def _dimension(element, kind: str) -> Dimension:
         upper_mm=_float(element, "data-upper-mm", where),
         datum=element.get("data-datum"),
         method=element.get("data-method"),
-        text=_text(element),
+        prefix=_prefix(element, where),
+        cells=_cells(element),
     )
 
 
@@ -190,6 +247,15 @@ def parse(text: str) -> Drawing:
         for e in root.iter()
         if ROW_CLASS in _classes(e)
     ]
+    sizes = [
+        Size(
+            nominal_mm=_float(e, "data-nominal-mm", "a plain dimension"),
+            prefix=_prefix(e, "a plain dimension"),
+            cells=_cells(e),
+        )
+        for e in root.iter()
+        if SIZE_CLASS in _classes(e)
+    ]
     for kind, items in (("dimension", dimensions), ("row of the inspection table", rows)):
         seen: set[str] = set()
         for item in items:
@@ -198,13 +264,10 @@ def parse(text: str) -> Drawing:
             seen.add(item.id)
     return Drawing(
         title=title,
-        title_cells=tuple(
-            " ".join("".join(e.itertext()).split())
-            for e in titles[0].iter()
-            if e.tag.rsplit("}", 1)[-1] == "text"
-        ),
+        title_cells=_cells(titles[0]),
         dimensions=tuple(dimensions),
         rows=tuple(rows),
+        sizes=tuple(sizes),
     )
 
 
@@ -256,9 +319,30 @@ def _from_generator(ctx: Context, model: Path, name: str, what: str) -> bytes:
     return data
 
 
-def _shown(text: str, *wanted: str) -> list[str]:
-    """Those of ``wanted`` that ``text`` does not show."""
-    return [item for item in wanted if item not in text]
+def _text_problems(drawing: Drawing) -> list[str]:
+    """Where the text that a reader sees is not what the attributes say."""
+    found = []
+
+    def compare(where: str, shown: tuple[str, ...], wanted: tuple[str, ...]) -> None:
+        if shown != wanted:
+            found.append(
+                f"{where}: its text is {' | '.join(shown)!r}, expected {' | '.join(wanted)!r}"
+            )
+
+    for item in drawing.dimensions:
+        compare(f"dimension {item.id!r}", item.cells, (item.label(),))
+    for item in drawing.rows:
+        # The second cell says in words what is measured; it has no attribute.
+        what = item.cells[1:2]
+        compare(
+            f"row of the inspection table {item.id!r}",
+            item.cells,
+            (item.row_cells()[0], *(what if what and what[0] else ("<what is measured>",)))
+            + item.row_cells()[1:],
+        )
+    for size in drawing.sizes:
+        compare("a plain dimension", size.cells, (size.prefix + number(size.nominal_mm),))
+    return found
 
 
 def problems(
@@ -300,16 +384,7 @@ def problems(
                 continue
             for difference in item.same_numbers(critical):
                 found.append(f"{kind} {critical.id!r}: {difference}")
-            show = [number(critical.nominal_mm)]
-            if kind != "dimension":
-                show += [
-                    number(critical.nominal_mm + critical.lower_mm),
-                    number(critical.nominal_mm + critical.upper_mm),
-                    critical.method,
-                ]
-            missing = _shown(item.text, *show)
-            if missing:
-                found.append(f"{kind} {critical.id!r}: its text does not show {', '.join(missing)}")
+    found += _text_problems(drawing)
     extra = sorted(set(drawn) - {c.id for c in declared.critical})
     if extra:
         found.append(
@@ -356,7 +431,7 @@ def check(ctx: Context, model: Path) -> CaseResult:
     found = [f"{name}: {problem}" for problem in problems(drawing, declared, model.stem, basis_id)]
     detail = (
         f"{name}: {len(declared.critical)} critical dimensions drawn and in the inspection "
-        f"table; title block {declared.material}, {declared.process}, {basis_id}"
+        f"table, {len(drawing.sizes)} plain dimensions; title block {declared.material}, {declared.process}, {basis_id}"
     )
     if declared.process in DXF_PROCESSES:
         flat = model.stem + ".dxf"

@@ -14,7 +14,7 @@ Only the owner package writes in this folder; a later owner of the shared files 
 
 | Module | For | Names a generator uses |
 |---|---|---|
-| `cadlib.drawing` | the dimensioned drawing of any made part, as an SVG sheet in the form the gate reads; a flat outline as DXF | `Sheet`, `Sheet.view`, `View.rect`, `View.circle`, `View.polyline`, `View.line`, `View.edges`, `View.hatch`, `View.datum`, `View.dimension`, `View.diameter`, `Sheet.note`, `Sheet.write`, `write_dxf` |
+| `cadlib.drawing` | the dimensioned drawing of any made part, as an SVG sheet in the form the gate reads; a flat outline as DXF | `Sheet`, `Sheet.view`, `View.rect`, `View.circle`, `View.polyline`, `View.line`, `View.edges`, `View.hatch`, `View.datum`, `View.dimension`, `View.diameter` (a tolerance of its own), `View.size`, `View.size_diameter` (the general tolerance holds), `Sheet.note`, `Sheet.write`, `write_dxf` |
 | `cadlib.brep` | the route of machined parts through the solid kernel (build123d, optional group `cad`): STEP file and mesh, projected views, sections | `export`, `view_edges`, `section_loops` |
 
 These names are stable: a design package may rely on them. A helper that two packages would otherwise both write belongs here; a helper for one part belongs in the folder of that part.

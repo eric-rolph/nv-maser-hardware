@@ -18,12 +18,19 @@ that shape its model, and writes it beside the model as
     top.diameter("bore", (length / 2, width / 2), bore / 2, nominal_mm=bore,
                  tolerance_mm=(0.0, 0.018), datum="A", method="pin gauge",
                  what="bore for the dowel")
+    top.size((0.0, 0.0), (0.0, width), nominal_mm=width)      # the general tolerance holds
+    top.size((0.0, 0.0), (length / 2, 0.0), nominal_mm=length / 2, offset_mm=-6.0)
     sheet.write(out / "spacer.drawing.svg")
 
-Every dimension given this way is drawn in its view and listed in the
-inspection table, and the title block names material, process, general
-tolerance and design basis. The case ``<model>::drawing`` compares all of it
-with the expectation file of the part (``hwcheck.drawing``).
+``dimension`` and ``diameter`` are for a size with a tolerance of its own:
+it is drawn in its view and listed in the inspection table, and the
+expectation file lists it under ``critical``. ``size`` and ``size_diameter``
+are for every other size and place: the nominal value alone, for which the
+general tolerance of the title block holds. **A drawing is complete when the
+part can be made from it alone: a size and a place for every feature.** The
+case ``<model>::drawing`` compares title block, dimensions and table with the
+expectation file of the part (``hwcheck.drawing``); it cannot see that a
+dimension is missing.
 
 Lengths are millimetres. A view takes points in the coordinates of the part
 (x to the right, y up) and draws them at the scale of the sheet. The text is
@@ -40,9 +47,10 @@ from xml.sax.saxutils import escape, quoteattr
 from hwcheck.drawing import (
     DIMENSION_CLASS,
     ROW_CLASS,
+    SIZE_CLASS,
     TABLE_CLASS,
     TITLE_CLASS,
-    limits_text,
+    label_text,
     number,
 )
 
@@ -58,6 +66,9 @@ STYLES = {
 SHEETS = {"A4": (297.0, 210.0), "A3": (420.0, 297.0)}
 _TEXT = 3.0  # height of ordinary text, mm
 _ROW = 5.0  # height of a row of a table, mm
+_ROOM_FOR_ARROWS = 8.0  # a dimension line shorter than this on the sheet gets its arrows outside
+# A drawn length and the size written on it may differ by this: view points are rounded to 0.001 mm.
+_DRAWN_MM = 2e-3
 
 
 def _c(value: float) -> str:
@@ -77,6 +88,15 @@ def _limits(tolerance_mm) -> tuple[float, float]:
     return float(lower), float(upper)
 
 
+def _held_to_scale(where: str, drawn_mm: float, nominal_mm: float, to_scale: bool) -> None:
+    """Refuse a size that is not the length it is drawn at."""
+    if to_scale and abs(drawn_mm - nominal_mm) > _DRAWN_MM:
+        raise ValueError(
+            f"{where}: the line is drawn {number(drawn_mm)} mm long and says {number(nominal_mm)} "
+            "mm. If the view is not to scale there, say to_scale=False: the size is then underlined"
+        )
+
+
 @dataclasses.dataclass(frozen=True)
 class Dimension:
     """One toleranced dimension, as the drawing and its inspection table show it."""
@@ -93,6 +113,7 @@ class Dimension:
     def attributes(self) -> str:
         pairs = {
             "data-id": self.id,
+            "data-prefix": self.prefix,
             "data-nominal-mm": repr(float(self.nominal_mm)),
             "data-lower-mm": repr(float(self.lower_mm)),
             "data-upper-mm": repr(float(self.upper_mm)),
@@ -102,7 +123,11 @@ class Dimension:
         return " ".join(f"{name}={quoteattr(value)}" for name, value in pairs.items())
 
     def label(self) -> str:
-        return f"{self.prefix}{number(self.nominal_mm)} {limits_text(self.lower_mm, self.upper_mm)}"
+        return label_text(self.prefix, self.nominal_mm, self.lower_mm, self.upper_mm)
+
+
+def _diameter(count: int) -> str:
+    return f"{count}x \u2300" if count > 1 else "\u2300"
 
 
 class View:
@@ -230,19 +255,64 @@ class View:
         method: str,
         what: str,
         offset_mm: float = 10.0,
+        to_scale: bool = True,
     ) -> Dimension:
-        """A linear dimension between two points of the part.
+        """A linear dimension with a tolerance of its own, between two points of the part.
 
         The dimension line is drawn ``offset_mm`` of the sheet beside the
         line from ``start`` to ``end``: to its left for a positive offset,
         seen from ``start`` (below a line that runs to the right is negative).
+        The distance of the two points must be the nominal size, unless
+        ``to_scale=False`` says that the view is not to scale there.
         """
         lower, upper = _limits(tolerance_mm)
         item = Dimension(ident, what, float(nominal_mm), lower, upper, datum, method)
+        parts = self._linear(
+            f"dimension {ident}", item.label(), start, end, item.nominal_mm, offset_mm, to_scale
+        )
+        self._add(item, parts)
+        return item
+
+    def size(
+        self,
+        start: Point,
+        end: Point,
+        *,
+        nominal_mm: float,
+        offset_mm: float = 10.0,
+        to_scale: bool = True,
+    ) -> None:
+        """A plain linear dimension: the nominal size alone, the general tolerance holds.
+
+        For every size and place that needs no tolerance of its own. Placed
+        like :meth:`dimension`; not in the inspection table.
+        """
+        text = number(float(nominal_mm))
+        self._plain(
+            "", nominal_mm, self._linear("size", text, start, end, nominal_mm, offset_mm, to_scale)
+        )
+
+    def _plain(self, prefix: str, nominal_mm: float, parts: list[str]) -> None:
+        self._items.append(
+            f'<g class="{SIZE_CLASS}" data-prefix={quoteattr(prefix)} '
+            f'data-nominal-mm="{float(nominal_mm)!r}">' + "".join(parts) + "</g>"
+        )
+
+    def _linear(
+        self,
+        where: str,
+        text: str,
+        start: Point,
+        end: Point,
+        nominal_mm: float,
+        offset_mm: float,
+        to_scale: bool,
+    ) -> list[str]:
         a, b = self.to_sheet(start), self.to_sheet(end)
         length = math.hypot(b[0] - a[0], b[1] - a[1])
         if length == 0:
-            raise ValueError(f"dimension {ident}: the two points are the same")
+            raise ValueError(f"{where}: the two points are the same")
+        _held_to_scale(where, math.dist(start, end), nominal_mm, to_scale)
         ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
         nx, ny = uy, -ux  # to the left of a -> b on a sheet whose y runs down
         p, q = (
@@ -253,19 +323,36 @@ class View:
         parts = [
             f'<path d="M {_c(a[0])} {_c(a[1])} L {_c(p[0] + nx * over)} {_c(p[1] + ny * over)}" {self._stroke("thin")}/>',
             f'<path d="M {_c(b[0])} {_c(b[1])} L {_c(q[0] + nx * over)} {_c(q[1] + ny * over)}" {self._stroke("thin")}/>',
-            f'<path d="M {_c(p[0])} {_c(p[1])} L {_c(q[0])} {_c(q[1])}" {self._stroke("thin")}/>',
-            self._arrow(p, (ux, uy)),
-            self._arrow(q, (-ux, -uy)),
         ]
-        middle = ((p[0] + q[0]) / 2 + nx * 1.5, (p[1] + q[1]) / 2 + ny * 1.5)
         angle = math.degrees(math.atan2(uy, ux))
-        if angle > 90 or angle <= -90:
+        # Read from below or from the right of the sheet; the text stands on its line.
+        flipped = angle >= 90 or angle < -90
+        if flipped:
             angle += 180
-        parts.append(
-            self.sheet.text(item.label(), middle[0], middle[1], anchor="middle", rotate=angle)
-        )
-        self._add(item, parts)
-        return item
+        up = (math.sin(math.radians(angle)), -math.cos(math.radians(angle)))
+        # A text longer than its line clears the ends of the extension lines, or, where
+        # the part lies on its side of the line, stands behind the end of the line.
+        fits = 0.6 * _TEXT * len(text) < length
+        towards_part = (up[0] * nx + up[1] * ny) * offset_mm < 0
+        rise = 1.0 if fits else 2.2
+        inward, tail = 1.0, 0.0
+        if length < _ROOM_FOR_ARROWS:  # the arrows point at the line from outside
+            inward, tail = -1.0, 5.0
+        if tail == 0.0 and (fits or not towards_part):
+            where_text = ((p[0] + q[0]) / 2 + up[0] * rise, (p[1] + q[1]) / 2 + up[1] * rise)
+            anchor = "middle"
+        else:
+            reach = tail + 1.0
+            where_text = (q[0] + ux * reach - up[0], q[1] + uy * reach - up[1])
+            anchor = "end" if flipped else "start"
+        parts += [
+            f'<path d="M {_c(p[0] - ux * tail)} {_c(p[1] - uy * tail)} '
+            f'L {_c(q[0] + ux * tail)} {_c(q[1] + uy * tail)}" {self._stroke("thin")}/>',
+            self._arrow(p, (inward * ux, inward * uy)),
+            self._arrow(q, (-inward * ux, -inward * uy)),
+            self.sheet.text(text, *where_text, anchor=anchor, rotate=angle, underline=not to_scale),
+        ]
+        return parts
 
     def diameter(
         self,
@@ -280,28 +367,79 @@ class View:
         what: str,
         angle_deg: float = 45.0,
         leader_mm: float = 12.0,
+        count: int = 1,
+        to_scale: bool = True,
     ) -> Dimension:
-        """The diameter of a circle of the view, on a leader."""
+        """The diameter of a circle of the view with a tolerance of its own, on a leader.
+
+        ``count`` says how many equal circles the view has: ``4x`` before the size.
+        """
         lower, upper = _limits(tolerance_mm)
         item = Dimension(
-            ident, what, float(nominal_mm), lower, upper, datum, method, prefix="\u2300"
+            ident, what, float(nominal_mm), lower, upper, datum, method, prefix=_diameter(count)
         )
+        parts = self._leader(
+            f"dimension {ident}",
+            item.label(),
+            centre,
+            radius,
+            item.nominal_mm,
+            angle_deg,
+            leader_mm,
+            to_scale,
+        )
+        self._add(item, parts)
+        return item
+
+    def size_diameter(
+        self,
+        centre: Point,
+        radius: float,
+        *,
+        nominal_mm: float,
+        angle_deg: float = 45.0,
+        leader_mm: float = 12.0,
+        count: int = 1,
+        to_scale: bool = True,
+    ) -> None:
+        """A plain diameter: the nominal size alone, the general tolerance holds."""
+        prefix = _diameter(count)
+        text = prefix + number(float(nominal_mm))
+        parts = self._leader(
+            "size", text, centre, radius, nominal_mm, angle_deg, leader_mm, to_scale
+        )
+        self._plain(prefix, nominal_mm, parts)
+
+    def _leader(
+        self,
+        where: str,
+        text: str,
+        centre: Point,
+        radius: float,
+        nominal_mm: float,
+        angle_deg: float,
+        leader_mm: float,
+        to_scale: bool,
+    ) -> list[str]:
+        _held_to_scale(where, 2.0 * radius, nominal_mm, to_scale)
         c = self.to_sheet(centre)
         ux, uy = math.cos(math.radians(angle_deg)), -math.sin(math.radians(angle_deg))
         on = (c[0] + ux * radius * self.scale, c[1] + uy * radius * self.scale)
         out = (on[0] + ux * leader_mm, on[1] + uy * leader_mm)
         side = 1.0 if ux >= 0 else -1.0
         shelf = (out[0] + side * 3.0, out[1])
-        parts = [
+        return [
             f'<path d="M {_c(on[0])} {_c(on[1])} L {_c(out[0])} {_c(out[1])} L {_c(shelf[0])} {_c(shelf[1])}" '
             f"{self._stroke('thin')}/>",
             self._arrow(on, (ux, uy)),
             self.sheet.text(
-                item.label(), shelf[0] + side, shelf[1] + 1.0, anchor="start" if side > 0 else "end"
+                text,
+                shelf[0] + side,
+                shelf[1] + 1.0,
+                anchor="start" if side > 0 else "end",
+                underline=not to_scale,
             ),
         ]
-        self._add(item, parts)
-        return item
 
     def _add(self, item: Dimension, parts: list[str]) -> None:
         if any(item.id == other.id for other in self.sheet.dimensions):
@@ -384,11 +522,13 @@ class Sheet:
         size: float = _TEXT,
         anchor: str = "start",
         rotate: float = 0.0,
+        underline: bool = False,
     ) -> str:
+        line = ' text-decoration="underline"' if underline else ""
         turn = f' transform="rotate({_c(rotate)} {_c(x)} {_c(y)})"' if rotate else ""
         return (
             f'<text x="{_c(x)}" y="{_c(y)}" font-family="sans-serif" font-size="{_c(size)}" '
-            f'text-anchor="{anchor}"{turn}>{escape(content)}</text>'
+            f'text-anchor="{anchor}"{line}{turn}>{escape(content)}</text>'
         )
 
     def _table(

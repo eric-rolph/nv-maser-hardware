@@ -79,7 +79,7 @@ def sheet(basis_id: str) -> drawing.Sheet:
         datum="A",
         method="gauge block",
         what="width of the slot, never under size",
-        offset_mm=10.0,
+        offset_mm=18.0,
     )
     front.dimension(
         "floor",
@@ -90,12 +90,17 @@ def sheet(basis_id: str) -> drawing.Sheet:
         datum="B",
         method="depth gauge",
         what="material left under the slot",
-        offset_mm=-14.0,
+        offset_mm=-26.0,
     )
+    # Every other size and place: the general tolerance holds.
+    front.size((LENGTH, 0.0), (LENGTH, HEIGHT), nominal_mm=HEIGHT, offset_mm=-12.0)
+    front.size((0.0, HEIGHT), (left, HEIGHT), nominal_mm=left, offset_mm=10.0)
     top = page.view("top", at=(40.0, 200.0))
     top.rect(0.0, 0.0, LENGTH, WIDTH)
     top.line((left, 0.0), (left, WIDTH))
     top.line((left + SLOT_WIDTH, 0.0), (left + SLOT_WIDTH, WIDTH))
+    top.size((LENGTH, 0.0), (LENGTH, WIDTH), nominal_mm=WIDTH, offset_mm=-12.0)
+    page.note("The slot runs through the whole width.")
     page.note("Fixture of the gate. Not a part of the device.")
     return page
 

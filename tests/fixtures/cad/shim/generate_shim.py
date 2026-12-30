@@ -61,8 +61,17 @@ def sheet(basis_id: str) -> drawing.Sheet:
         datum="A",
         method="pin gauge",
         what="hole for the screw",
+        angle_deg=60.0,
+        leader_mm=22.0,
     )
-    page.note(f"Sheet thickness {THICKNESS:g} mm. Fixture of the gate. Not a part of the device.")
+    # Every other size and place: the general tolerance holds.
+    top.size((LENGTH, 0.0), (LENGTH, WIDTH), nominal_mm=WIDTH, offset_mm=-12.0)
+    top.size((0.0, WIDTH), (LENGTH / 2.0, WIDTH), nominal_mm=LENGTH / 2.0, offset_mm=8.0)
+    top.size((0.0, WIDTH / 2.0), (0.0, WIDTH), nominal_mm=WIDTH / 2.0, offset_mm=12.0)
+    front = page.view("front", at=(40.0, 180.0))
+    front.rect(0.0, 0.0, LENGTH, THICKNESS)
+    front.size((LENGTH, 0.0), (LENGTH, THICKNESS), nominal_mm=THICKNESS, offset_mm=-12.0)
+    page.note(f"Cut from sheet of {THICKNESS:g} mm. Fixture of the gate. Not a part of the device.")
     return page
 
 

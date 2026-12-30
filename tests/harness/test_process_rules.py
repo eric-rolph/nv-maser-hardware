@@ -495,3 +495,21 @@ def test_the_example_of_the_guide_is_a_valid_expectation_file(repo):
     for output, suffixes in rules.OUTPUTS.items():
         assert f"| `{output}` |" in guide
         assert all(f"<model>{suffix}" in guide for suffix in suffixes), output
+
+
+@pytest.mark.parametrize(
+    ("tolerance", "fine"),
+    [("0.3", True), ("0.299", False), ("[0.0, 0.6]", True), ("[0.0, 0.59]", False)],
+)
+def test_the_band_of_a_critical_dimension_is_held_to_the_rule_of_the_process(tolerance, fine):
+    """sls holds +-0.3 mm, a band of 0.6 mm: just inside passes, just outside does not."""
+    text = dedent(EXPECT).replace(
+        "expect:",
+        "critical:\n  - {id: w, what: width, nominal_mm: 20.0, "
+        f"tolerance_mm: {tolerance}, datum: A, method: caliper}}\nexpect:",
+    )
+    if fine:
+        assert expectations.parse(text).critical[0].id == "w"
+    else:
+        with pytest.raises(expectations.ExpectationError, match="is narrower than sls holds"):
+            expectations.parse(text)
