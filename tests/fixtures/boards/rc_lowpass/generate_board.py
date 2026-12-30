@@ -2,7 +2,8 @@
 
 Not a board of the device: its values are made up. It shows the whole route
 of a board: the circuit as data, and from it the schematic, the layout and
-the library of the project, all written by ``pcblib.writer``.
+the library of the project, all written by ``pcblib.writer``. The filter
+itself is in ``circuit.py``, which the testbench uses too.
 
     python generate_board.py [--out-dir <folder>]
 """
@@ -12,9 +13,9 @@ the library of the project, all written by ``pcblib.writer``.
 import argparse
 from pathlib import Path
 
-from pcblib import footprints, symbols, writer
+from circuit import low_pass  # beside this file
 
-R_OHM, C_FARAD = "1k", "100n"  # made-up values: corner at 1 / (2 pi R C) = 1.59 kHz
+from pcblib import footprints, symbols, writer
 
 
 def circuit() -> writer.Circuit:
@@ -22,11 +23,10 @@ def circuit() -> writer.Circuit:
     header = footprints.pin_header(1, 2)
     c.part("J1", symbols.connector(2), "IN", header, MPN="FIXTURE-HEADER-2")
     c.part("J2", symbols.connector(2), "OUT", header, MPN="FIXTURE-HEADER-2")
-    c.part("R1", symbols.resistor(), R_OHM, footprints.chip("0603"), MPN="FIXTURE-R-1K")
-    c.part("C1", symbols.capacitor(), C_FARAD, footprints.chip("0603", "C"), MPN="FIXTURE-C-100N")
-    c.net("IN", ("J1", "1"), ("R1", "1"))
-    c.net("OUT", ("R1", "2"), ("C1", "1"), ("J2", "1"))
-    c.net("GND", ("J1", "2"), ("C1", "2"), ("J2", "2"))
+    low_pass(c, on_board=True)
+    c.net("IN", ("J1", "1"))
+    c.net("OUT", ("J2", "1"))
+    c.net("GND", ("J1", "2"), ("J2", "2"))
     return c
 
 

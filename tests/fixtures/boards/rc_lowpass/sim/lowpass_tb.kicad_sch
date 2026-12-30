@@ -581,6 +581,15 @@
 				(hide yes)
 			)
 		)
+		(property "MPN" "FIXTURE-R-1K"
+			(at 96.52 41.91 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
 		(pin "1"
 			(uuid "03202115-a845-5829-ae41-766846d19b45")
 		)
@@ -682,6 +691,15 @@
 			)
 		)
 		(property "Description" "capacitor"
+			(at 154.94 41.91 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "FIXTURE-C-100N"
 			(at 154.94 41.91 0)
 			(effects
 				(font

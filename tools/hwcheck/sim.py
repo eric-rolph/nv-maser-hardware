@@ -7,6 +7,7 @@ lower or an upper limit (or both) that is tied to the design basis::
 
     sim:
       lowpass_tb.kicad_sch:
+        board: ../rc_lowpass.kicad_sch
         analyses: ["ac dec 200 10 1Meg"]
         measures:
           - id: corner
@@ -18,9 +19,18 @@ lower or an upper limit (or both) that is tied to the design basis::
 The case ``<schematic>::sim`` exports the simulator netlist of the schematic
 with ``kicad-cli``, runs the analyses in ngspice and compares every measured
 value with its limits. ``meas`` is the measurement as ngspice's ``meas``
-command takes it; its second word names the result. A limit is written like
-every number of this repository that comes from the design basis: value,
-unit and the key or the words of the requirement it is tied to.
+command takes it; its second word names the result for the reader. In the
+deck the gate gives every measure a result name of its own (``hw_m0``,
+``hw_m1``), so that no measure reads the value of another one, of a net or of
+a constant of ngspice. A limit is written like every number of this
+repository that comes from the design basis: value, unit and the key or the
+words of the requirement it is tied to.
+
+``board`` names the schematic that the testbench stands for, relative to its
+folder. A part that stands in both, by its reference, must have the same
+value and the same part number, and at least one must; the parts that stand
+in only one of them are listed. A testbench of no board says why:
+``board: {waived: "<reason>"}``.
 
 ngspice is the shared library that KiCad installs beside ``kicad-cli``, or
 the program ``ngspice`` on ``PATH`` (``hwcheck.tools``). Without a simulator
@@ -31,8 +41,10 @@ Device cards (``.model``, ``.subckt``) live in ``pcb/_lib/models``, each
 file with the lines that say where it comes from; ``pcb::models`` holds them
 to that.
 
-Not proved: that the models are those of the real parts, and anything the
-testbench does not measure.
+Not proved: that the models are those of the real parts, that the testbench
+joins its parts as the board does (only values and part numbers are
+compared: write both circuits with one function), and anything the testbench
+does not measure.
 """
 
 from __future__ import annotations
@@ -45,7 +57,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import folderconfig, spec
+from . import folderconfig, netlist, spec
 from .core import Case, CaseResult, CheckFailed, Context, child_env, python_exe, rel, run_process
 from .tools import is_library
 
@@ -102,11 +114,27 @@ def _limit(node: object, basis, where: str, problems: list[str]) -> float | None
     return float(node["value"]) * unit.factor + unit.offset
 
 
+def _board(node: object) -> str | None:
+    """What is wrong with the key ``board`` of a testbench, or ``None``."""
+    if isinstance(node, str) and node.endswith(".kicad_sch"):
+        return None
+    if isinstance(node, dict) and set(node) == {"waived"}:
+        if isinstance(node["waived"], str) and node["waived"].strip():
+            return None
+    return (
+        "'board' must name the schematic of the board that the testbench stands for, such as "
+        "'../<board>.kicad_sch', or say why there is none: {waived: \"<reason>\"}"
+    )
+
+
 def parse(entry: object, basis) -> tuple[list[str], list[dict]]:
     """Validate the declaration of one testbench: ``(analyses, measures)``; raises :class:`CheckFailed`."""
     problems: list[str] = []
-    if not isinstance(entry, dict) or set(entry) - {"analyses", "measures"}:
-        raise CheckFailed("the declaration of a testbench holds 'analyses' and 'measures'")
+    if not isinstance(entry, dict) or set(entry) - {"board", "analyses", "measures"}:
+        raise CheckFailed("the declaration of a testbench holds 'board', 'analyses' and 'measures'")
+    wrong = _board(entry.get("board"))
+    if wrong:
+        problems.append(wrong)
     analyses = entry.get("analyses")
     if (
         not isinstance(analyses, list)
@@ -116,7 +144,7 @@ def parse(entry: object, basis) -> tuple[list[str], list[dict]]:
         problems.append(
             "'analyses' must list the analysis commands of ngspice, such as 'ac dec 200 10 1Meg'"
         )
-    measures, seen = [], set()
+    measures, seen, names = [], set(), set()
     raw = entry.get("measures")
     if not isinstance(raw, list) or not raw:
         problems.append("'measures' must list at least one measured value")
@@ -140,6 +168,13 @@ def parse(entry: object, basis) -> tuple[list[str], list[dict]]:
                 f"{where}.meas must be a measurement of ngspice: '<analysis> <name> <what>'"
             )
             continue
+        if words[1].lower() in names:
+            problems.append(
+                f"{where}.meas: the result name {words[1]!r} is used twice (upper and lower case "
+                "are the same to ngspice)"
+            )
+            continue
+        names.add(words[1].lower())
         requirement = item.get("requirement")
         if not isinstance(requirement, str) or requirement not in (basis.get("requirements") or {}):
             problems.append(
@@ -162,7 +197,6 @@ def parse(entry: object, basis) -> tuple[list[str], list[dict]]:
             {
                 "id": ident,
                 "meas": " ".join(words),
-                "name": words[1].lower(),
                 "requirement": requirement,
                 **limits,
             }
@@ -177,13 +211,20 @@ def parse(entry: object, basis) -> tuple[list[str], list[dict]]:
 # --------------------------------------------------------------------------- #
 
 
+def result_name(index: int) -> str:
+    """The name under which the deck stores the value of a measure: used for nothing else."""
+    return f"hw_m{index}"
+
+
 def deck(netlist_text: str, analyses: list[str], measures: list[dict]) -> str:
     """The netlist with the commands that run the analyses and print the measured values."""
     text = netlist_text.replace("\r\n", "\n").rstrip("\n")
     lines = [line for line in text.split("\n") if line.strip().lower() != ".end"]
     control = [".control", "set noaskquit", *analyses]
-    for measure in measures:
-        control += [f"meas {measure['meas']}", f"print {measure['name']}"]
+    for index, measure in enumerate(measures):
+        analysis, _, *what = measure["meas"].split()
+        name = result_name(index)
+        control += [" ".join(["meas", analysis, name, *what]), f"print {name}"]
     return "\n".join([*lines, *control, ".endc", ".end", ""])
 
 
@@ -248,7 +289,16 @@ def simulate(ctx: Context, deck_path: Path) -> str:
 
 
 def measured(output: str, name: str) -> float | None:
-    """The value that ngspice printed for ``name`` (the last one), or ``None``."""
+    """The value that ngspice printed for ``name`` (the last one), or ``None``.
+
+    ``None`` too when ngspice says that the measurement failed, whatever it prints beside.
+    """
+    if re.search(
+        rf"^.*\bmeas(?:ure)?\b.*\b{re.escape(name)}\b.*\bfailed\b",
+        output,
+        re.MULTILINE | re.IGNORECASE,
+    ):
+        return None
     pattern = re.compile(
         rf"^\s*(?:stdout\s+)?{re.escape(name)}\s*=\s*([-+0-9.eE]+)\s*$",
         re.MULTILINE | re.IGNORECASE,
@@ -284,6 +334,79 @@ def export_netlist(ctx: Context, schematic: Path) -> Path:
     return out
 
 
+def parts(schematic: Path) -> dict[str, tuple[str, str]]:
+    """``{reference: (value, part number)}`` of the parts of a schematic and its sub-sheets."""
+    found: dict[str, tuple[str, str]] = {}
+    waiting, read = [schematic], set()
+    while waiting:
+        path = waiting.pop()
+        if path in read:
+            continue
+        read.add(path)
+        try:
+            tree = netlist.parse_sexpr(path.read_bytes().decode("utf-8"))
+        except (OSError, UnicodeDecodeError, netlist.NetlistError) as exc:
+            raise CheckFailed(f"{path.name} cannot be read as a schematic: {exc}") from exc
+        for item in tree:
+            if not isinstance(item, list) or not item or item[0] not in ("symbol", "sheet"):
+                continue
+            fields = {
+                prop[1]: prop[2]
+                for prop in item
+                if isinstance(prop, list) and prop[0] == "property" and len(prop) > 2
+            }
+            if item[0] == "sheet":
+                waiting.append((path.parent / fields.get("Sheetfile", "")).resolve())
+            elif not fields.get("Reference", "#").startswith("#"):
+                found[fields["Reference"]] = (fields.get("Value", ""), fields.get("MPN", ""))
+    return found
+
+
+def board_differences(testbench: dict, board: dict) -> tuple[list[str], str]:
+    """How the parts of a testbench differ from those of its board, and what was compared."""
+    shared = sorted(set(testbench) & set(board))
+    found = []
+    for ref in shared:
+        for what, here, there in zip(
+            ("value", "part number"), testbench[ref], board[ref], strict=True
+        ):
+            # A part number is compared where both state one.
+            if here != there and (what == "value" or (here and there)):
+                found.append(f"{ref}: {what} {here!r} in the testbench, {there!r} on the board")
+    if not shared:
+        found.append(
+            "no part of the testbench stands on the board under the same reference: it is a "
+            "testbench of another circuit"
+        )
+
+    def listed(refs: set) -> str:
+        return ", ".join(sorted(refs)) or "none"
+
+    return found, (
+        f"same value and part number as on the board: {', '.join(shared)}; only in the testbench: "
+        f"{listed(set(testbench) - set(board))}; only on the board: "
+        f"{listed(set(board) - set(testbench))}"
+    )
+
+
+def check_board(ctx: Context, schematic: Path, named: object) -> str:
+    """Hold a testbench against the board that its declaration names; returns the line for the report."""
+    if isinstance(named, dict):
+        return f"no board: {named['waived'].strip()}"
+    path = (schematic.parent / named).resolve()
+    if not path.is_file() or ctx.root.resolve() not in path.parents:
+        raise CheckFailed(f"'board': there is no schematic {named} in the repository")
+    if path == schematic.resolve():
+        raise CheckFailed("'board' names the testbench itself")
+    found, compared = board_differences(parts(schematic), parts(path))
+    if found:
+        raise CheckFailed(
+            f"the testbench is not the circuit of {path.name}:\n"
+            + "\n".join("    " + line for line in found)
+        )
+    return compared
+
+
 def check(ctx: Context, schematic: Path) -> CaseResult:
     if not schematic.is_file():
         raise CheckFailed(
@@ -293,7 +416,9 @@ def check(ctx: Context, schematic: Path) -> CaseResult:
         basis = spec.load(ctx.root)
     except spec.SpecError as exc:
         raise CheckFailed(f"the design basis cannot be read: {exc}") from exc
-    analyses, measures = parse(declared(schematic.parent)[schematic.name], basis)
+    entry = declared(schematic.parent)[schematic.name]
+    analyses, measures = parse(entry, basis)
+    compared = check_board(ctx, schematic, entry["board"])
     ctx.tools.command("ngspice")  # blocked before any work when there is no simulator
     netlist_path = export_netlist(ctx, schematic)
     deck_path = netlist_path.with_name(schematic.stem + ".deck.cir")
@@ -304,8 +429,8 @@ def check(ctx: Context, schematic: Path) -> CaseResult:
     )
     output = simulate(ctx, deck_path)
     found, shown, data = [], [], {}
-    for measure in measures:
-        value = measured(output, measure["name"])
+    for index, measure in enumerate(measures):
+        value = measured(output, result_name(index))
         if value is None:
             found.append(
                 f"{measure['id']} ({measure['requirement']}): ngspice gave no value for '{measure['meas']}'"
@@ -325,7 +450,9 @@ def check(ctx: Context, schematic: Path) -> CaseResult:
             shown.append(f"{measure['id']} {value:g} within {bound} ({measure['requirement']})")
     if found:
         raise CheckFailed("\n".join(found), data=data)
-    return CaseResult(f"{ctx.tools.version('ngspice')}: " + "; ".join(shown), data=data)
+    return CaseResult(
+        f"{ctx.tools.version('ngspice')}: " + "; ".join(shown) + f"\n{compared}", data=data
+    )
 
 
 # --------------------------------------------------------------------------- #

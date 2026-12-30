@@ -3,6 +3,7 @@
 # up; a testbench of the device ties its limits to the vendored one.
 sim:
   lowpass_tb.kicad_sch:
+    board: ../rc_lowpass.kicad_sch    # the circuit that the testbench stands for
     analyses: ["ac dec 200 10 1Meg"]
     measures:
       - id: corner
