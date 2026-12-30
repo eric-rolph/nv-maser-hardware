@@ -5,7 +5,7 @@ Owner packages: by file, see the table.
 | | |
 |---|---|
 | Unit | all units |
-| State | `interfaces.yaml` exists; no wiring page yet |
+| State | `interfaces.yaml` and the wiring pages of the base unit and of the maser's detection chain exist; the pages of the head, the trips, the laser interlock and the maser controller do not |
 | Requirements to meet | REQ-SYS-005, REQ-ELE-005, REQ-ELE-006, REQ-MSR-006 |
 
 | File | Owner package | Holds |

@@ -14,7 +14,7 @@ STATEMENTS = (
     "spec/design_basis.yaml",
     "return in later packages",
 )
-PAGES = ("README.md", "AGENTS.md", "docs/SUBSYSTEMS.md", "docs/plans/phase0-1-build-plan.md")
+PAGES = ("AGENTS.md", "docs/SUBSYSTEMS.md", "docs/plans/phase0-1-build-plan.md")
 # Pages of other packages that carry numbers of the retired concept: a short note and the mark.
 OTHER_PAGES = (
     "calibration/README.md",

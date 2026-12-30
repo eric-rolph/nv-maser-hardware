@@ -1,178 +1,94 @@
-# NV Maser "Tricorder" handheld MRI probe hardware
+# NV Maser "Tricorder" hardware
 
-> [!WARNING]
-> **Note of 2026-12-29: this page describes a concept that has been retired. Read this first.**
->
-> - **This is a research design, not a medical device.** Nothing has been built or measured. No part of it may touch a person before the gate of the design basis has been met and recorded.
-> - **The maser is not in the head and gives no imaging benefit.** The design is now three units: a head that images with a conventional receiver, a base unit, and a maser research module in its own chassis that stands apart from the head and is not in the imaging path. The maser that this page puts into the probe could not have worked at its operating point.
-> - **The numbers below are superseded by the vendored design basis**, [`spec/design_basis.yaml`](spec/design_basis.yaml): operating point, magnets, laser, targets, masses and every hazard figure. Do not order, build or judge a risk from this page. The hazards themselves remain: strong magnets, radio-frequency power, and two Class 4 laser sources in the maser module.
-> - **The drawings, boards, firmware and parts lists of the retired concept have been removed.** New ones return in later packages, unit by unit; each folder names the package that owns it. Until then the repository holds the verification gate ([docs/VERIFICATION.md](docs/VERIFICATION.md)), the design basis, the interfaces between the units and the rules for parts lists.
->
-> Everything below this note is kept as history until the page is rewritten for the three-unit design. Links below may point to files that were removed.
+Design files for two instruments that do not exist yet:
 
-<!-- hwcheck: history from here -->
-
-Design files for a handheld probe that aims to make MRI-style images of tissue just under the skin. It would use a room-temperature diamond amplifier (a maser) and a magnet that works from one side.
+- **A hand-guided probe** that rests on the skin and measures the tissue below it by magnetic resonance, from one side. It is designed to tell tissue types apart down to 15 mm, and to measure how much signal comes back down to 20 mm.
+- **A room-temperature diamond maser** in its own case. A maser is a laser for microwaves.
 
 > [!IMPORTANT]
-> **This is a design, not a working device.** The repo records no built part, no measurement and no image. Every performance figure is a target or a simulation. It is not a medical device, and nothing here shows that it is safe to use on a person.
->
-> **Building it is hazardous:** a Class 4 laser, strong magnets and radio power. Read [Safety](#safety) first.
+> **Nothing has been built or measured.** This is a research design, not a medical device. The probe cannot be built from this repository yet: its head and all safety circuits are still to be designed. No part of it may touch a person before the checks in section 10.3 of the [design basis](https://github.com/eric-rolph/nv-maser-twin/blob/main/docs/design-basis/DESIGN_BASIS.md) have been passed and recorded.
 
-## Two repos, one instrument
+## Three units
 
-| What you want | Where it is | State |
-|---|---|---|
-| Magnet and cavity drawings, circuit designs, firmware, parts lists, build plan | This repo | Design files. Nothing recorded as built or measured |
-| Physics models, shimming controller, target specs | [nv-maser-twin](https://github.com/eric-rolph/nv-maser-twin) | Runs today, simulation only |
-
-## Safety
-
-Read this before you order, assemble or power anything.
-
-| Hazard | What to do |
+| Unit | What it does |
 |---|---|
-| **Laser:** 532 nm green, 2–4 W, Class 4, the most dangerous laser class | Keep the whole beam path enclosed, with a tested interlock. Wear OD7+ goggles made for 532 nm. Post warning signs |
-| **Magnets:** N52 blocks pinch fingers and pull in tools. The imaging magnet alone is designed at 947 g | Wear impact eye protection. Use non-magnetic tools and keep steel ones at least 0.5 m away. Keep magnets away from pacemakers, electronics and credit cards. Keep them below 80 °C |
-| **Radio and microwaves:** transmit pulses of about 10 W peak, and about a milliwatt in the cavity | Shield both |
-| **Electrical:** 5–24 V supplies, shim coils up to ±1 A, gradient coils about 5 A and 50 W per channel | Check what each coil can carry before you power it |
-| **Cold (optional):** some receiver options use liquid nitrogen at 77 K | It causes cold burns and can displace the air in a closed room |
+| **Head** | The part that touches the skin: a plate of 64 stock magnet cubes, a coil that sends and receives, and a transistor preamplifier |
+| **Base unit** | On a 2 m cable: the console that sends the pulses and records the echoes, the transmitter, the amplifiers for the position coils, and the power supplies |
+| **Maser module** | A separate experiment that is meant to amplify microwaves. It stands at least 3.2 m from the head and does not help the images |
 
-## How it would work
+The first concept had the maser inside the probe. That could not have worked, so its drawings, boards and firmware were removed in December 2026. The simulation repository, [nv-maser-twin](https://github.com/eric-rolph/nv-maser-twin), holds the models and the reasons.
 
-1. **Magnetise:** the imaging magnet puts a field of about 45 mT into tissue 15 mm deep.
-2. **Listen:** a flat coil on the skin sends a pulse and picks up a faint 2 MHz signal.
-3. **Shift:** an up-converter moves the signal to 1.47 GHz, where the maser works.
-4. **Amplify:** the diamond maser boosts it while adding little noise.
-5. **Rebuild:** electronics digitise it, and a tablet turns it into an image.
-
-The maser is a diamond with nitrogen-vacancy (NV) centres, pumped by the green laser. It sits in a microwave cavity inside its own small ring magnet, and only works if that magnet's field is very even. Eight small **shim coils** correct the field.
-
-The aim is an image within 30–120 seconds, for uses such as spotting bleeding or a fracture. None of that has been shown. The full concept is in the twin's [probe architecture draft](https://github.com/eric-rolph/nv-maser-twin/blob/main/docs/research/handheld-maser-probe-architecture.md), which still needs expert physics review.
+The requirements, and the numbers that the units share, come from [spec/design_basis.yaml](spec/design_basis.yaml), a copy of the file in the simulation repository. Other sizes are chosen in each design folder, with their source.
 
 ## Where each part stands
 
-| Part | What exists | Still missing |
-|---|---|---|
-| [Maser ring magnet](cad/maser-halbach/README.md) | Assembly jig drawing, magnet angles, parts list | Sorted magnets, measured field map |
-| [Microwave cavity](cad/cavity/README.md) | Three drawings, plus one older version | Machined part, measured Q |
-| Diamond | [Spec and supplier list](docs/research/diamond-and-cavity-sourcing.md) | Quotes. Not started |
-| Laser and optics | [Parts list](bom/optical/bom.csv) | Enclosure and interlock design |
-| [Shim electronics](pcb/shimming-controller/DESIGN.md) | Design, netlist script, parts list | Board layout |
-| [Shim firmware](firmware/shimming-controller/README.md) | Draft code | Calibration matrix, any record of a board test |
-| [Imaging magnet](cad/imaging-magnet/README.md) | Jig drawing, block list | Magnets, measured field map |
-| [Coil and transmit switch](pcb/rf-coil/DESIGN.md) | Design, netlist script, parts list | Board layout |
-| [Gradient coils](cad/gradient-coils/README.md) | Carrier drawing | Wound coils, drivers |
-| [Signal chain](pcb/signal-chain/DESIGN.md) | Design, netlist script, parts list | Board layout |
-| [Housing](cad/probe-housing/README.md) | First enclosure drawing | Fit check with the other parts |
+| Part | State |
+|---|---|
+| Base unit: [enclosure](cad/base-unit/README.md), [wiring](docs/wiring/base-unit.md), [amplifier for the position coils](pcb/gradient-amp/README.md) | Drawn, not built, and no workshop has quoted it. The amplifier is an open design by others with our changes, simulated but not redrawn here. 53 of the 63 lines of the parts list are unchecked: nobody has confirmed the part number or the price |
+| Maser: [light detector that keeps it on frequency](docs/wiring/maser-detect.md), [microwave chain](docs/wiring/microwave-chain.md) | The light collector is drawn. The microwave chain is a wiring plan for bought modules. 14 of 27 lines are unchecked |
+| Test equipment: [small probe that maps the field of the maser magnet](docs/wiring/micro-probe.md) | Drawn, with one small circuit board. 17 of 21 lines are unchecked |
+| Maser: driver board for its field coils | Unfinished: not all tracks are routed. It is on the branch [`advance/pkg-hw-maser-driver`](https://github.com/eric-rolph/nv-maser-hardware/tree/advance/pkg-hw-maser-driver). Do not order it |
+| Head: housing, magnet cassette, coil, circuit boards | Not started. Several simulations show requirements that are not met, and the changes they call for are not decided |
+| Safety circuits: temperature, radio power, coil current, laser interlock | Not started. **Without them the base unit must not drive a head** |
+| Maser: magnet, resonator, optics, laser enclosure | Not started |
+| Firmware, operating software, assembly guides, bench tests | Not started |
 
-The work is in Phase 0. Two of its exit steps are open: getting diamond and copper quotes, and sorting and measuring the first magnets. The [build plan](docs/plans/phase0-1-build-plan.md) has the checklist.
+## Safety
 
-## Targets and the current design
+Read this before you order, assemble or power anything. The forces, fields, voltages and temperatures are model results, and the list may be incomplete. There is no assembly guide yet: do not assemble either magnet from these files. "Head" always means the head of the probe.
 
-The right-hand column comes from simulation. Several targets are not met yet.
+| Hazard | What to know |
+|---|---|
+| **MRI rooms** | Never take the head into a room with an MRI scanner. A 1.5 T scanner would twist it with 227 N m |
+| **Crushing** | The finished head pulls towards a thick steel table with more than 250 N (25 kg). Without its housing the magnet comes closer to steel and pulls much harder: 451 N at a gap of 2.6 mm, and more as the gap closes. The two halves of the maser magnet push each other apart with 251 N. Loose cubes crush fingers. Use non-magnetic tools and eye protection |
+| **Flying steel** | Keep loose steel objects at least 0.22 m away from the head and steel surfaces at least 35 mm. Store the head in a cap that keeps steel 35 mm away |
+| **Implants** | People with a pacemaker or any other implant must stay more than 0.4 m away from the magnet of the head, also while it is packed. At that distance its field falls to 0.5 mT, about ten times the field of the Earth |
+| **Laser** | The maser module is pumped by two green Class 4 lasers. The beam and its reflections can blind. Their enclosure and interlock are not designed yet. Do not run a pump laser without them |
+| **Electricity** | The base unit is connected to the mains and holds an isolated 118 V AC circuit. Both can kill, and an earth-leakage breaker (RCD or GFCI) does not trip on a fault in the isolated circuit. Capacitors stay charged after it is switched off: pull the plug, wait 30 s and measure them. The coil in the head sees more than 300 V during a pulse |
+| **Heat and radio power** | In normal use the surface that touches the skin can pass the 41 °C limit for skin. If the transmitter or an amplifier of the position coils sticks on, it burns: up to 68 °C after a minute. Bare parts of the coil circuit can burn at once. The circuits that must stop this are not designed yet |
+| **Radio rules** | The 20 mm depth transmits at 2.186 MHz. US rules prohibit such equipment between 2.170 and 2.194 MHz ([47 CFR 18.303](https://www.law.cornell.edu/cfr/text/47/18.303)) |
 
-| Property | Target | Current design, simulated |
-|---|---|---|
-| Maser field | 50 mT | 49.99 mT with perfect parts |
-| Maser field evenness | Under 100 ppm | About 168 ppm in a typical well-sorted build. Masing needs 227 ppm or less |
-| Builds with an even enough field for masing | – | 76% with magnets sorted to ±0.5%, 20% at ±1% |
-| Cavity Q, unloaded | 10,000 or more | 6,947 (TiO₂) or 3,175 (SrTiO₃) |
-| Diamond NV⁻ concentration | About 10 ppm | Both cavities pass threshold at 10 ppm, only SrTiO₃ at 3 ppm |
-| Imaging field | 50 mT, 15–25 mm deep | 45.1 mT at 15 mm |
-| Imaging field evenness | Under 500 ppm | 5,270 ppm over a 6 mm sphere |
-| Imaging magnet weight | Under 1.0 kg | 947 g |
-| Probe size | About 8 × 8 × 12 cm | Housing 9.2 × 8 × 13.2 cm. The gradient plate is 16.4 × 11.6 cm |
-| Cooling | None | Strongest signal estimates need 77 K |
+## Check the files
 
-This repo has no estimate yet for total weight (target under 1.5 kg) or total power (target under 100 W).
-
-[All targets and part choices →](docs/SUBSYSTEMS.md) · [How the simulations were run →](https://github.com/eric-rolph/nv-maser-twin/blob/main/docs/RESULTS.md)
-
-## Check before you order parts
-
-The files disagree in these places. Settle each one first.
-
-1. **The TiO₂ cavity leaves no room for the shim coils.** Its copper can has a 17.5 mm outer radius. The coils are at 15.5 mm in the assembly guide and 16.5 mm in the twin. The SrTiO₃ can is 16 mm.
-2. **The build plan still has old magnet and coil sizes.** Phase 1, steps 1 and 2 give a 7 mm / 15 mm ring and 5 Ω coils. Use the split ring with a 38 mm bore and 0.32 Ω coils. The driver board and its parts list also assume 5 Ω.
-3. **The assembly guide expects too much of the TiO₂ cavity.** It asks for a 30 mm inner diameter and Q₀ ≥ 10,000. The drawing has 33 mm and a predicted 6,947.
-4. **Measure the right field direction.** The ring magnet's field points across the bore, along x. The assembly guide and the map format call it `B_z`.
-5. **The gradient plate is larger than the housing** that should hold it.
-6. **Yields of 98% and 36% are out of date** in the build plan, assembly guide, CAD and calibration notes. They belong to the 15.5 mm coil position.
-
-## Get started
+You need Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). The installation takes about 0.5 GB.
 
 ```bash
 git clone https://github.com/eric-rolph/nv-maser-hardware.git
 cd nv-maser-hardware
+uv venv .venv
+uv pip install -e ".[dev]"
 ```
 
-| To do this | Use | Example |
-|---|---|---|
-| View drawings or export for printing | [OpenSCAD](https://openscad.org/) | `openscad -o jig.stl cad/maser-halbach/halbach_16seg_jig.scad` |
-| Regenerate a drawing | [Python 3.10+](https://www.python.org/) | `python cad/maser-halbach/generate_halbach_jig.py` |
-| Create a netlist for a board | Python with SKiDL | `python pcb/rf-coil/generate_schematic.py` |
-| Lay out a board | [KiCad 8+](https://www.kicad.org/) | The project files are placeholders, with no schematic or layout yet |
-| Build the shim firmware | [PlatformIO](https://platformio.org/) | `pio run -d firmware/shimming-controller` |
-| Design new mechanical parts | [FreeCAD](https://www.freecad.org/) or Fusion 360 | Share them as STEP files |
+The checks of models, boards and circuits also need [OpenSCAD](https://openscad.org/) and [KiCad](https://www.kicad.org/), which you install yourself. [Verification](docs/VERIFICATION.md#set-up) says how the programs are found.
 
-The firmware commands 0 A on all coils until you add a calibrated control matrix.
+Run these with the environment's Python: `.venv/bin/python`, or `.venv\Scripts\python.exe` on Windows.
 
-## Trade data with the twin
+| To do this | Run |
+|---|---|
+| Check everything that the installed programs allow, in 3 to 12 minutes | `python -m pytest` |
+| The same, but a missing program counts as a failure | `python -m pytest --require-tools` |
+| Check only the design files | `python -m hwcheck all` |
+| Check one area, for example the drawings | `python -m hwcheck cad` |
+| Make every drawing, STEP file and board file again. This overwrites the files in your copy | `python -m hwcheck regen --all` |
 
-| Direction | What | How |
-|---|---|---|
-| Twin → hardware | Target specs | [docs/SUBSYSTEMS.md](docs/SUBSYSTEMS.md) |
-| Twin → hardware | Trained controller | `checkpoints/model.onnx`, which you train and export yourself |
-| Twin → hardware | Coil geometry | `BiotSavartShimConfig` in the twin's `halbach_3d.py` |
-| Hardware → twin | Measured field maps | `.npz` files in [calibration/](calibration/README.md), in [this format](calibration/FORMAT.md) |
-| Hardware → twin | Measured cavity Q and diamond T₂* | Your own YAML settings file |
+The checks render the models, compare drawings with parts, look for parts that collide, run KiCad's rule checks on the circuit boards and simulate the circuits. A check whose program is missing is skipped and says so.
 
-All four maps in `calibration/` today are simulated. Once real ones exist, the twin can be trained again on them.
+A green run means that the files agree with each other and with the design basis. It does not mean that the design works.
 
-## Build phases
+## Find your way
 
-| Phase | Work | Done when | Needs |
-|---|---|---|---|
-| **0. Research and simulation** | Literature, magnet design in the twin | Magnet design and signal predictions validated | – |
-| **1. Maser module** | Ring magnet, cavity, diamond, laser, shims | The maser oscillates at 1.47 GHz | 0 |
-| **2. Imaging magnet** | Order magnets, print jig, assemble, map | The field is measured at the target depth | 0 |
-| **3. Coil and receiver** | Coil board, transmit switch, up-converter | A water phantom gives an NMR signal | 1, 2 |
-| **4. First depth profile** | Combine everything, scan a layered phantom | A 1D T2 depth profile is on screen | 3 |
-| **5. Gradients** | Planar gradient coils, pulse sequencer | 2D raw data is recorded | 4 |
-| **6. Reconstruction** | Image software on the tablet | The first 2D image is shown | 4, 5 |
-| **7. Integration** | Housing, cable, cooling | There is a handheld prototype | 6 |
-| **8. Phantom tests** | Tissue-like phantoms | Signal and resolution are measured | 7 |
-| **9. Tissue** | Ex vivo tissue, then forearm skin | The first human tissue image is taken | 8 |
+| What you want | Where it is |
+|---|---|
+| Drawings and 3D models | [cad/](cad/) |
+| Circuit boards and their simulations | [pcb/](pcb/) |
+| Parts lists, one folder per unit | [bom/](bom/README.md) |
+| What connects to what | [docs/wiring/](docs/wiring/README.md), with every interface in [interfaces.yaml](docs/wiring/interfaces.yaml) |
+| Where to buy, and requests for quotation | [docs/sourcing/](docs/sourcing/README.md) |
+| Open objections to the design basis | [spec/change-requests/](spec/change-requests/README.md) |
+| What is done and what comes next | [Rebuild plan](https://github.com/eric-rolph/nv-maser-twin/blob/main/docs/design-basis/REBUILD_PLAN.md) in the simulation repository |
 
-Phase 9 is a long-term aim. This repo has no safety test plan or ethics approval for use on people.
-
-Step-by-step: [build plan for phases 0 and 1](docs/plans/phase0-1-build-plan.md), [phase 1 assembly guide](assembly/phase1-maser-assembly.md).
-
-## References
-
-**Papers shared with the twin**
-
-- Breeze et al. (2018), Nature 555, 493: first room-temperature maser with NV diamond
-- Kollarics et al. (2024), Science Advances, PMC11135399: NV spin T₁ characterization
-- Wang et al. (2024), Advanced Science, PMC11425272: electronic Q-boosting, noise temperature
-- Long et al. (2025), Communications Engineering, PMC12241473: pulsed pump masing
-- Kersten et al. (2026), Nature Physics, PMC12811124: spectral dynamics, dipolar refilling
-
-**Maser and magnet hardware**
-
-- Jin et al. (2015), Nat. Commun. 6, 8251: NV maser concept and diamond cavity QED
-- Halbach (1980), NIM 169: Halbach permanent magnet arrays
-- Application notes from TI and Analog Devices for DAC and ADC selection
-
-**Single-sided NMR and MRI**
-
-- Blümich et al. (2008), Progress in NMR Spectroscopy 52, 197: NMR-MOUSE review
-- Casanova et al. (2011), Single-Sided NMR (Springer): textbook
-- Marble et al. (2007), J. Magn. Reson. 186, 100: optimized single-sided magnet for NMR
-- Cooley et al. (2021), Sci. Adv. 7, eabf8467: portable single-sided MRI
-- Prado (2003), J. Magn. Reson. 166, 228: sweet-spot magnet design
+[docs/SUBSYSTEMS.md](docs/SUBSYSTEMS.md) and the [old build plan](docs/plans/phase0-1-build-plan.md) describe the first concept and are kept as history.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) for the files here. The amplifier for the position coils is the [GPA-FHDO](https://github.com/menkueclab/GPA-FHDO), hardware under CERN OHL 1.2 and software under GPL 3. Its files are not copied here, and its authors say that it is not intended for medical use. [third_party/](third_party/README.md) lists what is used from others.

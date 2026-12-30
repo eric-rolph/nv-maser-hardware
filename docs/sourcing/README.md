@@ -5,7 +5,7 @@ Owner packages: by file, see the table.
 | | |
 |---|---|
 | Unit | all units |
-| State | the template for a request exists; no request and no note yet |
+| State | the template, one request (RF amplifier) and the notes of the base unit and of the maser's detection chain exist; no request has been sent |
 | Requirements to meet | REQ-GMD-007, REQ-RES-006, REQ-RES-008 |
 
 | File | Owner package | Holds |

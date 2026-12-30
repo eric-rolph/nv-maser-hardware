@@ -122,7 +122,6 @@ def test_a_section_marker_exempts_what_follows_until_it_ends():
 def test_the_pages_of_the_retired_concept_are_marked_and_still_checked_above_the_mark(repo):
     """The banner itself is not history: it must not repeat the old numbers."""
     for name in (
-        "README.md",
         "AGENTS.md",
         "docs/SUBSYSTEMS.md",
         "docs/plans/phase0-1-build-plan.md",

@@ -12,7 +12,7 @@
 
 <!-- hwcheck: history from here -->
 
-The full target specs for the probe, and the parts chosen for each subsystem so far. Everything here is a goal or a design choice. This repo holds no measurements. For what the current design reaches in simulation, see the [README](../README.md#targets-and-the-current-design).
+The full target specs for the probe, and the parts chosen for each subsystem so far. Everything here is a goal or a design choice. This repo holds no measurements. For what the current design reaches in simulation, see the [README](../README.md).
 
 | Looking for | Section |
 |---|---|

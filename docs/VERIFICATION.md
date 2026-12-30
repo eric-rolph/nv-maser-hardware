@@ -11,7 +11,7 @@ It checks the vendored design basis, the interfaces between the units, the rules
 > [!IMPORTANT]
 > **A green gate does not mean the design works.** It means the files are consistent with themselves, with what they declare and with the design basis. Nothing in this repository has been built or measured.
 >
-> **The designs of the device arrive unit by unit; the base unit has its drawings, wiring pages and parts lists.** The designs of the retired concept were removed on 2026-12-29, because they described a device that the design basis no longer builds. Each folder names the package that owns it ([Layout and owners](#layout-and-owners)). An area of the gate with nothing to check says so. Beside the designs there are small made-up examples of every route under `tests/fixtures/`, on which the gate tests itself and which a design package can copy.
+> **The designs of the device arrive unit by unit; the base unit and the maser's detection chain have their drawings, wiring pages and parts lists.** The designs of the retired concept were removed on 2026-12-29, because they described a device that the design basis no longer builds. Each folder names the package that owns it ([Layout and owners](#layout-and-owners)). An area of the gate with nothing to check says so. Beside the designs there are small made-up examples of every route under `tests/fixtures/`, on which the gate tests itself and which a design package can copy.
 
 ## Set up
 
