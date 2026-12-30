@@ -14,30 +14,23 @@ from __future__ import annotations
 from functools import cache
 from pathlib import Path
 
-import yaml
-
 from hwcheck import spec
 
 HERE = Path(__file__).resolve().parent
 
 
 @cache
-def _sources():
-    pending = HERE / "_pending_basis.yaml"
-    values = {}
-    if pending.is_file():
-        values = yaml.safe_load(pending.read_text(encoding="utf-8"))["values"]
-    return spec.load(), values
+def _vendored():
+    return spec.load()
 
 
 def basis(key: str):
-    """The value of a key: from the re-issue where it is pending, else from the vendored basis."""
-    vendored, pending = _sources()
-    return pending[key] if key in pending else vendored.value(key)
+    """The value of a key of the vendored design basis; nothing here may stand in front of it."""
+    return _vendored().value(key)
 
 
 def basis_id() -> str:
-    return _sources()[0]["basis_id"]
+    return _vendored()["basis_id"]
 
 
 # --- data of bought parts --------------------------------------------------------------

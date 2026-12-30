@@ -16,7 +16,6 @@ import level_plan
 import numpy as np
 import probe_precision
 import pytest
-import yaml
 from detect_common import rounded
 
 from hwcheck import sim, spec
@@ -69,17 +68,18 @@ def allowed(path: str) -> float:
     return 1e-4 if "validation" in path or "against_bound" in path else 0.0
 
 
-def test_the_pending_numbers_are_those_of_the_reissue_once_it_is_vendored(basis):
-    """Until then each one is new or changed; afterwards none may contradict the basis."""
-    _, pending = params._sources()
-    text = (params.HERE / "_pending_basis.yaml").read_text(encoding="utf-8")
-    source = yaml.safe_load(text)["source"].replace(",", " ").split()
-    if basis["basis_id"] in source:
-        other = [key for key, value in pending.items() if basis.get(key) != value]
-        assert other == [], "the vendored basis differs: delete these from _pending_basis.yaml"
-    else:
-        same = [key for key, value in pending.items() if basis.get(key) == value]
-        assert same == [], "in the vendored basis already: delete these from _pending_basis.yaml"
+def test_every_design_number_follows_the_vendored_basis(basis, monkeypatch):
+    """A new issue of the basis must reach the drawings: no other file stands in front of a key."""
+    key = "shim_map_probe_frequency_Hz"
+    assert params.basis(key) == basis.value(key)
+    assert not list(params.HERE.glob("_pending*"))
+
+    class Later(dict):
+        def value(self, name):
+            return 1.0 if name == key else basis.value(name)
+
+    monkeypatch.setattr(params, "_vendored", lambda: Later(basis_id="a later issue"))
+    assert params.basis(key) == 1.0
 
 
 # --- detection of the spin line ---------------------------------------------------------

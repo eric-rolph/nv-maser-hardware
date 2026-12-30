@@ -12,7 +12,7 @@ Owner package: `hw-base-unit`
 | File | Holds |
 |---|---|
 | `base_unit_params.py` | the parameter library: sizes of the bought modules with their sources, places in the enclosure, features of the made parts |
-| `_pending_basis.yaml` | numbers that the vendored design basis does not hold yet, each with its future key and its source |
+| `_pending_basis.yaml` | numbers that the vendored design basis does not hold, each with the key it would have and its source |
 | `generate_parts.py` | `front_panel`, `rear_panel`, `mounting_plate`, `deck_plate`, `deck_post`, `tether_clamp_base`, `tether_clamp_cap`: STEP file and drawing |
 | `generate_envelopes.py` | outlines of the bought modules for the assembly (`cad/assemblies/base_unit`) |
 | `generate_budget.py`, `budget.json` | power, pulses, converters, mass of the tether, mass and warming of the base unit |

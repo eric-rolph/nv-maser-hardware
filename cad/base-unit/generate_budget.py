@@ -214,8 +214,7 @@ def tether() -> dict:
     return {
         "items_kg_per_m": {name: {"value": round(mass, 4), "source": source} for name, (mass, source) in rows.items()},
         "total_kg_per_m": round(total, 3),
-        "limit_reissue_kg_per_m": p.pending("sys_tether_mass_per_length_max_kg_per_m"),
-        "limit_vendored_basis_kg_per_m": spec.load().value("sys_tether_mass_per_length_max_kg_per_m"),
+        "limit_kg_per_m": spec.load().value("sys_tether_mass_per_length_max_kg_per_m"),
     }
 
 

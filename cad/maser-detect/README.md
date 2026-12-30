@@ -9,7 +9,7 @@ Owner package: `hw-maser-detect`
 | Requirements to meet | REQ-LCK-003, REQ-SHM-003, REQ-SHM-004, REQ-MSR-006, REQ-MSR-007, REQ-MSR-008, REQ-ELE-005, REQ-LAS-001 |
 | Interfaces | IF-06, IF-07, IF-09, IF-11 (`docs/wiring/interfaces.yaml`) |
 
-Only the owner package writes in this folder. Design numbers come from the vendored design basis (`spec/design_basis.yaml`) through `detect_params.py`; numbers of the re-issued basis that the vendored copy does not hold yet stand in `_pending_basis.yaml` with their source.
+Only the owner package writes in this folder. Design numbers come from the vendored design basis (`spec/design_basis.yaml`) through `detect_params.py`.
 
 ## What is here
 

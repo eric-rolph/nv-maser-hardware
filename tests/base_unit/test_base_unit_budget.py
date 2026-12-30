@@ -82,10 +82,7 @@ def test_mass_of_the_tether(budget, params, basis, lines):
     tether = budget["tether"]
     parts = sum(item["value"] for item in tether["items_kg_per_m"].values())
     assert tether["total_kg_per_m"] == pytest.approx(parts, abs=1e-3)
-    assert tether["total_kg_per_m"] <= params.pending("sys_tether_mass_per_length_max_kg_per_m")
-    # The limit of the first issue cannot be met with the conductors of the same requirement.
-    if basis["basis_id"] == "DB-2026-12-29":
-        assert tether["total_kg_per_m"] > basis.value("sys_tether_mass_per_length_max_kg_per_m")
+    assert tether["total_kg_per_m"] <= basis.value("sys_tether_mass_per_length_max_kg_per_m")
     enough = {"RG_400_/U": 3, "M22759/11-18": 4, "M22759/11-26": 13}
     for row in lines("tether"):
         if row["MPN"] in enough:
@@ -122,12 +119,12 @@ def test_supplies_are_linear_and_fed_by_the_medical_transformer(lines):
     assert "UL 60601-1" in rows["VPM240-1040"]["Part"]
 
 
-def test_pending_numbers_equal_the_basis_once_it_has_them(params, basis, repo):
-    """Once a later basis is vendored, a pending number that differs from its key fails here."""
+def test_a_pending_number_is_one_that_the_basis_lacks(params, basis, repo):
+    """When a later issue holds a key, its line in the file of pending numbers has to go."""
     import yaml
 
     entries = yaml.safe_load((repo / "cad/base-unit/_pending_basis.yaml").read_text(encoding="utf-8"))
     for key, entry in entries["values"].items():
         assert set(entry) == {"value", "state", "source"} and entry["source"] in entries["sources"]
-        if key in basis and basis["basis_id"] != params.FIRST_ISSUE:
-            assert basis.value(key) == pytest.approx(entry["value"]), key
+        assert key not in basis, f"delete {key} from _pending_basis.yaml: the design basis holds it now"
+        assert params.pending(key) == entry["value"]

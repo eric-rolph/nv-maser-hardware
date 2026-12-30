@@ -54,7 +54,7 @@ Three coaxial lines in the middle as a triangle, the two gradient pairs and the 
 | jacket | 0.043 | estimate |
 | **sum** | **0.373** | `cad/base-unit/budget.json` |
 
-The limit of the re-issued design basis is 0.38 kg/m, met with 2 % to spare, which is less than the uncertainty of the jacket. The first issue, still vendored here, says 0.30 kg/m; the coaxial lines alone take 0.19 of it, and that limit cannot be met with the conductors that the same requirement lists. Weigh one metre before the tether is closed.
+The limit of the design basis is 0.38 kg/m, met with 2 % to spare, which is less than the uncertainty of the jacket. The coaxial lines alone take 0.19 of it. Weigh one metre before the tether is closed.
 
 ## Strain relief
 

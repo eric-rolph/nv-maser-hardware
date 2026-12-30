@@ -15,7 +15,6 @@ import yaml
 from hwcheck import spec
 
 HERE = Path(__file__).resolve().parent
-FIRST_ISSUE = "DB-2026-12-29"
 
 
 @functools.lru_cache(maxsize=1)
@@ -24,13 +23,9 @@ def _pending() -> dict:
 
 
 def pending(key: str):
-    """A number that the first issue of the design basis lacks or has superseded.
-
-    It comes from ``_pending_basis.yaml`` while the first issue is vendored, and from
-    the vendored basis as soon as a later issue holds the key.
-    """
+    """A number of the vendored design basis, or of ``_pending_basis.yaml`` while the basis lacks it."""
     vendored = spec.load()
-    if vendored["basis_id"] != FIRST_ISSUE and key in vendored:
+    if key in vendored:
         return vendored.value(key)
     return _pending()[key]["value"]
 

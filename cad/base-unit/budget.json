@@ -222,8 +222,7 @@
    }
   },
   "total_kg_per_m": 0.373,
-  "limit_reissue_kg_per_m": 0.38,
-  "limit_vendored_basis_kg_per_m": 0.38
+  "limit_kg_per_m": 0.38
  },
  "masses": {
   "items_kg": {

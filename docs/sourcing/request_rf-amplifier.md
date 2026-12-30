@@ -11,7 +11,7 @@
 
 ## Specification
 
-Values with a key come from the design basis; those marked (R1) stand in its re-issue DB-2026-12-29-R1, those marked (2) are findings of its update 2, which is still being written.
+Values with a key come from the design basis; those marked (R1) came with its issue DB-2026-12-29-R1, those marked (2) are findings of its update 2, which is still being written.
 
 | Field | Asked | From |
 |---|---|---|
