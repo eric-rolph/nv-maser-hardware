@@ -82,7 +82,9 @@ def collection(rng, count: int, *, lens_mm: float = params.DIAMOND_TO_LENS_MM) -
     )
     focused = slope - (start + slope * lens_z) / P["lens"]["focal_mm"]
     to_detector = (
-        params.COLLECTOR["length"] + params.DETECTOR_GAP_MM + P["detector"]["sensor_depth_mm"]
+        params.COLLECTOR["length"]
+        + params.DETECTOR_GAP_MM
+        + P["detector"]["sensor_depth_mm"]
         - params.LENS_PLANE_Z_MM
     )
     spot = np.hypot(*(start + slope * lens_z + focused * to_detector).T)
@@ -145,7 +147,9 @@ def discriminator(power_W: float, *, laser_noise: float | None = None, spread_T:
     current = response * power_W
     volts = current * detector["gain_V_per_A"]
     shot = np.sqrt(2 * E_CHARGE / current)
-    amplifier = detector["output_noise_V_rms"] / np.sqrt(detector["bandwidth_Hz"] * np.pi / 2) / volts
+    amplifier = (
+        detector["output_noise_V_rms"] / np.sqrt(detector["bandwidth_Hz"] * np.pi / 2) / volts
+    )
     # 16-bit converter at 1 MHz with 12 effective bits over 3.3 V (estimate)
     converter = 3.3 / 2**12 / np.sqrt(12) / np.sqrt(0.5e6) / min(volts, params.SIGNAL_TARGET_V)
     laser = LINE["laser_noise_per_rtHz"] if laser_noise is None else laser_noise
@@ -164,7 +168,10 @@ def discriminator(power_W: float, *, laser_noise: float | None = None, spread_T:
         "photon_rate_per_s": power_W * 700e-9 / (H * C0),
         "output_V": volts,
         "relative_noise_per_rtHz": {
-            "shot": shot, "amplifier": amplifier, "converter": converter, "laser": laser,
+            "shot": shot,
+            "amplifier": amplifier,
+            "converter": converter,
+            "laser": laser,
             "total": total,
         },
         "line_fwhm_Hz": 2 * half,
@@ -174,8 +181,12 @@ def discriminator(power_W: float, *, laser_noise: float | None = None, spread_T:
         "noise_T_per_rtHz": total * to_field,
         "shot_noise_only_T_per_rtHz": shot * to_field,
         "laser_noise_that_uses_the_limit_per_rtHz": np.sqrt(
-            max((params.basis("lock_discriminator_noise_max_T_per_rtHz") / to_field) ** 2
-                - total**2 + laser**2, 0.0)
+            max(
+                (params.basis("lock_discriminator_noise_max_T_per_rtHz") / to_field) ** 2
+                - total**2
+                + laser**2,
+                0.0,
+            )
         ),
     }
 
@@ -189,7 +200,9 @@ def lockin_validation(rng, seconds: float) -> dict:
     phase = 2 * np.pi * params.MODULATION_HZ * np.arange(block) / sample_Hz
     signal = 1 - depth / (1 + (m * np.sin(phase)) ** 2)
     counts = rng.normal(per_sample * signal, np.sqrt(per_sample * signal), size=(count, block))
-    offsets = 2 * (counts * np.sin(phase)).mean(axis=1) / per_sample / (depth * harmonic_slope(m) / half)
+    offsets = (
+        2 * (counts * np.sin(phase)).mean(axis=1) / per_sample / (depth * harmonic_slope(m) / half)
+    )
     # single-sided density of an average over T is variance x 2 T
     simulated = offsets.std(ddof=1) * np.sqrt(2 / update)
     closed = np.sqrt(2) * np.sqrt(2 / rate) * half / (depth * harmonic_slope(m))
@@ -225,8 +238,12 @@ def width_resolution(rng, budget: dict, trials: int) -> dict:
 
     def jacobian(p):
         return np.stack(
-            [(model(p + step * e) - model(p - step * e)) / (2 * s)
-             for e, s in zip(np.eye(4), step, strict=True)], axis=1)
+            [
+                (model(p + step * e) - model(p - step * e)) / (2 * s)
+                for e, s in zip(np.eye(4), step, strict=True)
+            ],
+            axis=1,
+        )
 
     widths = []
     for _ in range(trials):
@@ -256,8 +273,11 @@ def run(quick: bool = False) -> dict:
     absorbed = params.basis("pump_power_absorbed_nominal_W")
     red = absorbed * LIGHT["red_fraction_of_absorbed"]
     losses = (
-        LIGHT["share_above_650nm"] * LIGHT["bond_and_rod"] * LIGHT["dichroic"]
-        * P["lens"]["transmission"] * P["filter"]["transmission"]
+        LIGHT["share_above_650nm"]
+        * LIGHT["bond_and_rod"]
+        * LIGHT["dichroic"]
+        * P["lens"]["transmission"]
+        * P["filter"]["transmission"]
     )
     power = red * collected["share_of_all_red_light"] * losses
     spread = params.basis("shim_spread_after_shimming_max_T")

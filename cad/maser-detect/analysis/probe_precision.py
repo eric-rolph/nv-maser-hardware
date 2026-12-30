@@ -128,7 +128,11 @@ def tank(c: dict) -> dict:
     w, coil_z = W0, W0 * TANK["quarter_wave_H"]
     series = coil_z / TANK["quarter_wave_Q"] + 1j * coil_z
     shunt = 1j * w * TANK["quarter_wave_F"]
-    a = np.array([[1, 0], [shunt, 1]]) @ np.array([[1, series], [0, 1]]) @ np.array([[1, 0], [shunt, 1]])
+    a = (
+        np.array([[1, 0], [shunt, 1]])
+        @ np.array([[1, series], [0, 1]])
+        @ np.array([[1, 0], [shunt, 1]])
+    )
     s21 = 2 / (a[0, 0] + a[0, 1] / 50 + a[1, 0] * 50 + a[1, 1])
     shorted = abs(a[0, 1] / a[1, 1])  # impedance seen from the tank with the diodes on
     return {
@@ -156,9 +160,12 @@ def sample(c: dict):
     z = (np.arange(n_z) + 0.5) / n_z * 2 * half - half
     rr, zz = np.meshgrid(r, z, indexing="ij")
     volume = 2 * np.pi * rr * (r_max / n_r) * (2 * half / n_z)
-    a, l = (P["capillary_od"] + P["wire"]) / 2e3, P["coil_length"] / 1e3
-    field = MU0 * turns / (2 * l) * (
-        (zz + l / 2) / np.hypot(zz + l / 2, a) - (zz - l / 2) / np.hypot(zz - l / 2, a)
+    a, lc = (P["capillary_od"] + P["wire"]) / 2e3, P["coil_length"] / 1e3
+    field = (
+        MU0
+        * turns
+        / (2 * lc)
+        * ((zz + lc / 2) / np.hypot(zz + lc / 2, a) - (zz - lc / 2) / np.hypot(zz - lc / 2, a))
     )
     return rr.ravel(), zz.ravel(), volume.ravel(), field.ravel()
 
@@ -188,7 +195,9 @@ def signal(c: dict, gradient: float) -> dict:
     decay = spectrum * broadening
     noise_figure = params.PARTS["rf_lna"]["noise_figure_dB"]
     loss = tank(c)["receive_path_loss_dB"]
-    density = np.sqrt(4 * K_B * TEMPERATURE * c["resistance_ohm"]) * 10 ** ((noise_figure + loss) / 20)
+    density = np.sqrt(4 * K_B * TEMPERATURE * c["resistance_ohm"]) * 10 ** (
+        (noise_figure + loss) / 20
+    )
     # Only the first lobe counts: later ones depend on the shape of the sample and on
     # field terms that are not known, so they are not used.
     below = np.abs(t)[np.abs(decay) < 0.3 * np.abs(decay).max()]
@@ -201,7 +210,11 @@ def signal(c: dict, gradient: float) -> dict:
     mean = (w * t).sum() / w.sum()
     bound = 1 / np.sqrt((w * (t - mean) ** 2).sum()) / GAMMA_P
     return {
-        "t": t, "decay": decay, "weights": w, "mean": mean, "sigma": sigma,
+        "t": t,
+        "decay": decay,
+        "weights": w,
+        "mean": mean,
+        "sigma": sigma,
         "emf_peak_V": np.abs(spectrum).max(),
         "noise_V_per_rtHz": density,
         "snr_in_1_kHz": np.abs(spectrum).max() / (density * np.sqrt(1000.0)),
@@ -264,9 +277,18 @@ def run(quick: bool = False) -> dict:
     rng, c = np.random.default_rng(SEED), coil()
     shots = NMR["time_per_point_s"] / NMR["repetition_s"]
     limit = params.basis("shim_map_noise_max_T")
-    keep = ("emf_peak_V", "noise_V_per_rtHz", "snr_in_1_kHz", "pulse_length_s", "pulse_current_A",
-            "coil_voltage_peak_V", "precision_one_shot_T", "echo_used_half_width_s", "active_volume_m3",
-            "sensitive_length_rms_m")
+    keep = (
+        "emf_peak_V",
+        "noise_V_per_rtHz",
+        "snr_in_1_kHz",
+        "pulse_length_s",
+        "pulse_current_A",
+        "coil_voltage_peak_V",
+        "precision_one_shot_T",
+        "echo_used_half_width_s",
+        "active_volume_m3",
+        "sensitive_length_rms_m",
+    )
     gradients = {}
     for g in (0.0, 0.02, NMR["gradient_T_per_m"], NMR["gradient_worst_T_per_m"]):
         s = signal(c, g)

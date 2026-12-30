@@ -81,7 +81,11 @@ def leak(loaded_q: float) -> dict:
     """The local oscillator reaches the maser a Larmor frequency below the line."""
     f = params.basis("maser_frequency_Hz")
     at_maser = P["mixer"]["lo_dBm"] - P["mixer"]["lo_rf_isolation_dB"]
-    at_maser -= sum(-g for name, g in up_path(0.0) if name.startswith(("coupler", "transfer relay K2", "circ", "cable")))
+    at_maser -= sum(
+        -g
+        for name, g in up_path(0.0)
+        if name.startswith(("coupler", "transfer relay K2", "circ", "cable"))
+    )
     rows = {}
     for larmor in params.basis("emi_operating_band_Hz"):
         resonator = 10 * np.log10(1 + (2 * loaded_q * larmor / f) ** 2)
@@ -147,11 +151,17 @@ def run(quick: bool = False) -> dict:
             "below_compression_dB": COMPRESSION_dBm - p2,
             "down": walk(up[-1]["level_dBm"], down_path()),
         }
-    x_band = P["cable_x_band_dB"]["value"] + P["circulator"]["loss_dB"] + P["relay"]["loss_x_band_dB"]
-    behind = added_noise_K([
-        lossy(x_band), amplifier("x_lna"), lossy(P["mixer"]["conversion_loss_dB"]),
-        amplifier("rf_lna"),
-    ])
+    x_band = (
+        P["cable_x_band_dB"]["value"] + P["circulator"]["loss_dB"] + P["relay"]["loss_x_band_dB"]
+    )
+    behind = added_noise_K(
+        [
+            lossy(x_band),
+            amplifier("x_lna"),
+            lossy(P["mixer"]["conversion_loss_dB"]),
+            amplifier("rf_lna"),
+        ]
+    )
     ahead_dB = -sum(g for _, g in up_path(PAD_dB["10 mm and deeper"]))
     # External Q for 20 dB at the design value of the basis (DESIGN_BASIS.md, REQ-RES-011)
     loaded = 1 / (1 / 4375 + 1 / params.basis("res_q0_planning")[0])
@@ -160,15 +170,32 @@ def run(quick: bool = False) -> dict:
         "source_dBm": P["mixer"]["lo_dBm"] + 3.0 + P["splitter"]["loss_dB"],
         "source_max_dBm": source["max_dBm"],
         "after_splitter_and_3_dB_pad_dBm": P["mixer"]["lo_dBm"],
-        "frequency_Hz": [params.basis("maser_frequency_Hz") - f
-                         for f in params.basis("emi_operating_band_Hz")],
+        "frequency_Hz": [
+            params.basis("maser_frequency_Hz") - f for f in params.basis("emi_operating_band_Hz")
+        ],
         "source_max_Hz": source["max_Hz"],
     }
     return {
-        "assumed": {"echo_10mm_dBm": ECHO_10MM_dBm, "compression_dBm": COMPRESSION_dBm,
-                    "maser_gain_dB": MASER_GAIN_dB, "loaded_q": loaded},
-        "parts": {key: P[key] for key in ("relay", "lowpass", "mixer", "coupler", "circulator",
-                                          "x_lna", "rf_lna", "splitter", "cable_x_band_dB")},
+        "assumed": {
+            "echo_10mm_dBm": ECHO_10MM_dBm,
+            "compression_dBm": COMPRESSION_dBm,
+            "maser_gain_dB": MASER_GAIN_dB,
+            "loaded_q": loaded,
+        },
+        "parts": {
+            key: P[key]
+            for key in (
+                "relay",
+                "lowpass",
+                "mixer",
+                "coupler",
+                "circulator",
+                "x_lna",
+                "rf_lna",
+                "splitter",
+                "cable_x_band_dB",
+            )
+        },
         "levels": levels,
         "backoff_asked_dB": params.basis("msr_input_backoff_min_dB"),
         "loss_ahead_of_the_maser_dB": ahead_dB,

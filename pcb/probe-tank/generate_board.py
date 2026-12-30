@@ -39,32 +39,54 @@ def picofarad(farad: float) -> tuple[str, str]:
 
 def inductor_1008() -> Footprint:
     return Footprint(
-        "L_1008", "chip inductor 1008 (2520 metric)",
+        "L_1008",
+        "chip inductor 1008 (2520 metric)",
         "KiCad footprint library 10.0.9: Inductor_SMD.pretty/L_1008_2520Metric",
         (Pad("1", -1.075, 0.0, 1.25, 2.2), Pad("2", 1.075, 0.0, 1.25, 2.2)),
-        (-1.25, -1.0, 1.25, 1.0), (-1.95, -1.35, 1.95, 1.35))
+        (-1.25, -1.0, 1.25, 1.0),
+        (-1.95, -1.35, 1.95, 1.35),
+    )
 
 
 def antiparallel():
     """Both diodes of a BAV99 between two nodes: pins 1 and 2 together, pin 3 the other."""
-    return symbols.device("BAV99", [("1", "A1"), ("2", "K2")], [("3", "K1/A2")], prefix="D",
-                          description="double diode in series, used antiparallel")
+    return symbols.device(
+        "BAV99",
+        [("1", "A1"), ("2", "K2")],
+        [("3", "K1/A2")],
+        prefix="D",
+        description="double diode in series, used antiparallel",
+    )
 
 
 def circuit() -> writer.Circuit:
     basis, tank = spec.load(), model.TANK
     line_mhz = basis.value("maser_b0_T") * model.GAMMA_P / (2 * model.np.pi) / 1e6
     c = writer.Circuit(
-        "probe-tank", title="Micro-probe: tank and passive switch",
-        notes=[f"Proton line at the working field of the maser magnet: {line_mhz:.3f} MHz",
-               "C3 is chosen on the bench: 33 to 150 pF bring the tank to the line",
-               "Nothing here has been built or measured"])
+        "probe-tank",
+        title="Micro-probe: tank and passive switch",
+        notes=[
+            f"Proton line at the working field of the maser magnet: {line_mhz:.3f} MHz",
+            "C3 is chosen on the bench: 33 to 150 pF bring the tank to the line",
+            "Nothing here has been built or measured",
+        ],
+    )
     chip = footprints.chip("0805", "C")
     leads = footprints.two_pin_tht(
-        "PROBE_COIL_LEADS", pitch=params.PROBE["lead_spacing"], drill=0.5, pad=1.3,
-        body=(5.0, 1.0), source="cad/maser-detect/params.py: two leads of 0.1 mm wire")
-    c.part("L1", symbols.inductor(), f"{model.coil()['inductance_H'] * 1e9:.0f}n", leads,
-           MPN="PROBE-COIL-REV1")
+        "PROBE_COIL_LEADS",
+        pitch=params.PROBE["lead_spacing"],
+        drill=0.5,
+        pad=1.3,
+        body=(5.0, 1.0),
+        source="cad/maser-detect/params.py: two leads of 0.1 mm wire",
+    )
+    c.part(
+        "L1",
+        symbols.inductor(),
+        f"{model.coil()['inductance_H'] * 1e9:.0f}n",
+        leads,
+        MPN="PROBE-COIL-REV1",
+    )
     for ref, farad in zip(("C1", "C2", "C3"), tank["tune_F"], strict=True):
         value, code = picofarad(farad)
         c.part(ref, symbols.capacitor(), value, chip, MPN=NON_MAGNETIC.format(code=code))
@@ -73,8 +95,13 @@ def circuit() -> writer.Circuit:
     value, code = picofarad(tank["quarter_wave_F"])
     for ref in ("C5", "C6"):
         c.part(ref, symbols.capacitor(), value, chip, MPN=NON_MAGNETIC.format(code=code))
-    c.part("L2", symbols.inductor(), f"{tank['quarter_wave_H'] * 1e9:.0f}n", inductor_1008(),
-           MPN="1008CS-391")
+    c.part(
+        "L2",
+        symbols.inductor(),
+        f"{tank['quarter_wave_H'] * 1e9:.0f}n",
+        inductor_1008(),
+        MPN="1008CS-391",
+    )
     for ref in ("D1", "D2"):
         c.part(ref, antiparallel(), "BAV99", footprints.sot23(3), MPN="BAV99,215")
     for ref, name in (("J1", "TX"), ("J2", "RX")):
@@ -84,15 +111,27 @@ def circuit() -> writer.Circuit:
     c.net("PORT", ("C4", "2"), ("D1", "3"), ("C5", "1"), ("L2", "1"))
     c.net("TX", ("D1", "1"), ("D1", "2"), ("J1", "1"))
     c.net("RX", ("L2", "2"), ("C6", "1"), ("D2", "3"), ("J2", "1"))
-    c.net("GND", ("L1", "2"), ("C1", "2"), ("C2", "2"), ("C3", "2"), ("C5", "2"), ("C6", "2"),
-          ("D2", "1"), ("D2", "2"), ("J1", "2"), ("J2", "2"))
+    c.net(
+        "GND",
+        ("L1", "2"),
+        ("C1", "2"),
+        ("C2", "2"),
+        ("C3", "2"),
+        ("C5", "2"),
+        ("C6", "2"),
+        ("D2", "1"),
+        ("D2", "2"),
+        ("J1", "2"),
+        ("J2", "2"),
+    )
     return c
 
 
 def board(c: writer.Circuit) -> writer.Board:
     size = params.BOARD
-    b = writer.Board(c, width=size["length"], height=size["width"], thickness=size["thickness"],
-                     track_width=0.5)
+    b = writer.Board(
+        c, width=size["length"], height=size["width"], thickness=size["thickness"], track_width=0.5
+    )
     # Front: the leads of the coil arrive at the two holes, the tank stands between two bars.
     b.place("L1", 2.0, 2.5, rotation=270.0)
     for ref, x in (("C1", 5.5), ("C2", 9.0), ("C3", 12.5)):
@@ -116,7 +155,9 @@ def board(c: writer.Circuit) -> writer.Board:
     b.track("PORT", [(116.0, 5.0), (117.5, 7.5), b.pad("D1", "3")], width=1.0)
     b.place("C6", 129.5, 3.5, rotation=270.0)
     b.place("D2", 134.0, 3.5, rotation=180.0)
-    b.track("RX", [b.pad("L2", "2"), b.pad("C6", "1"), (131.0, 2.5), (132.0, 3.5), b.pad("D2", "3")])
+    b.track(
+        "RX", [b.pad("L2", "2"), b.pad("C6", "1"), (131.0, 2.5), (132.0, 3.5), b.pad("D2", "3")]
+    )
     for ref in ("C5", "C6"):
         x, y = b.pad(ref, "2")
         b.track("GND", [(x, y), (x + 1.8, y)])

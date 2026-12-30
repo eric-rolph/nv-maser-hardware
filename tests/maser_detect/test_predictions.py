@@ -36,12 +36,15 @@ def flat(node, path=""):
         yield path, node
 
 
-@pytest.mark.parametrize("module", [detection_budget, probe_precision, level_plan],
-                         ids=lambda m: m.__name__)
+@pytest.mark.parametrize(
+    "module", [detection_budget, probe_precision, level_plan], ids=lambda m: m.__name__
+)
 def test_the_committed_results_are_those_of_the_script(committed, module):
     """Full run, same seed: every number within 0.5 % (5 % where it is a sampled error)."""
     now = dict(flat(rounded(module.run())))
-    then = dict(flat({k: v for k, v in committed(module.__name__).items() if k in module.run(True)}))
+    then = dict(
+        flat({k: v for k, v in committed(module.__name__).items() if k in module.run(True)})
+    )
     assert set(now) == set(then)
     for path, value in now.items():
         if isinstance(value, float) and "error" not in path and "against_bound" not in path:
@@ -101,7 +104,9 @@ def test_the_line_width_is_resolved_as_req_shm_004_asks(committed):
     width = committed("detection_budget")["line_width"]
     assert width["asked_change"] == 0.05
     assert width["asked_change_over_error_of_a_difference"] > 3
-    assert width["width_error_one_sigma"] == pytest.approx(width["width_error_cramer_rao"], rel=0.15)
+    assert width["width_error_one_sigma"] == pytest.approx(
+        width["width_error_cramer_rao"], rel=0.15
+    )
 
 
 # --- micro-probe ------------------------------------------------------------------------
@@ -160,7 +165,9 @@ def test_the_inductance_formula_agrees_with_the_sum_over_rings(committed):
         return probe_precision.MU0 * radius * ((2 / root - root) * k - 2 / root * e)
 
     own = probe_precision.MU0 * radius * (math.log(8 * radius / (wire / 2)) - 2)
-    total = sum(own if i == j else mutual(abs(z[i] - z[j])) for i in range(z.size) for j in range(z.size))
+    total = sum(
+        own if i == j else mutual(abs(z[i] - z[j])) for i in range(z.size) for j in range(z.size)
+    )
     assert probe_precision.coil()["inductance_coil_H"] == pytest.approx(total, rel=0.06)
 
 
@@ -176,13 +183,19 @@ def test_the_tank_is_tuned_within_one_percent_as_drawn_and_after_the_choice_of_c
 def test_ngspice_finds_the_tank_at_the_same_frequency(repo_context, tmp_path, committed):
     """The drawn tank in the circuit simulator, against the model that chose its values."""
     c, tank = probe_precision.coil(), probe_precision.TANK
-    netlist = "\n".join([
-        "* tank of the micro-probe on a matched line; v(g) is the reflection coefficient",
-        "V1 s 0 dc 0 ac 1", "R0 s p 50",
-        f"CM p a {sum(tank['match_F'])}", f"CT a 0 {sum(tank['tune_F'])}",
-        f"LC a b {c['inductance_H']}", f"RC b 0 {c['resistance_ohm']}",
-        "EG g 0 VALUE={2*V(p)-V(s)}", "RG g 0 1k",
-    ])
+    netlist = "\n".join(
+        [
+            "* tank of the micro-probe on a matched line; v(g) is the reflection coefficient",
+            "V1 s 0 dc 0 ac 1",
+            "R0 s p 50",
+            f"CM p a {sum(tank['match_F'])}",
+            f"CT a 0 {sum(tank['tune_F'])}",
+            f"LC a b {c['inductance_H']}",
+            f"RC b 0 {c['resistance_ohm']}",
+            "EG g 0 VALUE={2*V(p)-V(s)}",
+            "RG g 0 1k",
+        ]
+    )
     deck = tmp_path / "tank.cir"
     measures = [{"meas": "ac fmin min_at vm(g) from=15Meg to=24Meg", "name": "fmin"}]
     deck.write_text(sim.deck(netlist, ["ac lin 9001 15Meg 24Meg"], measures), encoding="utf-8")
@@ -256,7 +269,10 @@ def test_the_scripts_write_their_results_where_they_are_told(tmp_path, detect_di
     import sys
 
     script = detect_dir / "analysis" / "level_plan.py"
-    subprocess.run([sys.executable, str(script), "--quick", "--out-dir", str(tmp_path)], check=True,
-                   capture_output=True)
+    subprocess.run(
+        [sys.executable, str(script), "--quick", "--out-dir", str(tmp_path)],
+        check=True,
+        capture_output=True,
+    )
     assert (tmp_path / "level_plan.results.json").read_bytes().count(b"\r") == 0
     shutil.rmtree(tmp_path)
