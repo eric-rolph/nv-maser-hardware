@@ -7,6 +7,7 @@ committed results are those of the scripts as they are now.
 
 from detect_support import DETECT, REPO, committed  # isort: skip - it sets the path of the scripts
 import math
+import re
 import shutil
 
 import detect_params as params
@@ -42,15 +43,30 @@ def flat(node, path=""):
     "module", [detection_budget, probe_precision, level_plan], ids=lambda m: m.__name__
 )
 def test_the_committed_results_are_those_of_the_script(module):
-    """Full run, same seed: every number within 0.5 % (5 % where it is a sampled error)."""
-    now = dict(flat(rounded(module.run())))
-    then = dict(
-        flat({k: v for k, v in committed(module.__name__).items() if k in module.run(True)})
-    )
+    """Full run, same seed: every number within 0.5 %, sampled errors within 5 %.
+
+    None is left out: the errors carry REQ-SHM-004 and the validation of the models. An
+    error of a validation is the small difference of two large numbers: 1e-4 is allowed.
+    """
+    now = rounded(module.run())
+    document = committed(module.__name__)
+    about = {"script", "nature", "basis_id", "seed", "quick", "versions", "run_time_s"}
+    assert set(document) == set(now) | about
+    assert document["quick"] is False
+    now, then = dict(flat(now)), dict(flat({key: document[key] for key in now}))
     assert set(now) == set(then)
     for path, value in now.items():
-        if isinstance(value, float) and "error" not in path and "against_bound" not in path:
+        if not isinstance(value, float):
+            assert then[path] == value, path
+        elif "error" in path or "against_bound" in path:
+            assert then[path] == pytest.approx(value, rel=0.05, abs=allowed(path)), path
+        else:
             assert then[path] == pytest.approx(value, rel=5e-3, abs=1e-15), path
+
+
+def allowed(path: str) -> float:
+    """Absolute tolerance of a sampled error; none for the width, which REQ-SHM-004 rests on."""
+    return 1e-4 if "validation" in path or "against_bound" in path else 0.0
 
 
 def test_the_pending_numbers_are_those_of_the_reissue_once_it_is_vendored(basis):
@@ -151,54 +167,141 @@ def test_the_position_budget_is_inside_req_shm_003(basis):
     assert position["total_rms_m"] < basis.value("shim_map_position_error_max_m")
 
 
-def test_the_inductance_formula_agrees_with_the_sum_over_rings():
-    """Second method: ten circular turns, self and mutual inductance by elliptic integrals."""
+def test_the_inductance_agrees_with_the_integral_over_the_wound_wire():
+    """Second method: Neumann's integral over the helix, for the coil of the model."""
     p = params.PROBE
-    radius, wire = (p["capillary_od"] + p["wire"]) / 2e3, p["wire"] / 1e3
-    z = (np.arange(p["coil_turns"]) + 0.5) * p["coil_length"] / p["coil_turns"] / 1e3
-
-    def elliptic(m):  # K and E by the arithmetic-geometric mean
-        a, b, total, factor = 1.0, math.sqrt(1 - m), m / 2, 0.5
-        while abs(a - b) > 1e-14:
-            a, b, c = (a + b) / 2, math.sqrt(a * b), (a - b) / 2
-            factor *= 2
-            total += factor * c * c
-        k = math.pi / (2 * a)
-        return k, k * (1 - total)
-
-    def mutual(distance):
-        m = 4 * radius**2 / (4 * radius**2 + distance**2)
-        k, e = elliptic(m)
-        root = math.sqrt(m)
-        return probe_precision.MU0 * radius * ((2 / root - root) * k - 2 / root * e)
-
-    own = probe_precision.MU0 * radius * (math.log(8 * radius / (wire / 2)) - 2)
-    total = sum(
-        own if i == j else mutual(abs(z[i] - z[j])) for i in range(z.size) for j in range(z.size)
+    assert probe_precision.coil()["inductance_coil_H"] == pytest.approx(
+        probe_precision.neumann([(helix(p["coil_turns"]), p["wire"] / 2, False)]), rel=0.02
     )
-    assert probe_precision.coil()["inductance_coil_H"] == pytest.approx(total, rel=0.06)
+
+
+def helix(turns: float):
+    p = params.PROBE
+    radius, steps = (p["capillary_od"] + p["wire"]) / 2, int(96 * turns) + 1
+    angle = np.linspace(0, 2 * np.pi * turns, steps)
+    z = np.linspace(-p["coil_length"] / 2, p["coil_length"] / 2, steps)
+    return np.stack([-radius * np.cos(angle), radius * np.sin(angle), z], axis=1)
+
+
+def test_coil_leads_and_board_agree_with_one_integral_over_the_whole_path():
+    """The coil and its leads do not couple, as the model takes it.
+
+    Half a turn more or less brings the two ends of the winding to opposite sides, as the
+    leads are drawn; the mean of both stands for ten turns.
+    """
+    turns, wire = params.PROBE["coil_turns"], params.PROBE["wire"] / 2
+    near, far = ([(x, 0.0, z) for x, z in path] for path in params.lead_paths())
+    edge, board = params.board_edge_z(), params.BOARD
+    plane, chip = edge + board["plane_from"], edge + board["tank_chips_at"][0]
+    side, strip = near[-1][0], 0.2235 * (board["bar_width"] + 0.035)
+    whole = []
+    for wound in (turns - 0.5, turns + 0.5):
+        path = [
+            (helix(wound), wire, False),
+            (near, wire, False),
+            ([near[-1], (side, 0.0, plane)], strip, False),
+            ([(s * side, 0.0, z) for s, z in ((1, plane), (1, chip), (-1, chip), (-1, plane))],
+             strip, True),
+            ([(-side, 0.0, plane), far[-1]], strip, False),
+            (far[::-1], wire, False),
+        ]  # fmt: skip
+        whole.append(probe_precision.neumann(path, image_at_mm=2 * board["thickness"]))
+    c = probe_precision.coil()
+    parts = c["inductance_coil_H"] + c["inductance_leads_and_board_to_each_chip_H"][0]
+    assert parts == pytest.approx(np.mean(whole), rel=0.02)
+
+
+def test_the_integral_agrees_with_closed_forms():
+    """A ring, and two long wires side by side; the image of a wire in a plane."""
+    angle = np.linspace(0, 2 * np.pi, 289)
+    ring = np.stack([0.8 * np.cos(angle), 0.8 * np.sin(angle), 0 * angle], axis=1)
+    closed = probe_precision.MU0 * 0.8e-3 * (math.log(8 * 0.8 / 0.05) - 2)
+    assert probe_precision.neumann([(ring, 0.05, False)]) == pytest.approx(closed, rel=5e-3)
+
+    def mutual(distance, length=20.0):  # two parallel wires of the same length, in mm
+        return 2e-10 * (
+            length * math.asinh(length / distance) - math.hypot(length, distance) + distance
+        )
+
+    wires = [
+        ([(2.5, 0.0, 0.0), (2.5, 0.0, 20.0)], 0.05, True),
+        ([(-2.5, 0.0, 20.0), (-2.5, 0.0, 0.0)], 0.05, True),
+    ]
+    free = 2 * (mutual(0.05) - mutual(5.0))
+    assert probe_precision.neumann(wires) == pytest.approx(free, rel=5e-3)
+    over_plane = free - 2 * (mutual(3.2) - mutual(math.hypot(5.0, 3.2)))
+    found = probe_precision.neumann(wires, image_at_mm=3.2)
+    assert found == pytest.approx(over_plane, rel=5e-3)
+
+
+def test_the_leads_of_the_model_are_those_of_the_drawn_parts():
+    """Board edge from the STEP file of the former, holes and chips from the board file."""
+    bd = pytest.importorskip("build123d")
+    solid = bd.import_step(DETECT / "probe-former.step").solids()[0]
+    # Beside the lead hole the material ends where the slot begins.
+    low, high = 6.5, 15.0
+    x = (params.PROBE["lead_spacing"] + params.FORMER["lead_hole"]) / 2 + 0.8
+    assert solid.is_inside((x, 0, low)) and not solid.is_inside((x, 0, high))
+    while high - low > 1e-3:
+        middle = (low + high) / 2
+        low, high = (middle, high) if solid.is_inside((x, 0, middle)) else (low, middle)
+    assert params.board_edge_z() == pytest.approx(low, abs=0.01)
+
+    text = (REPO / "pcb" / "probe-tank" / "probe-tank.kicad_pcb").read_text(encoding="utf-8")
+    placed = {}
+    for block in text.split("(footprint ")[1:]:
+        reference = re.search(r'"Reference"\s+"(\w+)"', block)
+        at = re.search(r"\(at ([-\d.]+) ([-\d.]+)", block)
+        placed[reference.group(1)] = float(at.group(1))
+    edges = [
+        float(v)
+        for block in re.findall(r"\(gr_(?:line|rect)(?:(?!\(gr_).)*?Edge\.Cuts", text, re.DOTALL)
+        for v in re.findall(r"\((?:start|end) ([-\d.]+)", block)
+    ]
+    front = min(edges)
+    assert max(edges) - front == pytest.approx(params.BOARD["length"])
+    assert placed["L1"] - front == pytest.approx(params.BOARD["coil_holes_at"], abs=0.01)
+    chips = [placed[ref] - front for ref in ("C1", "C2", "C3")]
+    assert chips == pytest.approx(params.BOARD["tank_chips_at"], abs=0.01)
+
+    # and the ends of the leads are the ends of the coil and the holes of the board
+    near, far = params.lead_paths()
+    half = params.PROBE["coil_length"] / 2
+    assert (near[0][1], far[0][1]) == (half, -half)
+    assert near[-1][1] == far[-1][1] == pytest.approx(low + placed["L1"] - front, abs=0.02)
 
 
 def test_the_tank_is_tuned_within_one_percent_as_drawn_and_after_the_choice_of_c3():
-    tank = committed("probe_precision")["tank"]
+    """As drawn, and with coil and chips 5 % off, from the chips that are bought."""
+    tank, bought = committed("probe_precision")["tank"], probe_precision.TANK["third_chip_choice_F"]
     assert abs(tank["tuned_error"]) < 0.01
     assert tank["tuned_error_after_trim_max"] < 0.01
     assert tank["reflected_power_at_probe_frequency"] < 0.1
     for corner in tank["coil_and_chips_5_percent_off"].values():
-        assert 33e-12 < corner["third_chip_F"] < 150e-12  # the range of chips that is bought
+        # not at the end of the selection: 5 pF, a tenth of the change, stay in hand
+        assert bought[0] + 5e-12 < corner["third_chip_F"] < bought[-1] - 5e-12
+        assert abs(corner["tuned_error_after"]) < 0.01
+    lines = (REPO / "bom" / "test-equipment" / "micro-probe.csv").read_text(encoding="utf-8")
+    assert f"{bought[0] * 1e12:.0f} to {bought[-1] * 1e12:.0f} pF" in lines
 
 
 def test_ngspice_finds_the_tank_at_the_same_frequency(repo_context, tmp_path):
     """The drawn tank in the circuit simulator, against the model that chose its values."""
     c, tank = probe_precision.coil(), probe_precision.TANK
+    to_chip = c["inductance_leads_and_board_to_each_chip_H"]  # stretches between the chips
     netlist = "\n".join(
         [
             "* tank of the micro-probe on a matched line; v(g) is the reflection coefficient",
             "V1 s 0 dc 0 ac 1",
             "R0 s p 50",
-            f"CM p a {sum(tank['match_F'])}",
-            f"CT a 0 {sum(tank['tune_F'])}",
-            f"LC a b {c['inductance_H']}",
+            f"CM p c3 {sum(tank['match_F'])}",
+            f"C1 c1 0 {tank['tune_F'][0]}",
+            f"C2 c2 0 {tank['tune_F'][1]}",
+            f"C3 c3 0 {tank['tune_F'][2]}",
+            f"CS c1 0 {tank['stray_F']}",
+            f"L12 c1 c2 {to_chip[1] - to_chip[0]}",
+            f"L23 c2 c3 {to_chip[2] - to_chip[1]}",
+            f"LC c1 b {c['inductance_coil_H'] + to_chip[0]}",
             f"RC b 0 {c['resistance_ohm']}",
             "EG g 0 VALUE={2*V(p)-V(s)}",
             "RG g 0 1k",
@@ -233,6 +336,33 @@ def test_the_input_of_the_maser_stays_below_echo_and_compression():
     for station in doc["levels"].values():
         assert station["below_the_echo_dB"] >= doc["backoff_asked_dB"] == 10.0
         assert station["below_compression_dB"] > 6.0
+
+
+def test_the_image_band_is_counted_in_the_noise_behind_the_maser():
+    """Added once more: what enters beside the line, and what is made ahead of the mixer."""
+    doc = committed("level_plan")
+    one, both = (
+        doc[f"noise_behind_the_maser_{name}_K"] for name in ("signal_sideband", "with_image")
+    )
+    ahead = level_plan.added_noise_K(
+        [level_plan.lossy(0.7 + 0.4 + 0.25 + 0.5), level_plan.amplifier("x_lna")]
+    )
+    assert both - one == pytest.approx(300.0 + ahead, rel=1e-3)
+    # behind 20 dB it stays small against the noise the basis expects of the maser
+    assert doc["noise_behind_referred_to_the_maser_at_20_dB_K"]["with_image"] < 20.0
+
+
+def test_the_isolators_keep_the_maser_from_hearing_itself():
+    """Without them the reflections of ordinary modules bring the loop next to oscillation."""
+    loops = committed("level_plan")["loops_round_the_maser"]
+    assert loops["without_isolators"]["sum_dB"] > -3
+    assert loops["as_drawn"]["sum_dB"] < -10
+    low, high = params.basis("res_external_q_range")
+    assert low < min(loops["external_q_to_be_set_for_20_dB"])
+    assert high > max(loops["external_q_to_be_set_for_20_dB"])
+    # one way by hand: 20 dB of gain, two cables, 3 x circulator, 4 x relay, twice 10 dB
+    by_hand = 20 - 2 * 0.7 - 3 * 0.4 - 4 * 0.25 - 2 * 10
+    assert loops["without_isolators"]["way_dB"]["2_to_3_to_1_to_2"] == pytest.approx(by_hand)
 
 
 def test_the_relay_at_p1_is_that_of_req_msr_006():
