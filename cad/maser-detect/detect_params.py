@@ -105,6 +105,21 @@ PARTS = {
         "band_Hz": (8.0e9, 12.4e9),
         "evidence": "page for the band; loss and isolation summary",
     },
+    "isolator": {
+        "part": "DiTom D3I8012",
+        "loss_dB": 0.5,
+        "isolation_dB": 20.0,
+        "vswr": 1.25,
+        "band_Hz": (8.0e9, 12.4e9),
+        "evidence": "page for the band; loss, isolation and match summary (limits)",
+    },
+    # Match at 9.8 GHz of the parts on both sides of the maser: no page gives it
+    "return_loss_dB": {
+        "amplifier_and_mixer": 10.0,
+        "circulator_vswr": 1.25,
+        "evidence": "estimate: ordinary for such modules; the circulator like the isolator of "
+        "the same series",
+    },
     "relay": {
         "part": "Mini-Circuits MTS-18XL-B+",
         "loss_low_band_dB": 0.1,
@@ -180,8 +195,7 @@ PROBE = {
     "coil_turns": 10,
     "coil_length": 2.0,
     "wire": 0.1,
-    "lead_length": 8.0,  # each of the two leads, coil to board
-    "lead_spacing": 5.0,
+    "lead_spacing": 5.0,  # of the two holes in the former and in the board
 }
 FORMER = {  # PCTFE: no protons, non-magnetic, keeps its size
     "nose_od": 13.0,
@@ -196,7 +210,40 @@ FORMER = {  # PCTFE: no protons, non-magnetic, keeps its size
     "slot_depth": 7.5,
 }
 STEM = {"od": 13.0, "id": 11.0, "length": 150.0}  # glass-epoxy tube
-BOARD = {"width": 10.0, "length": 172.0, "thickness": 1.6}  # 22 mm stand out of the stem
+BOARD = {
+    "width": 10.0,
+    "length": 172.0,  # 22 mm stand out of the stem
+    "thickness": 1.6,
+    # Copper between the coil and the tank, from the front edge of the board; the
+    # generator of pcb/probe-tank places the parts here and the tank model counts it.
+    "coil_holes_at": 2.0,
+    "plane_from": 4.0,
+    "tank_chips_at": (5.5, 9.0, 12.5),  # C1, C2, C3
+    "bar_width": 1.0,
+}
+
+
+def lead_paths() -> tuple[list, list]:
+    """The two leads as drawn, coil to board, as points (x, z) in millimetres.
+
+    The near lead starts at the back end of the coil, the far one at its front end on the
+    other side. Both cross the bay to their holes in the former and run straight to the
+    holes L1 of the board, whose front edge stands on the ground of the slot.
+    """
+    side, end = PROBE["lead_spacing"] / 2, PROBE["coil_length"] / 2
+    start = (PROBE["capillary_od"] + PROBE["wire"]) / 2
+    bay = FORMER["bay_length"] / 2
+    holes = board_edge_z() + BOARD["coil_holes_at"]
+    near = [(start, end), (side, bay), (side, holes)]
+    far = [(-start, -end), (-side, bay), (-side, holes)]
+    return near, far
+
+
+def board_edge_z() -> float:
+    """Front edge of the board, from the centre of the coil."""
+    return FORMER["nose_length"] / 2 + FORMER["spigot_length"] - FORMER["slot_depth"]
+
+
 ADAPTER = {  # aluminium, on the top plate of the stage
     "base": (70.0, 8.0, 40.0),  # x, y (up), z
     "block_width": 26.0,

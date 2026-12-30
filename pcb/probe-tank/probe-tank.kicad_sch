@@ -494,7 +494,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "108n"
+		(property "Value" "114n"
 			(at 41.91 36.83 0)
 			(effects
 				(font
@@ -730,7 +730,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "220p"
+		(property "Value" "180p"
 			(at 158.75 36.83 0)
 			(effects
 				(font
@@ -766,7 +766,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "VJ0805A221JCAAT"
+		(property "MPN" "VJ0805A181JCAAT"
 			(at 154.94 41.91 0)
 			(effects
 				(font
@@ -848,7 +848,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "82p"
+		(property "Value" "91p"
 			(at 217.17 36.83 0)
 			(effects
 				(font
@@ -884,7 +884,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "VJ0805A820JCAAT"
+		(property "MPN" "VJ0805A910JCAAT"
 			(at 213.36 41.91 0)
 			(effects
 				(font
@@ -966,7 +966,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "68p"
+		(property "Value" "62p"
 			(at 275.59 36.83 0)
 			(effects
 				(font
@@ -1002,7 +1002,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "VJ0805A680JCAAT"
+		(property "MPN" "VJ0805A620JCAAT"
 			(at 271.78 41.91 0)
 			(effects
 				(font
@@ -1949,7 +1949,7 @@
 		)
 		(uuid "2c95d916-81a1-5f80-8695-07eaa8d9f349")
 	)
-	(text "C3 is chosen on the bench: 33 to 150 pF bring the tank to the line"
+	(text "C3 is chosen on the bench: 33 to 180 pF bring the tank to the line"
 		(exclude_from_sim no)
 		(at 38.1 19.05 0)
 		(effects

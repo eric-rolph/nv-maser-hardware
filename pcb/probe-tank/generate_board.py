@@ -67,7 +67,7 @@ def circuit() -> writer.Circuit:
         title="Micro-probe: tank and passive switch",
         notes=[
             f"Proton line at the working field of the maser magnet: {line_mhz:.3f} MHz",
-            "C3 is chosen on the bench: 33 to 150 pF bring the tank to the line",
+            "C3 is chosen on the bench: 33 to 180 pF bring the tank to the line",
             "Nothing here has been built or measured",
         ],
     )
@@ -133,14 +133,15 @@ def board(c: writer.Circuit) -> writer.Board:
         c, width=size["length"], height=size["width"], thickness=size["thickness"], track_width=0.5
     )
     # Front: the leads of the coil arrive at the two holes, the tank stands between two bars.
-    b.place("L1", 2.0, 2.5, rotation=270.0)
-    for ref, x in (("C1", 5.5), ("C2", 9.0), ("C3", 12.5)):
+    # Their places are those that the model of the tank counts the copper for.
+    b.place("L1", size["coil_holes_at"], 2.5, rotation=270.0)
+    for ref, x in zip(("C1", "C2", "C3"), size["tank_chips_at"], strict=True):
         b.place(ref, x, 5.0, rotation=270.0)
         for pin, net, bar in (("1", "COIL", 2.5), ("2", "GND", 7.5)):
-            b.track(net, [b.pad(ref, pin), (x, bar)], width=1.0)
+            b.track(net, [b.pad(ref, pin), (x, bar)], width=size["bar_width"])
     b.place("C4", 16.0, 2.5)
-    b.track("COIL", [b.pad("L1", "1"), b.pad("C4", "1")], width=1.0)
-    b.track("GND", [b.pad("L1", "2"), (14.5, 7.5)], width=1.0)
+    b.track("COIL", [b.pad("L1", "1"), b.pad("C4", "1")], width=size["bar_width"])
+    b.track("GND", [b.pad("L1", "2"), (14.5, 7.5)], width=size["bar_width"])
     for x in (7.25, 10.75, 14.5):
         b.via("GND", (x, 7.5))
     b.track("PORT", [b.pad("C4", "2"), (18.5, 2.5), (20.5, 5.0)], width=1.0)
@@ -174,7 +175,7 @@ def board(c: writer.Circuit) -> writer.Board:
     b.track("RX", [b.pad("C6", "1"), (131.0, 0.95), (159.0, 0.95)], width=0.3)
     b.track("RX", [(159.0, 0.95), (160.0, 1.95), (160.0, 5.0), b.pad("J2", "1")], width=0.3)
     # The plane begins behind the leads, so that no copper face stands before the coil.
-    x0, x1, y0, y1 = 4.0, size["length"] - 0.5, 0.5, size["width"] - 0.5
+    x0, x1, y0, y1 = size["plane_from"], size["length"] - 0.5, 0.5, size["width"] - 0.5
     b.zone("GND", "B.Cu", [(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
     return b
 

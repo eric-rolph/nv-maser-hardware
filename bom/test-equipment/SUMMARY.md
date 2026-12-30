@@ -10,9 +10,9 @@ price is as good as the status of its line: `verified-page` was read on the
 vendor's page on the price date, `quotation` comes from a written quotation
 that the notes name, and `unverified` was not checked by anybody.
 
-## Unverified lines (18)
+## Unverified lines (17)
 
-**18 of the 22 lines of this unit are unverified.** Nobody has
+**17 of the 21 lines of this unit are unverified.** Nobody has
 checked the part number or the price of these lines. Each one has to be verified
 before it is ordered, and the totals below include it as it stands.
 
@@ -25,24 +25,23 @@ before it is ordered, and the totals below include it as it stands.
 | `micro-probe.csv` | 6 | Printed board of tank and switch, 172 x 10 mm, two layers, 1.6 mm FR4 | Custom | PROBE-TANK-REV1 | 1 | 10.00 USD | 2026-12-29 |
 | `micro-probe.csv` | 8 | Enamelled copper wire 0.1 mm, 10 m | any | ECW-0.1MM | 1 | 0.00 USD | 2026-12-29 |
 | `micro-probe.csv` | 9 | Capacitor 270 pF C0G 0805 5 % non-magnetic (C1) | Vishay | VJ0805A271JCAAT | 1 | 0.00 USD | 2026-12-29 |
-| `micro-probe.csv` | 10 | Capacitor 220 pF C0G 0805 5 % non-magnetic (C2) | Vishay | VJ0805A221JCAAT | 1 | 0.00 USD | 2026-12-29 |
-| `micro-probe.csv` | 11 | Capacitor 82 pF C0G 0805 5 % non-magnetic (C3 as drawn) | Vishay | VJ0805A820JCAAT | 1 | 0.00 USD | 2026-12-29 |
-| `micro-probe.csv` | 12 | Capacitor 68 pF C0G 0805 5 % non-magnetic (C4) | Vishay | VJ0805A680JCAAT | 1 | 0.00 USD | 2026-12-29 |
-| `micro-probe.csv` | 13 | Capacitor 180 pF C0G 0805 5 % non-magnetic (C5 and C6) | Vishay | VJ0805A181JCAAT | 2 | 0.00 USD | 2026-12-29 |
-| `micro-probe.csv` | 14 | Selection of capacitors 33 to 150 pF C0G 0805 non-magnetic, two of each E12 value (choice of C3) | Vishay | VJ0805A-SELECTION | 1 | 0.00 USD | 2026-12-29 |
-| `micro-probe.csv` | 15 | Inductor 390 nH 1008, ceramic core (L2) | Coilcraft | 1008CS-391 | 1 | 0.00 USD | 2026-12-29 |
-| `micro-probe.csv` | 16 | Double diode BAV99, SOT-23 (D1 and D2) | Nexperia | BAV99,215 | 2 | 0.00 USD | 2026-12-29 |
-| `micro-probe.csv` | 17 | SMA jack, vertical, through-hole (J1 and J2) | Amphenol RF | 132134 | 2 | 0.00 USD | 2026-12-29 |
-| `micro-probe.csv` | 18 | Three-axis stage, 25 mm travel, micrometers | Thorlabs | PT3/M | 1 | 1124.89 USD | 2026-12-29 |
-| `micro-probe.csv` | 22 | Copper sulphate pentahydrate, 10 g, to shorten the relaxation time of the water | any | CUSO4-5H2O | 1 | 0.00 USD | 2026-12-29 |
-| `micro-probe.csv` | 23 | Epoxy adhesive and wax to close the capillary | any | EPOXY-WAX | 1 | 0.00 USD | 2026-12-29 |
+| `micro-probe.csv` | 10 | Capacitor 180 pF C0G 0805 5 % non-magnetic (C2 with C5 and C6) | Vishay | VJ0805A181JCAAT | 3 | 0.00 USD | 2026-12-29 |
+| `micro-probe.csv` | 11 | Capacitor 91 pF C0G 0805 5 % non-magnetic (C3 as drawn) | Vishay | VJ0805A910JCAAT | 1 | 0.00 USD | 2026-12-29 |
+| `micro-probe.csv` | 12 | Capacitor 62 pF C0G 0805 5 % non-magnetic (C4) | Vishay | VJ0805A620JCAAT | 1 | 0.00 USD | 2026-12-29 |
+| `micro-probe.csv` | 13 | Selection of capacitors 33 to 180 pF C0G 0805 5 % non-magnetic, two of each E24 value (choice of C3) | Vishay | VJ0805A-SELECTION | 1 | 0.00 USD | 2026-12-29 |
+| `micro-probe.csv` | 14 | Inductor 390 nH 1008, ceramic core (L2) | Coilcraft | 1008CS-391 | 1 | 0.00 USD | 2026-12-29 |
+| `micro-probe.csv` | 15 | Double diode BAV99, SOT-23 (D1 and D2) | Nexperia | BAV99,215 | 2 | 0.00 USD | 2026-12-29 |
+| `micro-probe.csv` | 16 | SMA jack, vertical, through-hole (J1 and J2) | Amphenol RF | 132134 | 2 | 0.00 USD | 2026-12-29 |
+| `micro-probe.csv` | 17 | Three-axis stage, 25 mm travel, micrometers | Thorlabs | PT3/M | 1 | 1124.89 USD | 2026-12-29 |
+| `micro-probe.csv` | 21 | Copper sulphate pentahydrate, 10 g, to shorten the relaxation time of the water | any | CUSO4-5H2O | 1 | 0.00 USD | 2026-12-29 |
+| `micro-probe.csv` | 22 | Epoxy adhesive and wax to close the capillary | any | EPOXY-WAX | 1 | 0.00 USD | 2026-12-29 |
 
 ## Totals
 
 | File | Lines | Bought | Made | Unverified | Total USD |
 |---|---:|---:|---:|---:|---:|
-| `micro-probe.csv` | 22 | 17 | 5 | 18 | 1863.49 |
-| **All files of this unit** | 22 | 17 | 5 | 18 | **1863.49** |
+| `micro-probe.csv` | 21 | 16 | 5 | 17 | 1863.49 |
+| **All files of this unit** | 21 | 16 | 5 | 17 | **1863.49** |
 
 ## Lines by status
 
@@ -50,7 +49,7 @@ before it is ordered, and the totals below include it as it stands.
 |---|---:|
 | verified-page | 4 |
 | quotation | 0 |
-| unverified | 18 |
+| unverified | 17 |
 
 ## Dates of the prices
 

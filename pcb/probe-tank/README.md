@@ -12,7 +12,7 @@ One board of 172 mm x 10 mm that slides into the stem of the probe (`cad/maser-d
 
 The values come from `cad/maser-detect/analysis/probe_precision.py`, which also predicts the tuning; the board holds none of its own.
 
-- **C3 is chosen on the bench.** The coil and the capacitors may be 5 % off; 33 to 150 pF at C3 bring the tank to the proton line.
+- **C3 is chosen on the bench.** The coil and the capacitors may be 5 % off; 33 to 180 pF at C3 bring the tank to the proton line.
 - **C1 to C4 must be non-magnetic**: they stand 12 to 25 mm from the sample. The switch parts stand more than 90 mm outside the magnet and may be ordinary ones.
 
 ## When it is finished
