@@ -139,6 +139,31 @@ def test_a_part_is_turned_before_it_is_moved(make_repo, context, openscad):
     assert outcome.status == runner.FAIL and "share 16.0000 mm3" in outcome.detail  # 2 x 4 x 2
 
 
+@pytest.mark.parametrize(
+    ("turn", "reaches", "misses"),
+    [
+        # The bar lies along x from 0 to 20; the block stands 10 mm from the origin.
+        ("[0.0, 90.0, 0.0]", "0 0 -14", "0 0 14"),  # x turns to -z about y
+        ("[0.0, -90.0, 0.0]", "0 0 14", "0 0 -14"),
+        ("[0.0, 0.0, 90.0]", "0 14 0", "0 -14 0"),  # x turns to y about z
+    ],
+)
+def test_a_part_turns_the_right_way_round(make_repo, context, openscad, turn, reaches, misses):
+    for place, status in ((reaches, runner.FAIL), (misses, runner.PASS)):
+        models = {"lower": f"box: 8 8 8 {place}", "upper": "box: 20 2 2 10 0 0"}
+        root = repo(make_repo, models, pair(turn=turn))
+        outcome = run(root, context(root, openscad=openscad))["interference"]
+        assert outcome.status == status, (place, outcome.detail)
+
+
+def test_a_turn_about_x_goes_from_y_to_z(make_repo, context, openscad):
+    for place, status in (("0 0 14", runner.FAIL), ("0 0 -14", runner.PASS)):
+        models = {"lower": f"box: 8 8 8 {place}", "upper": "box: 2 20 2 0 10 0"}
+        root = repo(make_repo, models, pair(turn="[90.0, 0.0, 0.0]"))
+        outcome = run(root, context(root, openscad=openscad))["interference"]
+        assert outcome.status == status, (place, outcome.detail)
+
+
 def test_a_pair_that_is_not_declared_is_not_judged(make_repo, context, openscad):
     models = {**BLOCKS, "third": "box: 10 10 10 0 0 0"}
     text = pair(pairs="[[lower, upper]]").replace(
@@ -329,6 +354,14 @@ def test_a_stack_whose_sum_is_off_by_more_than_its_tolerance_fails(make_repo, wi
     assert "the 2 layers add up to 1.300 mm, the total is 1.200 mm" in outcome.detail
     assert "+0.100 mm, allowed +-0.05 mm" in outcome.detail
     assert "cover: 0.800 mm (basis head_cover_thickness_m)" in outcome.detail
+
+
+def test_a_stack_that_is_too_short_fails_as_well(make_repo, with_basis, context):
+    outcome = stack_outcomes(
+        make_repo, with_basis, context, basis={**BASIS, "head_cover_thickness_m": 0.0006}
+    )["stack:skin-to-wire-centre"]
+    assert outcome.status == runner.FAIL
+    assert "-0.100 mm, allowed +-0.05 mm" in outcome.detail
 
 
 def test_a_sum_that_is_off_by_less_than_its_tolerance_passes(make_repo, with_basis, context):

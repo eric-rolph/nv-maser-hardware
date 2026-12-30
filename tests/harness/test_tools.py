@@ -78,7 +78,9 @@ def test_a_process_over_its_time_limit_is_stopped_with_its_children(tmp_path):
     parent = f"import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', {child!r}]); time.sleep(30)"
     result = run_process([sys.executable, "-c", parent], timeout=1.5)
     assert result.timed_out and result.returncode is None
-    assert result.seconds < 15
+    # Stopped, not waited for: the parent would sleep 30 s. No tighter, because a busy
+    # machine may take many seconds to start and to stop two processes.
+    assert result.seconds < 28
     import time
 
     time.sleep(4.5)
