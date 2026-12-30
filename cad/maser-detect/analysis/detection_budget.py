@@ -15,7 +15,7 @@
 from __future__ import annotations
 
 import numpy as np
-from detect_common import C0, E_CHARGE, GAMMA_E_HZ, SEED, H, main, params
+from detect_common import C0, E_CHARGE, GAMMA_E_HZ, SEED, H, main, params, spin_return_rate
 
 P = params.PARTS
 
@@ -32,7 +32,7 @@ LINE = {
     # (arXiv:1707.00916, read as a search summary: UNVERIFIED); the low end is used
     "contrast_one_direction": 0.01,
     "hyperfine_share": 1.0 / 3.0,  # three equal 14N lines, no nuclear polarisation
-    "intrinsic_fwhm_Hz": 1.0 / (np.pi * 0.5e-6),  # T2* of the basis, 0.5 us
+    "intrinsic_fwhm_Hz": 1.0 / (np.pi * params.basis("diamond_t2star_s")),
     "hyperfine_splitting_Hz": 2.16e6,
     # estimate, -110 dB/Hz at 1 kHz, rising as 1/sqrt(f) below; the maker states nothing
     "laser_noise_per_rtHz": 3.0e-6,
@@ -138,7 +138,7 @@ def follows(frequency_Hz: float, saturation: float) -> float:
     Without drive they return at 0.5 w from the pump (rates of the twin's memo) plus
     1/T1 at 320 K; the drive multiplies that rate by 1 + s.
     """
-    rate = (0.5 * params.basis("pump_rate_min_per_s") + 1 / 4.274e-3) * (1 + saturation)
+    rate = spin_return_rate() * (1 + saturation)
     return 1 / np.sqrt(1 + (2 * np.pi * frequency_Hz / rate) ** 2)
 
 

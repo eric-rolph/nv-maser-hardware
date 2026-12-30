@@ -10,7 +10,7 @@ the spin line (the alternative to the optical detector).
 from __future__ import annotations
 
 import numpy as np
-from detect_common import GAMMA_E_HZ, K_B, H, main, params
+from detect_common import GAMMA_E_HZ, K_B, H, main, params, spin_return_rate
 
 P = params.PARTS
 # Twin, research/_verify_imaging.md row 20 and VI-012 (model): peak echo of the imaging
@@ -18,9 +18,10 @@ P = params.PARTS
 # the maser compresses. Both were computed for the first chain; S19 has not been run.
 ECHO_10MM_dBm = -91.5
 COMPRESSION_dBm = -94.6
-# The echo at 5 mm is stronger by the ratio of the planning SNR (DESIGN_BASIS.md 6.7,
-# 36.9 against 15.1 with the bring-up amplifier).
-ECHO_5MM_dBm = ECHO_10MM_dBm + 20 * np.log10(36.9 / 15.1)
+# The echo at 5 mm is stronger by the ratio of the planning SNR with the bring-up amplifier.
+SNR = params.basis("perf_snr_per_root_second_bring_up_amplifier_model")
+ECHO_5MM_dBm = ECHO_10MM_dBm + 20 * np.log10(SNR[0] / SNR[1])
+IMAGE_INPUT_K = 300.0  # what enters port 2 beside the line: the resonator reflects room noise
 MASER_GAIN_dB = 20.0
 PAD_dB = {"10 mm and deeper": 3.0, "5 mm": 10.0}
 
@@ -41,6 +42,7 @@ def up_path(pad: float) -> list[tuple[str, float]]:
         ("pad", -pad),
         ("up-converter U1, one sideband", -P["mixer"]["conversion_loss_dB"]),
         ("coupler DC1, through", -P["coupler"]["loss_dB"]),
+        ("isolator IS1", -P["isolator"]["loss_dB"]),
         ("transfer relay K2", -P["relay"]["loss_x_band_dB"]),
         ("circulator, 1 to 2 (P2)", -P["circulator"]["loss_dB"]),
         ("cable to the coupling loop", cable),
@@ -53,6 +55,7 @@ def down_path() -> list[tuple[str, float]]:
         ("cable from the coupling loop", -P["cable_x_band_dB"]["value"]),
         ("circulator, 2 to 3", -P["circulator"]["loss_dB"]),
         ("transfer relay K2", -P["relay"]["loss_x_band_dB"]),
+        ("isolator IS2", -P["isolator"]["loss_dB"]),
         ("X-band low-noise amplifier", P["x_lna"]["gain_dB"]),
         ("down-converter U2", -P["mixer"]["conversion_loss_dB"]),
         ("amplifier at the Larmor frequency", P["rf_lna"]["gain_dB"]),
@@ -84,7 +87,7 @@ def leak(loaded_q: float) -> dict:
     at_maser -= sum(
         -g
         for name, g in up_path(0.0)
-        if name.startswith(("coupler", "transfer relay K2", "circ", "cable"))
+        if name.startswith(("coupler", "isolator", "transfer relay K2", "circ", "cable"))
     )
     rows = {}
     for larmor in params.basis("emi_operating_band_Hz"):
@@ -95,7 +98,7 @@ def leak(loaded_q: float) -> dict:
         rabi = 2 * 2 * np.pi * params.basis("res_single_spin_coupling_Hz") * np.sqrt(photons)
         detuning, t2 = 2 * np.pi * larmor, params.basis("diamond_t2star_s")
         rate = rabi**2 * t2 / 2 / (1 + (detuning * t2) ** 2)  # Lorentzian wing: upper bound
-        pump = 0.5 * params.basis("pump_rate_min_per_s") + 1 / 4.274e-3
+        pump = spin_return_rate()
         rows[f"{larmor / 1e6:.2f}_MHz"] = {
             "resonator_rejection_dB": resonator,
             "flip_rate_per_s": rate,
@@ -108,7 +111,7 @@ def leak(loaded_q: float) -> dict:
 def drive_for_odmr(loaded_q: float) -> dict:
     """Microwave power at P2 for the saturation used by the optical detection."""
     f, t2 = params.basis("maser_frequency_Hz"), params.basis("diamond_t2star_s")
-    relax = 0.5 * params.basis("pump_rate_min_per_s") + 1 / 4.274e-3
+    relax = spin_return_rate()
     rate = 2.0 * relax / 2  # saturation 2 = 2 W / relaxation
     rabi = np.sqrt(2 * rate / t2)
     photons = (rabi / (2 * 2 * np.pi * params.basis("res_single_spin_coupling_Hz"))) ** 2
@@ -117,6 +120,66 @@ def drive_for_odmr(loaded_q: float) -> dict:
     from_source = at_p2 + P["coupler"]["coupling_dB"] + P["relay"]["loss_x_band_dB"]
     from_source += P["circulator"]["loss_dB"] + P["cable_x_band_dB"]["value"]
     return {"flip_rate_per_s": rate, "at_P2_dBm": at_p2, "at_the_source_dBm": from_source}
+
+
+def loops(external_q: float) -> dict:
+    """Ways round from the maser to itself: its own gain against the reflections of the chain.
+
+    Worst phases; amplitudes add. A loop of 0 dB would oscillate.
+    """
+    circulator, relay = P["circulator"]["loss_dB"], P["relay"]["loss_x_band_dB"]
+    cable, isolator = P["cable_x_band_dB"]["value"], P["isolator"]
+    module = P["return_loss_dB"]["amplifier_and_mixer"]
+
+    def of_vswr(vswr):
+        return (vswr - 1) / (vswr + 1)
+
+    def amplitude(dB):
+        return 10 ** (dB / 20)
+
+    guarded = of_vswr(isolator["vswr"]) + amplitude(
+        -module - isolator["loss_dB"] - isolator["isolation_dB"]
+    )
+    through = MASER_GAIN_dB - 2 * cable
+    at_port_2 = of_vswr(P["return_loss_dB"]["circulator_vswr"])
+    result = {}
+    for name, reflection in (("without_isolators", amplitude(-module)), ("as_drawn", guarded)):
+        way = {
+            "2_to_3_to_1_to_2": amplitude(through - 3 * circulator - 4 * relay) * reflection**2,
+            "2_to_1_to_2_through_the_isolation": amplitude(
+                through - P["circulator"]["isolation_dB"] - circulator - 2 * relay
+            )
+            * reflection,
+        }
+        total = sum(way.values())
+        result[name] = {
+            "way_dB": {key: 20 * np.log10(value) for key, value in way.items()},
+            "sum_dB": 20 * np.log10(total),
+            "gain_may_change_by_dB": -20 * np.log10(1 - total) if total < 1 else None,
+        }
+    # The match of port 2 itself reflects straight back, and no isolator helps there. Its
+    # phase is steady over the narrow line, so it acts as a change of the coupling, which
+    # is set with the chain connected.
+    port = amplitude(through) * at_port_2
+    seen = (port + sum(amplitude(v) for v in result["as_drawn"]["way_dB"].values())) / amplitude(
+        MASER_GAIN_dB
+    )
+    f = params.basis("maser_frequency_Hz")
+    return {
+        **result,
+        "at_the_match_of_port_2_dB": 20 * np.log10(port),
+        "reflection_seen_by_the_maser_dB": 20 * np.log10(seen),
+        "external_q_to_be_set_for_20_dB": [
+            external_q * (1 - seen) / (1 + seen),
+            external_q * (1 + seen) / (1 - seen),
+        ],
+        "resonator_pulled_by_up_to_Hz": f / (2 * external_q) * 2 * seen / (1 - seen**2),
+        "gain_change_per_degree_of_cable_phase_dB": 8.686
+        * amplitude(MASER_GAIN_dB)
+        * seen
+        * np.pi
+        / 180,
+    }
 
 
 def microwave_reading() -> dict:
@@ -152,19 +215,21 @@ def run(quick: bool = False) -> dict:
             "down": walk(up[-1]["level_dBm"], down_path()),
         }
     x_band = (
-        P["cable_x_band_dB"]["value"] + P["circulator"]["loss_dB"] + P["relay"]["loss_x_band_dB"]
+        P["cable_x_band_dB"]["value"]
+        + P["circulator"]["loss_dB"]
+        + P["relay"]["loss_x_band_dB"]
+        + P["isolator"]["loss_dB"]
     )
+    ahead_of_mixer = [lossy(x_band), amplifier("x_lna")]
     behind = added_noise_K(
-        [
-            lossy(x_band),
-            amplifier("x_lna"),
-            lossy(P["mixer"]["conversion_loss_dB"]),
-            amplifier("rf_lna"),
-        ]
+        [*ahead_of_mixer, lossy(P["mixer"]["conversion_loss_dB"]), amplifier("rf_lna")]
     )
+    # U2 has no image filter: the noise 2 f_L below the line, which the maser does not
+    # amplify but the X-band amplifier does, falls on the signal.
+    image = IMAGE_INPUT_K + added_noise_K(ahead_of_mixer)
     ahead_dB = -sum(g for _, g in up_path(PAD_dB["10 mm and deeper"]))
-    # External Q for 20 dB at the design value of the basis (DESIGN_BASIS.md, REQ-RES-011)
-    loaded = 1 / (1 / 4375 + 1 / params.basis("res_q0_planning")[0])
+    external = params.basis("perf_maser_external_q_design")
+    loaded = 1 / (1 / external + 1 / params.basis("res_q0_planning")[0])
     source = P["synthesiser"]
     lo = {
         "source_dBm": P["mixer"]["lo_dBm"] + 3.0 + P["splitter"]["loss_dB"],
@@ -181,6 +246,7 @@ def run(quick: bool = False) -> dict:
             "compression_dBm": COMPRESSION_dBm,
             "maser_gain_dB": MASER_GAIN_dB,
             "loaded_q": loaded,
+            "image_input_K": IMAGE_INPUT_K,
         },
         "parts": {
             key: P[key]
@@ -190,6 +256,8 @@ def run(quick: bool = False) -> dict:
                 "mixer",
                 "coupler",
                 "circulator",
+                "isolator",
+                "return_loss_dB",
                 "x_lna",
                 "rf_lna",
                 "splitter",
@@ -200,8 +268,13 @@ def run(quick: bool = False) -> dict:
         "backoff_asked_dB": params.basis("msr_input_backoff_min_dB"),
         "loss_ahead_of_the_maser_dB": ahead_dB,
         "noise_figure_of_the_whole_path_at_least_dB": ahead_dB,
-        "noise_behind_the_maser_K": behind,
-        "noise_behind_referred_to_P2_at_20_dB_K": behind / 10 ** (MASER_GAIN_dB / 10),
+        "noise_behind_the_maser_signal_sideband_K": behind,
+        "noise_behind_the_maser_with_image_K": behind + image,
+        "noise_behind_referred_to_the_maser_at_20_dB_K": {
+            "signal_sideband": behind / 10 ** (MASER_GAIN_dB / 10),
+            "with_image": (behind + image) / 10 ** (MASER_GAIN_dB / 10),
+        },
+        "loops_round_the_maser": loops(external),
         "local_oscillator": lo,
         "local_oscillator_leak": leak(loaded),
         "odmr_drive": drive_for_odmr(loaded),

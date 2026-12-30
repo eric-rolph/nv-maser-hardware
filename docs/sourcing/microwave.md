@@ -6,6 +6,7 @@ Owner package: `hw-maser-detect`. Lines: `bom/maser-module/microwave.csv`. All p
 |---|---:|---|---|
 | Windfreak SynthHD v2 | $2,199.00 | ships from 2027-01-06; 10 MHz to 15 GHz, two channels, up to +20 dBm, reference 10 to 100 MHz, external modulation up to 10 kHz | range of the modulation input; phase noise |
 | DiTom D3C8012 | $625.00 | in stock; 8.00 to 12.40 GHz | loss 0.4 dB and isolation 20 dB come from a search summary |
+| DiTom D3I8012, two | $625.00 | in stock; 8.00 to 12.40 GHz | loss 0.5 dB, isolation 20 dB and VSWR 1.25 come from a search summary |
 | Mini-Circuits ZX60-06183LN+ | $358.55 | none; more by 2027-01-11 | noise figure: revision D of the data sheet 2.8 dB, revision A about 2.0 dB (search summary); 2.8 dB is used |
 | Mini-Circuits ZX05-153LH-S+, two | $78.42 | **none, no date** | see below |
 | Mini-Circuits ZUDC20-06183-S+ | $408.30 | more than 100 | through loss is an estimate |

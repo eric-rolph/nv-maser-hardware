@@ -7,11 +7,11 @@ title: The leak of the local oscillator into the maser has no limit
 finding: >-
   With one oscillator a Larmor frequency below the line, the up-converter leaks its
   carrier into the maser only 2.19 to 2.94 MHz beside the line. The basis sets no limit
-  for it. An upper estimate says that the leak of an ordinary mixer takes 23 to 46 % of
+  for it. An upper estimate says that the leak of an ordinary mixer takes 21 to 43 % of
   the inversion.
 evidence:
   - where: "cad/maser-detect/analysis/level_plan.results.json, local_oscillator_leak"
-    shows: "-28 dBm at the maser for +10 dBm and 36 dB of isolation; 15 to 19 dB of carrier null bring the loss of inversion to 1 %"
+    shows: "-28 dBm at the maser for +10 dBm and 36 dB of isolation; 14 to 19 dB of carrier null bring the loss of inversion to 1 %"
 proposal: >-
   Add to REQ-MSR-007: carrier at P2 at -47 dBm or less, reached with a direct-current null
   at the up-converter (bias tee, in the parts list) and checked before each measurement of

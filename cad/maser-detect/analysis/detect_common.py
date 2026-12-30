@@ -26,6 +26,12 @@ GAMMA_E_HZ = 28.025e9  # NV electron spin, Hz/T (CODATA g of the free electron x
 SEED = 20261229
 
 
+def spin_return_rate() -> float:
+    """Rate at which the spins return without drive, 1/s: half the pump rate and 1/T1."""
+    t1 = params.basis("diamond_t1_at_max_temperature_model_s")
+    return 0.5 * params.basis("pump_rate_min_per_s") + 1 / t1
+
+
 def rounded(value):
     """Six significant digits: the file is then the same on any machine."""
     if isinstance(value, dict):

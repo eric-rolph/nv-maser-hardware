@@ -6,6 +6,9 @@
 # detect_params.py then takes every key from the vendored basis.
 source: "nv-maser-twin, docs/design-basis/design_basis.yaml, DB-2026-12-29-R1, commit 6122825"
 values:
+  perf_snr_per_root_second_bring_up_amplifier_model: [36.9, 15.09, 5.305, 1.894]
+  perf_maser_external_q_design: 4375.0
+  diamond_t1_at_max_temperature_model_s: 0.004274
   shim_map_probe_frequency_Hz: 19249000.0
   shim_line_width_resolution_fraction: 0.05
   shim_spectra_per_cycle_count: 48

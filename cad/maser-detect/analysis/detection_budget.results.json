@@ -8,7 +8,7 @@
   "python": "3.13.17",
   "numpy": "2.6.0"
  },
- "run_time_s": 2.44679,
+ "run_time_s": 1.70802,
  "assumed": {
   "light": {
    "red_fraction_of_absorbed": 0.44,

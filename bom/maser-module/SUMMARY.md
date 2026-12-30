@@ -12,7 +12,7 @@ that the notes name, and `unverified` was not checked by anybody.
 
 ## Unverified lines (14)
 
-**14 of the 26 lines of this unit are unverified.** Nobody has
+**14 of the 27 lines of this unit are unverified.** Nobody has
 checked the part number or the price of these lines. Each one has to be verified
 before it is ordered, and the totals below include it as it stands.
 
@@ -22,30 +22,30 @@ before it is ordered, and the totals below include it as it stands.
 | `detect.csv` | 3 | Photodetector with switchable gain, silicon, 9.8 mm, 320 to 1100 nm | Thorlabs | PDA100A2 | 1 | 439.90 USD | 2026-12-29 |
 | `detect.csv` | 7 | Screw M4 x 10, aluminium or brass, flange of the collector | any | M4x10 | 4 | 0.00 USD | 2026-12-29 |
 | `detect.csv` | 8 | Coaxial cable BNC to BNC, 1 m, detector to controller | any | BNC-M-M-1M | 1 | 0.00 USD | 2026-12-29 |
-| `microwave.csv` | 5 | Mixer 3.2 to 15 GHz, level 10 (up- and down-converter) | Mini-Circuits | ZX05-153LH-S+ | 2 | 78.42 USD | 2026-12-29 |
-| `microwave.csv` | 6 | Power splitter 1.5 to 18 GHz for the local oscillator | Mini-Circuits | ZX10-2-183-S+ | 1 | 139.45 USD | 2026-12-29 |
-| `microwave.csv` | 8 | Transfer relay DC to 18 GHz, 24 V coil (K1 at port P1, K2 at port P2) | Mini-Circuits | MTS-18XL-B+ | 2 | 566.43 USD | 2026-12-29 |
-| `microwave.csv` | 12 | Attenuator 3 dB (port P1 and both oscillator ports) | Mini-Circuits | BW-S3W2+ | 3 | 45.88 USD | 2026-12-29 |
-| `microwave.csv` | 13 | Attenuator 10 dB (port P1 for the 5 mm station) | Mini-Circuits | BW-S10W2+ | 1 | 45.88 USD | 2026-12-29 |
-| `microwave.csv` | 16 | Termination 50 ohm, SMA, 18 GHz | Mini-Circuits | ANNE-50+ | 2 | 14.84 USD | 2026-12-29 |
-| `microwave.csv` | 17 | Second digitiser, two inputs of 16 bit at 122.88 MHz | Red Pitaya | IZD0021 | 1 | 885.00 USD | 2026-12-29 |
-| `microwave.csv` | 18 | Adapter SMA to BNC for the low-pass filters | any | SMA-M-BNC-F | 4 | 0.00 USD | 2026-12-29 |
-| `microwave.csv` | 19 | Noise source to 18 GHz, excess noise about 15 dB, calibrated at 9.8 GHz, for the Y-factor at port P2 | any | NOISE-SOURCE-18GHZ-15DB | 1 | 0.00 USD | 2026-12-29 |
-| `microwave.csv` | 20 | Linear supply 5 V, 15 V and 24 V for amplifiers and relays | any | LINEAR-5-15-24 | 1 | 0.00 USD | 2026-12-29 |
+| `microwave.csv` | 6 | Mixer 3.2 to 15 GHz, level 10 (up- and down-converter) | Mini-Circuits | ZX05-153LH-S+ | 2 | 78.42 USD | 2026-12-29 |
+| `microwave.csv` | 7 | Power splitter 1.5 to 18 GHz for the local oscillator | Mini-Circuits | ZX10-2-183-S+ | 1 | 139.45 USD | 2026-12-29 |
+| `microwave.csv` | 9 | Transfer relay DC to 18 GHz, 24 V coil (K1 at port P1, K2 at port P2) | Mini-Circuits | MTS-18XL-B+ | 2 | 566.43 USD | 2026-12-29 |
+| `microwave.csv` | 13 | Attenuator 3 dB (port P1 and both oscillator ports) | Mini-Circuits | BW-S3W2+ | 3 | 45.88 USD | 2026-12-29 |
+| `microwave.csv` | 14 | Attenuator 10 dB (port P1 for the 5 mm station) | Mini-Circuits | BW-S10W2+ | 1 | 45.88 USD | 2026-12-29 |
+| `microwave.csv` | 17 | Termination 50 ohm, SMA, 18 GHz | Mini-Circuits | ANNE-50+ | 2 | 14.84 USD | 2026-12-29 |
+| `microwave.csv` | 18 | Second digitiser, two inputs of 16 bit at 122.88 MHz | Red Pitaya | IZD0021 | 1 | 885.00 USD | 2026-12-29 |
+| `microwave.csv` | 19 | Adapter SMA to BNC for the low-pass filters | any | SMA-M-BNC-F | 4 | 0.00 USD | 2026-12-29 |
+| `microwave.csv` | 20 | Noise source to 18 GHz, excess noise about 15 dB, calibrated at 9.8 GHz, for the Y-factor at port P2 | any | NOISE-SOURCE-18GHZ-15DB | 1 | 0.00 USD | 2026-12-29 |
+| `microwave.csv` | 21 | Linear supply 5 V, 15 V and 24 V for amplifiers and relays | any | LINEAR-5-15-24 | 1 | 0.00 USD | 2026-12-29 |
 
 ## Totals
 
 | File | Lines | Bought | Made | Unverified | Total USD |
 |---|---:|---:|---:|---:|---:|
 | `detect.csv` | 7 | 6 | 1 | 4 | 885.70 |
-| `microwave.csv` | 19 | 19 | 0 | 10 | 6735.16 |
-| **All files of this unit** | 26 | 25 | 1 | 14 | **7620.86** |
+| `microwave.csv` | 20 | 20 | 0 | 10 | 7985.16 |
+| **All files of this unit** | 27 | 26 | 1 | 14 | **8870.86** |
 
 ## Lines by status
 
 | Status | Lines |
 |---|---:|
-| verified-page | 12 |
+| verified-page | 13 |
 | quotation | 0 |
 | unverified | 14 |
 
